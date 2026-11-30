@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { io } from 'socket.io-client';
 import {
   Product,
@@ -15,10 +15,18 @@ import {
   SavedAddress,
   ChatSession,
   DesignConfig,
-  MaintenanceConfig
+  MaintenanceConfig,
+  ShippingConfig,
+  ClickCollectPickupSlot
 } from '../types';
 import { MOCK_PRODUCTS } from '../data/mockProducts';
 import { authFetch, clearAuthToken } from '../utils/authToken';
+import {
+  DEFAULT_SHIPPING_CONFIG,
+  calculateCartWeightGrams,
+  calculateCarrierQuote,
+  estimateWeightGramsFromVolume
+} from '../utils/shipping';
 
 interface ShopContextType {
   products: Product[];
@@ -54,6 +62,7 @@ interface ShopContextType {
   toastMessage: string | null;
   designConfig: DesignConfig;
   maintenanceConfig: MaintenanceConfig;
+  shippingConfig: ShippingConfig;
 
   navigate: (path: string) => void;
   setSearchQuery: (q: string) => void;
@@ -89,12 +98,15 @@ interface ShopContextType {
     paymentMethod: PaymentMethod,
     carrier: ShippingCarrier,
     promoCode?: string,
-    honeypot?: string
+    honeypot?: string,
+    pickupSlot?: ClickCollectPickupSlot,
+    clickCollectPresenceConfirmed?: boolean
   ) => Promise<Order>;
   updateOrderStatus: (orderId: string, status: Order['status']) => Promise<void>;
+  validateClickCollectPickup: (orderId: string, actualPaymentMethod?: PaymentMethod) => Promise<Order | null>;
   refreshOrders: () => Promise<void>;
   updateProductStock: (productId: string, newStock: number) => Promise<void>;
-  addProduct: (product: Omit<Product, 'id' | 'rating' | 'reviewsCount'>) => Promise<void>;
+  addProduct: (product: Omit<Product, 'id' | 'rating' | 'reviewsCount'>) => Promise<boolean>;
   updateProduct: (productId: string, updates: Partial<Product>) => Promise<boolean>;
   deleteProduct: (productId: string) => Promise<boolean>;
   sendChatMessage: (text: string, sender?: 'user' | 'bot' | 'pharmacist', meta?: { visitorName?: string; visitorEmail?: string }) => Promise<void>;
@@ -126,6 +138,10 @@ function normalizeProduct(p: Product): Product {
     ...p,
     price: Number(p.price ?? fallback?.price ?? 0),
     stock: Number(p.stock ?? fallback?.stock ?? 0),
+    weightGrams:
+      typeof p.weightGrams === 'number' && !Number.isNaN(p.weightGrams) && p.weightGrams > 0
+        ? Math.round(p.weightGrams)
+        : (fallback?.weightGrams ?? estimateWeightGramsFromVolume(p.volume || fallback?.volume, 200)),
     rating: typeof p.rating === 'number' && !Number.isNaN(p.rating) ? p.rating : (fallback?.rating ?? 4.8),
     reviewsCount: typeof p.reviewsCount === 'number' && !Number.isNaN(p.reviewsCount) ? p.reviewsCount : (fallback?.reviewsCount ?? 0),
     ingredients: Array.isArray(p.ingredients) ? p.ingredients : (fallback?.ingredients ?? []),
@@ -203,8 +219,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const welcomeChatMessage: ChatMessage = useMemo(() => ({
     id: 'msg-welcome',
     sender: 'pharmacist',
-    senderName: 'Claire (Pharmacienne)',
-    text: 'Bonjour ! Je suis Claire, pharmacienne conseil chez Myrlan. Avez-vous une question sur nos produits ou besoin d\'une recommandation pour votre routine ?',
+    senderName: 'Claire (Conseillère Myrlan)',
+    text: 'Bonjour ! Je suis Claire, conseillère parapharmacie chez Myrlan. Avez-vous une question sur nos produits ou besoin d\'une recommandation pour votre routine ?',
     timestamp: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
   }), []);
 
@@ -214,8 +230,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       {
         id: 'msg-welcome',
         sender: 'pharmacist',
-        senderName: 'Claire (Pharmacienne)',
-        text: 'Bonjour ! Je suis Claire, pharmacienne conseil chez Myrlan. Avez-vous une question sur nos produits ou besoin d\'une recommandation pour votre routine ?',
+        senderName: 'Claire (Conseillère Myrlan)',
+        text: 'Bonjour ! Je suis Claire, conseillère parapharmacie chez Myrlan. Avez-vous une question sur nos produits ou besoin d\'une recommandation pour votre routine ?',
         timestamp: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
       }
     ];
@@ -233,6 +249,10 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   });
 
   const [currentUser, setCurrentUserState] = useState<User | null>(null);
+  const currentUserRef = useRef<User | null>(null);
+  useEffect(() => {
+    currentUserRef.current = currentUser;
+  }, [currentUser]);
 
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<string>('Tous');
@@ -262,8 +282,10 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [maintenanceConfig, setMaintenanceConfig] = useState<MaintenanceConfig>({
     enabled: false,
-    message: 'Notre officine fait peau neuve pour mieux vous servir. Nous serons de retour très prochainement.'
+    message: 'Notre parapharmacie fait peau neuve pour mieux vous servir. Nous serons de retour très prochainement.'
   });
+
+  const [shippingConfig, setShippingConfig] = useState<ShippingConfig>(DEFAULT_SHIPPING_CONFIG);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -304,13 +326,13 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const selectedProductForDetail = useMemo(() => {
     if (!currentPath.startsWith('/produit/')) return null;
-    const id = decodeURIComponent(currentPath.replace('/produit/', ''));
-    return products.find(p => p.id === id) || null;
+    const key = decodeURIComponent(currentPath.replace('/produit/', ''));
+    return products.find(p => p.slug === key || p.id === key) || null;
   }, [currentPath, products]);
 
   const setSelectedProductForDetail = useCallback((p: Product | null) => {
     if (p) {
-      navigate(`/produit/${encodeURIComponent(p.id)}`);
+      navigate(`/produit/${encodeURIComponent(p.slug || p.id)}`);
     } else if (currentPath.startsWith('/produit/')) {
       navigate('/');
     }
@@ -319,6 +341,16 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const refreshOrders = useCallback(async () => {
     try {
       const res = await authFetch('/api/orders');
+      if (res.status === 401) {
+        setOrders([]);
+        if (currentUserRef.current) {
+          clearAuthToken();
+          currentUserRef.current = null;
+          setCurrentUserState(null);
+          showToast('Votre session a expiré, veuillez vous reconnecter.');
+        }
+        return;
+      }
       const data = await res.json();
       if (Array.isArray(data)) {
         setOrders(data);
@@ -326,9 +358,10 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (err) {
       console.warn('Orders fetch error:', err);
     }
-  }, []);
+  }, [showToast]);
 
   const setCurrentUser = useCallback((user: User | null) => {
+    currentUserRef.current = user;
     setCurrentUserState(user);
     if (user) {
       setUserProfile(prev => ({
@@ -339,8 +372,10 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         concerns: user.concerns || prev.concerns,
         savedAddresses: user.savedAddresses || prev.savedAddresses || []
       }));
+      refreshOrders();
+    } else {
+      setOrders([]);
     }
-    refreshOrders();
   }, [refreshOrders]);
 
   const logoutUser = useCallback(async () => {
@@ -350,6 +385,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // ignore
     }
     clearAuthToken();
+    currentUserRef.current = null;
     setCurrentUserState(null);
     setOrders([]);
     if (currentPath === '/admin') {
@@ -392,11 +428,11 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       })
       .catch(() => {});
 
-    fetch('/api/maintenance')
+    fetch('/api/shipping/public')
       .then(res => res.json())
       .then(data => {
-        if (data && data.success && data.maintenance) {
-          setMaintenanceConfig(data.maintenance);
+        if (data && typeof data === 'object' && data.carriers) {
+          setShippingConfig(data);
         }
       })
       .catch(() => {});
@@ -463,9 +499,31 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setPromoCodes(updatedPromos);
     });
 
-    socket.on('orders-updated', () => {
-      refreshOrders();
+    socket.on('connect', () => {
+      if (currentUserRef.current) {
+        refreshOrders();
+      }
     });
+
+    socket.on('order-created', (createdOrder: Order) => {
+      if (createdOrder && createdOrder.id && currentUserRef.current?.role === 'admin') {
+        setOrders(prev => [createdOrder, ...prev.filter(o => o.id !== createdOrder.id)]);
+      }
+    });
+
+    socket.on('orders-updated', () => {
+      if (currentUserRef.current) {
+        refreshOrders();
+      }
+    });
+
+    const handleWindowFocusOrVisible = () => {
+      if (document.visibilityState === 'visible' && currentUserRef.current) {
+        refreshOrders();
+      }
+    };
+    window.addEventListener('focus', handleWindowFocusOrVisible);
+    document.addEventListener('visibilitychange', handleWindowFocusOrVisible);
 
     socket.on('stock-updated', ({ productId, stock }: { productId: string; stock: number }) => {
       setProducts(prev => prev.map(p => p.id === productId ? { ...p, stock } : p));
@@ -474,6 +532,13 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     socket.on('order-status-updated', ({ orderId, status }: { orderId: string; status: Order['status'] }) => {
       setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status } : o));
       setGuestOrders(prev => prev.map(o => o.id === orderId ? { ...o, status } : o));
+    });
+
+    socket.on('order-updated', (updatedOrder: Order) => {
+      if (updatedOrder && updatedOrder.id) {
+        setOrders(prev => prev.map(o => o.id === updatedOrder.id ? updatedOrder : o));
+        setGuestOrders(prev => prev.map(o => o.id === updatedOrder.id ? updatedOrder : o));
+      }
     });
 
     socket.on('chat-session-updated', (session: ChatSession) => {
@@ -494,13 +559,15 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     });
 
-    socket.on('maintenance-updated', (updatedMaint: MaintenanceConfig) => {
-      if (updatedMaint && typeof updatedMaint === 'object') {
-        setMaintenanceConfig(updatedMaint);
+    socket.on('shipping-config-updated', (updatedShipping: ShippingConfig) => {
+      if (updatedShipping && typeof updatedShipping === 'object' && updatedShipping.carriers) {
+        setShippingConfig(updatedShipping);
       }
     });
 
     return () => {
+      window.removeEventListener('focus', handleWindowFocusOrVisible);
+      document.removeEventListener('visibilitychange', handleWindowFocusOrVisible);
       socket.disconnect();
     };
   }, [refreshOrders, chatSessionId, welcomeChatMessage]);
@@ -539,13 +606,20 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const myOrders = useMemo(() => {
     if (currentUser) {
-      if (currentUser.role === 'admin') {
-        const emailLower = currentUser.email.toLowerCase();
-        return orders.filter(
-          o => o.userId === currentUser.id || o.shippingAddress?.email?.toLowerCase() === emailLower
-        );
-      }
-      return orders;
+      const emailLower = currentUser.email.toLowerCase();
+      const matchingGuest = guestOrders.filter(
+        g =>
+          (g.userId && g.userId === currentUser.id) ||
+          g.shippingAddress?.email?.toLowerCase() === emailLower
+      );
+      const base = currentUser.role === 'admin'
+        ? orders.filter(
+            o => o.userId === currentUser.id || o.shippingAddress?.email?.toLowerCase() === emailLower
+          )
+        : orders;
+      if (matchingGuest.length === 0) return base;
+      const seen = new Set(base.map(o => o.id));
+      return [...base, ...matchingGuest.filter(g => !seen.has(g.id))];
     }
     return guestOrders;
   }, [currentUser, orders, guestOrders]);
@@ -672,7 +746,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const addProduct = async (newProdData: Omit<Product, 'id' | 'rating' | 'reviewsCount'>) => {
+  const addProduct = async (newProdData: Omit<Product, 'id' | 'rating' | 'reviewsCount'>): Promise<boolean> => {
     try {
       const res = await authFetch('/api/products', {
         method: 'POST',
@@ -686,11 +760,14 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return exists ? prev : [data.product, ...prev];
         });
         showToast('Nouveau produit enregistré sur le serveur avec succès !');
+        return true;
       } else {
         showToast(data.error || 'Action réservée à l’administrateur.');
+        return false;
       }
     } catch {
       showToast('Erreur de connexion au serveur.');
+      return false;
     }
   };
 
@@ -739,7 +816,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     paymentMethod: PaymentMethod,
     carrier: ShippingCarrier,
     promoCode?: string,
-    honeypot?: string
+    honeypot?: string,
+    pickupSlot?: ClickCollectPickupSlot,
+    clickCollectPresenceConfirmed?: boolean
   ): Promise<Order> => {
     const effectiveCode = promoCode || appliedPromo?.code;
     const subtotal = cart.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
@@ -747,13 +826,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ? promoCodes.find(p => p.code.toUpperCase() === effectiveCode.toUpperCase() && p.active && subtotal >= p.minOrder)
       : undefined;
     const discountAmount = matchingPromo ? Number(((subtotal * matchingPromo.discountPercent) / 100).toFixed(2)) : 0;
-    const shippingFee = carrier === 'click_and_collect' || subtotal >= 49
-      ? 0
-      : carrier === 'chronopost'
-        ? 9.90
-        : carrier === 'mondial_relay'
-          ? 3.90
-          : 4.90;
+    const { totalWeightGrams } = calculateCartWeightGrams(cart, shippingConfig);
+    const quote = calculateCarrierQuote(carrier, subtotal, totalWeightGrams, shippingConfig);
+    const shippingFee = quote.price;
     const totalAmount = Number(Math.max(0, subtotal - discountAmount + shippingFee).toFixed(2));
     const pointsEarned = Math.floor(totalAmount);
 
@@ -764,11 +839,16 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       subtotal: Number(subtotal.toFixed(2)),
       discountAmount,
       shippingFee,
+      totalWeightGrams,
       promoCode: matchingPromo?.code,
       totalAmount,
       shippingAddress: address,
       paymentMethod,
+      paymentStatus: paymentMethod === 'card' ? 'paid' : 'pending_store',
       carrier,
+      ...(carrier === 'click_and_collect' && pickupSlot ? { pickupSlot } : {}),
+      ...(carrier === 'click_and_collect' ? { clickCollectPresenceConfirmed: Boolean(clickCollectPresenceConfirmed) } : {}),
+      invoiceGenerated: carrier !== 'click_and_collect',
       status: 'En préparation',
       trackingNumber: `FR${Math.floor(100000000 + Math.random() * 900000000)}`,
       loyaltyPointsEarned: pointsEarned
@@ -796,10 +876,20 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (currentUser) {
+    if (finalOrder.userId && currentUserRef.current) {
       setOrders(prev => [finalOrder, ...prev.filter(o => o.id !== finalOrder.id)]);
+      if (currentUserRef.current.role === 'admin') {
+        refreshOrders();
+      }
     } else {
       setGuestOrders(prev => [finalOrder, ...prev.filter(o => o.id !== finalOrder.id)]);
+      if (currentUserRef.current && !finalOrder.userId) {
+        // Token was no longer valid on server during checkout; reconcile client auth state so guestOrders stays visible
+        clearAuthToken();
+        currentUserRef.current = null;
+        setCurrentUserState(null);
+        setOrders([]);
+      }
     }
 
     setLoyalty(prev => {
@@ -838,13 +928,39 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
       const data = await res.json();
       if (data.success) {
-        setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status } : o));
+        setOrders(prev => prev.map(o => o.id === orderId ? (data.order || { ...o, status }) : o));
         showToast(`Statut de la commande ${orderId} mis à jour : ${status}`);
       } else {
         showToast(data.error || 'Action réservée à l’administrateur.');
       }
     } catch {
       showToast('Erreur réseau lors de la mise à jour.');
+    }
+  };
+
+  const validateClickCollectPickup = async (
+    orderId: string,
+    actualPaymentMethod?: PaymentMethod
+  ): Promise<Order | null> => {
+    try {
+      const res = await authFetch(`/api/admin/orders/${encodeURIComponent(orderId)}/validate-pickup`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ actualPaymentMethod })
+      });
+      const data = await res.json();
+      if (res.ok && data.success && data.order) {
+        const updated: Order = data.order;
+        setOrders(prev => prev.map(o => o.id === orderId ? updated : o));
+        setGuestOrders(prev => prev.map(o => o.id === orderId ? updated : o));
+        showToast(`Retrait Click & Collect validé et facture ${updated.invoiceNumber || `FAC-${updated.id}`} générée.`);
+        return updated;
+      }
+      showToast(data.error || 'Impossible de valider ce retrait Click & Collect.');
+      return null;
+    } catch {
+      showToast('Erreur réseau lors de la validation du retrait.');
+      return null;
     }
   };
 
@@ -860,7 +976,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const optimisticMsg: ChatMessage = {
       id: `msg-${Date.now()}`,
       sender,
-      senderName: sender === 'user' ? (meta?.visitorName || currentUser?.name || 'Vous') : 'Claire (Pharmacienne)',
+      senderName: sender === 'user' ? (meta?.visitorName || currentUser?.name || 'Vous') : 'Claire (Conseillère Myrlan)',
       text: cleanText,
       timestamp
     };
@@ -970,6 +1086,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         toastMessage,
         designConfig,
         maintenanceConfig,
+        shippingConfig,
         navigate,
         setSearchQuery,
         setSelectedCategory,
@@ -1000,6 +1117,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         validatePromoCode,
         createOrder,
         updateOrderStatus,
+        validateClickCollectPickup,
         refreshOrders,
         updateProductStock,
         addProduct,

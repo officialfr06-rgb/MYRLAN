@@ -19,38 +19,38 @@ const SERVICES: {
   supportsVisio: boolean;
 }[] = [
   {
-    id: 'vaccination',
-    label: 'Vaccination Officinale',
-    duration: 15,
-    description: 'Grippe saisonnière, COVID-19 ou rappels vaccinaux adultes sur prescription ou éligibilité.',
-    supportsVisio: false
-  },
-  {
-    id: 'trod_angine',
-    label: 'Test Rapide Angine (TROD) / COVID',
-    duration: 15,
-    description: 'Dépistage rapide en cabine confidentielle avec délivrance adaptée selon résultat.',
-    supportsVisio: false
-  },
-  {
-    id: 'bilan_medication',
-    label: 'Bilan Partagé de Médication',
-    duration: 30,
-    description: 'Point complet sur vos traitements chroniques, tolérance et prévention des interactions.',
+    id: 'conseil_dermo',
+    label: 'Diagnostic & Routine Dermo-Cosmétique',
+    duration: 20,
+    description: 'Analyse de votre type de peau et sélection de soins adaptés avec nos conseillers dermo-cosmétiques.',
     supportsVisio: true
   },
   {
-    id: 'conseil_dermo',
-    label: 'Consultation Dermo-Cosmétique',
-    duration: 20,
-    description: 'Analyse de votre routine cutanée et sélection de soins tolérés par un pharmacien conseil.',
+    id: 'bilan_micronutrition',
+    label: 'Conseil Micronutrition & Compléments',
+    duration: 25,
+    description: 'Accompagnement personnalisé pour choisir vos cures (énergie, sommeil, immunité, cheveux & ongles).',
+    supportsVisio: true
+  },
+  {
+    id: 'conseil_solaire',
+    label: 'Bilan Protection Solaire & Phototype',
+    duration: 15,
+    description: 'Choix de l’indice SPF et des textures haute tolérance pour visage, corps et enfants.',
     supportsVisio: true
   },
   {
     id: 'suivi_maternite',
     label: 'Accompagnement Maternité & Bébé',
     duration: 20,
-    description: 'Conseils grossesse, allaitement et premiers soins pédiatriques en toute sécurité.',
+    description: 'Sélection de soins doux grossesse, allaitement et premiers soins dermo-pédiatriques.',
+    supportsVisio: true
+  },
+  {
+    id: 'routine_capillaire',
+    label: 'Diagnostic Capillaire & Cuir Chevelu',
+    duration: 20,
+    description: 'Routine antichute, apaisante ou fortifiante adaptée à la nature de vos cheveux.',
     supportsVisio: true
   }
 ];
@@ -68,7 +68,7 @@ export const AppointmentsPage: React.FC = () => {
   const { currentUser, userProfile, navigate, showToast } = useShop();
 
   const [serviceType, setServiceType] = useState<AppointmentServiceType>('conseil_dermo');
-  const [format, setFormat] = useState<AppointmentFormat>('officine');
+  const [format, setFormat] = useState<AppointmentFormat>('boutique');
   const [date, setDate] = useState<string>(getTomorrowIso);
   const [allSlots, setAllSlots] = useState<string[]>([]);
   const [bookedSlots, setBookedSlots] = useState<string[]>([]);
@@ -89,7 +89,7 @@ export const AppointmentsPage: React.FC = () => {
 
   useEffect(() => {
     if (!selectedService.supportsVisio && format === 'visio') {
-      setFormat('officine');
+      setFormat('boutique');
     }
   }, [selectedService, format]);
 
@@ -218,15 +218,15 @@ export const AppointmentsPage: React.FC = () => {
       <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="space-y-2 max-w-2xl">
           <div className="flex items-center gap-2 text-xs text-slate-500">
-            <span>Officine Myrlan · 15 rue de la République, Lyon</span>
+            <span>Myrlan Parapharmacie · 6 boulevard Général Leclerc, Draguignan</span>
             <span aria-hidden="true">·</span>
             <span>Agenda synchronisé en direct</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight text-balance">
-            Prendre Rendez-vous avec votre Pharmacien
+            Prendre Rendez-vous avec un Conseiller Parapharmacie
           </h1>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Réservez un entretien pharmaceutique confidentiel en officine (vaccination, test angine, bilan de médication) ou en téléconsultation conseil.
+            Réservez un rendez-vous conseil personnalisé en boutique (bilan dermo-cosmétique, micronutrition, protection solaire, maternité) ou à distance en visio/téléphone.
           </p>
         </div>
         <button
@@ -254,10 +254,10 @@ export const AppointmentsPage: React.FC = () => {
             <div>
               <strong>Lieu :</strong>{' '}
               {confirmedAppt.format === 'visio'
-                ? 'Téléconsultation / Appel pharmacien'
-                : 'Espace Confidentialité · Pharmacie Myrlan, 15 rue de la République, 69002 Lyon'}
+                ? 'Conseil à distance (Visio / Téléphone)'
+                : 'Espace Conseil · Myrlan Parapharmacie, 6 boulevard Général Leclerc, 83300 Draguignan'}
             </div>
-            <div><strong>Patient :</strong> {confirmedAppt.patientName} · {confirmedAppt.patientPhone}</div>
+            <div><strong>Client :</strong> {confirmedAppt.patientName} · {confirmedAppt.patientPhone}</div>
           </div>
 
           <div className="flex flex-wrap gap-3">
@@ -302,7 +302,7 @@ export const AppointmentsPage: React.FC = () => {
                     </div>
                     <p className="text-xs text-slate-600 mt-1 leading-relaxed">{s.description}</p>
                     <div className="text-[11px] text-slate-500 mt-2">
-                      {s.supportsVisio ? 'À l’officine ou en téléconsultation' : 'Uniquement en personne à l’officine'}
+                      {s.supportsVisio ? 'En boutique ou en conseil visio / téléphone' : 'Uniquement en boutique'}
                     </div>
                   </button>
                 ))}
@@ -316,15 +316,15 @@ export const AppointmentsPage: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
                   type="button"
-                  onClick={() => setFormat('officine')}
+                  onClick={() => setFormat('boutique')}
                   className={`p-3.5 rounded-xl border text-left flex items-start gap-2.5 ${
-                    format === 'officine' ? 'border-blue-700 bg-blue-50/70' : 'border-slate-200 bg-white hover:bg-slate-50'
+                    format !== 'visio' ? 'border-blue-700 bg-blue-50/70' : 'border-slate-200 bg-white hover:bg-slate-50'
                   }`}
                 >
                   <MapPin className="w-4 h-4 text-blue-700 mt-0.5 shrink-0" />
                   <div>
-                    <div className="text-xs font-bold text-slate-900">À l’officine (Lyon 2e)</div>
-                    <div className="text-[11px] text-slate-500">Cabine confidentielle dédiée</div>
+                    <div className="text-xs font-bold text-slate-900">En boutique (Draguignan)</div>
+                    <div className="text-[11px] text-slate-500">Espace conseil parapharmacie dédié</div>
                   </div>
                 </button>
 
@@ -338,9 +338,9 @@ export const AppointmentsPage: React.FC = () => {
                 >
                   <Video className="w-4 h-4 text-blue-700 mt-0.5 shrink-0" />
                   <div>
-                    <div className="text-xs font-bold text-slate-900">Téléconsultation / Tél.</div>
+                    <div className="text-xs font-bold text-slate-900">Visio / Téléphone</div>
                     <div className="text-[11px] text-slate-500">
-                      {selectedService.supportsVisio ? 'Conseil à distance avec un pharmacien' : 'Indisponible pour cet acte'}
+                      {selectedService.supportsVisio ? 'Conseil à distance avec un spécialiste' : 'Indisponible pour ce bilan'}
                     </div>
                   </div>
                 </button>
@@ -403,7 +403,7 @@ export const AppointmentsPage: React.FC = () => {
 
           {/* Right: Patient Form & Summary */}
           <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
-            <h2 className="text-sm font-bold text-slate-900">03. Coordonnées du patient</h2>
+            <h2 className="text-sm font-bold text-slate-900">03. Vos coordonnées</h2>
 
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1 tabular-nums">
               <div className="font-bold text-slate-900">{selectedService.label}</div>
@@ -411,7 +411,7 @@ export const AppointmentsPage: React.FC = () => {
                 {date} {selectedSlot ? `à ${selectedSlot}` : '· Heure à sélectionner'} ({selectedService.duration} min)
               </div>
               <div className="text-slate-500">
-                {format === 'visio' ? 'Téléconsultation / Téléphone' : 'En cabine à l’officine (Lyon 2e)'}
+                {format === 'visio' ? 'Visio / Téléphone' : 'En boutique (Draguignan)'}
               </div>
             </div>
 
@@ -467,13 +467,13 @@ export const AppointmentsPage: React.FC = () => {
 
             <div>
               <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                Précisions pour le pharmacien (facultatif)
+                Précisions pour le conseiller (facultatif)
               </label>
               <textarea
                 rows={3}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Symptômes, allergies, vaccin souhaité ou ordonnance à préparer..."
+                placeholder="Type de peau, besoins ciblés, sensibilités ou produits déjà utilisés..."
                 className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs"
               />
             </div>
@@ -493,7 +493,7 @@ export const AppointmentsPage: React.FC = () => {
       {currentUser && myAppointments.length > 0 && (
         <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
           <div className="px-6 py-4 border-b border-slate-200">
-            <h2 className="font-bold text-sm text-slate-900">Mes rendez-vous officinaux ({myAppointments.length})</h2>
+            <h2 className="font-bold text-sm text-slate-900">Mes rendez-vous conseil ({myAppointments.length})</h2>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs tabular-nums">
@@ -514,11 +514,11 @@ export const AppointmentsPage: React.FC = () => {
                     <td className="py-3 px-4 font-semibold text-slate-800">
                       <div>{appt.serviceLabel}</div>
                       {appt.pharmacistNote && (
-                        <div className="text-[11px] text-blue-700 font-normal mt-0.5">Note officine : {appt.pharmacistNote}</div>
+                        <div className="text-[11px] text-blue-700 font-normal mt-0.5">Note conseiller : {appt.pharmacistNote}</div>
                       )}
                     </td>
                     <td className="py-3 px-4 font-mono text-slate-700">{appt.date} · {appt.timeSlot}</td>
-                    <td className="py-3 px-4 text-slate-600">{appt.format === 'visio' ? 'Téléconsultation' : 'À l’officine'}</td>
+                    <td className="py-3 px-4 text-slate-600">{appt.format === 'visio' ? 'Visio / Téléphone' : 'En boutique'}</td>
                     <td className="py-3 px-4 font-semibold">
                       <span className={
                         appt.status === 'Confirmé'

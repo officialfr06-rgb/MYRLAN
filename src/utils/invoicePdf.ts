@@ -1,7 +1,16 @@
 import { jsPDF } from 'jspdf';
 import { Order } from '../types';
+import {
+  formatPickupSlotSummary,
+  formatWeight,
+  getPaymentMethodPdfLabel,
+  isOrderInvoiceReady
+} from './shipping';
 
-export function downloadOrderInvoicePdf(order: Order): void {
+export function downloadOrderInvoicePdf(order: Order): boolean {
+  if (!isOrderInvoiceReady(order)) {
+    return false;
+  }
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const marginX = 16;
@@ -18,25 +27,27 @@ export function downloadOrderInvoicePdf(order: Order): void {
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
-  doc.text('Myrlan Pharma S.A. - 6 boulevard Général Leclerc, 83300 Draguignan', marginX, 21);
+  doc.text('Myrlan Parapharmacie - 6 boulevard Général Leclerc, 83300 Draguignan', marginX, 21);
   doc.text('RCS Draguignan 984 231 092 - TVA Intracommunautaire FR32984231092', marginX, 26);
 
+  const invoiceNum = order.invoiceNumber || `FAC-${order.id}`;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
-  doc.text(`FACTURE FAC-${order.id}`, pageWidth - marginX, 15, { align: 'right' });
+  doc.text(`FACTURE ${invoiceNum}`, pageWidth - marginX, 15, { align: 'right' });
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
-  doc.text(`Date : ${order.date}`, pageWidth - marginX, 21, { align: 'right' });
+  doc.text(`Date facture : ${order.invoiceGeneratedAt || order.date}`, pageWidth - marginX, 21, { align: 'right' });
   doc.text(`Statut : ${order.status}`, pageWidth - marginX, 26, { align: 'right' });
 
   y = 44;
   doc.setTextColor(15, 23, 42);
 
   // Two-column billing & delivery info
+  const infoBoxHeight = order.pickupSlot ? 40 : 36;
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(226, 232, 240);
-  doc.roundedRect(marginX, y, 86, 36, 2, 2, 'FD');
-  doc.roundedRect(marginX + 92, y, 86, 36, 2, 2, 'FD');
+  doc.roundedRect(marginX, y, 86, infoBoxHeight, 2, 2, 'FD');
+  doc.roundedRect(marginX + 92, y, 86, infoBoxHeight, 2, 2, 'FD');
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
@@ -58,16 +69,30 @@ export function downloadOrderInvoicePdf(order: Order): void {
   doc.text(`${addr.postalCode || ''} ${addr.city || ''}, ${addr.country || 'France'}`.slice(0, 44), marginX + 4, cy + 9);
   doc.text(`${addr.email || ''} - ${addr.phone || ''}`.slice(0, 44), marginX + 4, cy + 13.5);
 
+  let ry = y + 12;
   doc.text(
-    `Paiement : ${order.paymentMethod === 'card' ? 'Carte Bancaire (Regle)' : 'Comptoir / Livraison'}`,
+    `Paiement : ${getPaymentMethodPdfLabel(order.paymentMethod, order.paymentStatus)}`,
     marginX + 96,
-    y + 12
+    ry
   );
-  doc.text(`Transporteur : ${String(order.carrier || '').toUpperCase()}`, marginX + 96, y + 17);
-  doc.text(`Numero de suivi : ${order.trackingNumber || '-'}`, marginX + 96, y + 22);
-  doc.text(`Points fidelite gagnes : +${order.loyaltyPointsEarned || 0} pts`, marginX + 96, y + 27);
+  ry += 4.8;
+  doc.text(`Transporteur : ${String(order.carrier || '').toUpperCase()}`, marginX + 96, ry);
+  ry += 4.8;
+  if (order.pickupSlot) {
+    doc.setFont('helvetica', 'bold');
+    doc.text(`Retrait : ${formatPickupSlotSummary(order.pickupSlot).slice(0, 36)}`, marginX + 96, ry);
+    doc.setFont('helvetica', 'normal');
+    ry += 4.8;
+  }
+  doc.text(`Numero de suivi : ${order.trackingNumber || '-'}`, marginX + 96, ry);
+  ry += 4.8;
+  if (order.totalWeightGrams) {
+    doc.text(`Poids total colis : ${formatWeight(order.totalWeightGrams)}`, marginX + 96, ry);
+    ry += 4.8;
+  }
+  doc.text(`Points fidelite gagnes : +${order.loyaltyPointsEarned || 0} pts`, marginX + 96, ry);
 
-  y += 45;
+  y += infoBoxHeight + 9;
 
   // Table header
   doc.setFillColor(241, 245, 249);
@@ -171,11 +196,12 @@ export function downloadOrderInvoicePdf(order: Order): void {
   doc.setFontSize(8);
   doc.setTextColor(100, 116, 139);
   doc.text(
-    'Document comptable officiel emis par Myrlan Pharma S.A. - Conserver pour garantie et mutuelle.',
+    'Document comptable officiel emis par Myrlan Parapharmacie - Merci pour votre confiance.',
     pageWidth / 2,
     284,
     { align: 'center' }
   );
 
   doc.save(`Facture-Myrlan-${order.id}.pdf`);
+  return true;
 }

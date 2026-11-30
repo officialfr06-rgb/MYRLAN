@@ -419,7 +419,7 @@ export const AdminAnalyticsCharts: React.FC<AdminAnalyticsChartsProps> = ({ orde
               </span>
             )}
           </div>
-          <span className="hidden sm:inline text-slate-400">Données officinales en temps réel</span>
+          <span className="hidden sm:inline text-slate-400">Données boutique en temps réel</span>
         </div>
       </div>
 

@@ -1,12 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import {
   User, MapPin, Package, Plus, Trash2, CheckCircle, Lock,
-  ArrowLeft, Printer, RotateCcw, Award, ShieldCheck, LogIn, Gift, Copy, Download
+  ArrowLeft, Printer, RotateCcw, Award, ShieldCheck, LogIn, Gift, Copy, Download, Calendar, Clock
 } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { SavedAddress, Order, ReferralSummary } from '../types';
 import { authFetch } from '../utils/authToken';
 import { downloadOrderInvoicePdf } from '../utils/invoicePdf';
+import {
+  formatPickupSlotSummary,
+  getPaymentMethodBadgeClass,
+  getPaymentMethodShortLabel,
+  isOrderInvoiceReady
+} from '../utils/shipping';
 
 export const AccountPage: React.FC = () => {
   const {
@@ -471,6 +477,12 @@ export const OrdersPage: React.FC = () => {
   const [returnDetails, setReturnDetails] = useState('');
   const [isSubmittingReturn, setIsSubmittingReturn] = useState(false);
 
+  useEffect(() => {
+    if (currentUser) {
+      refreshOrders();
+    }
+  }, [currentUser?.id, refreshOrders]);
+
   const statuses = ['En préparation', 'Expédié', 'En cours de livraison', 'Livré'];
 
   const handleRequestReturn = async (e: React.FormEvent) => {
@@ -556,14 +568,18 @@ export const OrdersPage: React.FC = () => {
         <div className="space-y-6">
           {myOrders.map(order => {
             const currentIdx = statuses.indexOf(order.status);
+            const invoiceReady = isOrderInvoiceReady(order);
             return (
               <div key={order.id} className="bg-white rounded-3xl border border-gray-200 p-6 space-y-5 shadow-xs">
                 <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 border-b border-gray-100 pb-4">
                   <div>
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono font-black text-base text-gray-900">{order.id}</span>
                       <span className="px-2.5 py-0.5 bg-blue-100 text-blue-800 text-xs font-bold rounded-full">
                         {order.status}
+                      </span>
+                      <span className={`px-2.5 py-0.5 text-xs font-bold rounded-full border ${getPaymentMethodBadgeClass(order.paymentMethod)}`}>
+                        {getPaymentMethodShortLabel(order.paymentMethod)}
                       </span>
                       {order.returnRequest && (
                         <span className="px-2.5 py-0.5 bg-amber-100 text-amber-800 text-xs font-bold rounded-full">
@@ -574,6 +590,12 @@ export const OrdersPage: React.FC = () => {
                     <div className="text-xs text-gray-500 mt-1">
                       Commandé le {order.date} • Suivi : <strong className="font-mono text-gray-800">{order.trackingNumber}</strong>
                     </div>
+                    {order.pickupSlot && (
+                      <div className="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+                        <Calendar className="w-3.5 h-3.5" />
+                        <span>Retrait Click &amp; Collect : {formatPickupSlotSummary(order.pickupSlot)}</span>
+                      </div>
+                    )}
                   </div>
                   <div className="text-left sm:text-right">
                     <div className="text-xl font-black text-blue-800 tabular-nums">{order.totalAmount.toFixed(2)} €</div>
@@ -619,18 +641,24 @@ export const OrdersPage: React.FC = () => {
                       <RotateCcw className="w-3.5 h-3.5" /> Demander un retour / SAV
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => downloadOrderInvoicePdf(order)}
-                    className="px-4 py-2 bg-white border border-blue-200 hover:bg-blue-50 text-blue-800 font-bold text-xs rounded-xl inline-flex items-center gap-1.5"
-                  >
-                    <Download className="w-3.5 h-3.5" /> Télécharger PDF
-                  </button>
+                  {invoiceReady ? (
+                    <button
+                      type="button"
+                      onClick={() => downloadOrderInvoicePdf(order)}
+                      className="px-4 py-2 bg-white border border-blue-200 hover:bg-blue-50 text-blue-800 font-bold text-xs rounded-xl inline-flex items-center gap-1.5"
+                    >
+                      <Download className="w-3.5 h-3.5" /> Télécharger Facture PDF
+                    </button>
+                  ) : (
+                    <span className="px-3 py-2 bg-amber-50 border border-amber-200 text-amber-800 font-bold text-xs rounded-xl inline-flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5" /> Facture disponible après retrait validé
+                    </span>
+                  )}
                   <button
                     onClick={() => navigate(`/commande-confirmee/${encodeURIComponent(order.id)}`)}
                     className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl inline-flex items-center gap-1.5"
                   >
-                    <Printer className="w-3.5 h-3.5" /> Récapitulatif
+                    <Printer className="w-3.5 h-3.5" /> {invoiceReady ? 'Voir Facture' : 'Bon de réservation'}
                   </button>
                 </div>
               </div>

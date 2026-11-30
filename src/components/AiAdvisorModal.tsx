@@ -21,7 +21,7 @@ export const AiAdvisorModal: React.FC = () => {
       if (!apiKey) {
         // Fallback simulation if no API key
         setTimeout(() => {
-          setAiResponse(`En tant que pharmacien expert Myrlan, voici votre routine personnalisée pour une peau ${skinType} (${ageGroup}) ciblant ${concern} :
+          setAiResponse(`En tant que conseiller expert Myrlan Parapharmacie, voici votre routine personnalisée pour une peau ${skinType} (${ageGroup}) ciblant ${concern} :
 1. Nettoyage doux : Gel Nettoyant Purifiant matin et soir.
 2. Traitement intense : Sérum Hydratant Acide Hyaluronique Pur.
 3. Protection quotidienne : Crème Solaire SPF 50+.
@@ -32,7 +32,7 @@ Cette routine va restaurer l'éclat de votre peau tout en respectant sa sensibil
       }
 
       const ai = new GoogleGenAI({ apiKey });
-      const prompt = `Agis en tant que pharmacien et expert en parapharmacie. Recommande une routine de soins adaptée pour un client ayant une peau de type "${skinType}", dans la tranche d'âge "${ageGroup}", et ayant pour préoccupation principale "${concern}". Donne des conseils d'application professionnels et suggère des types de produits parapharmaceutiques pertinents. Sois bienveillant, clair et réponds en français.`;
+      const prompt = `Agis en tant qu'expert en parapharmacie et dermo-cosmétique. Recommande une routine de soins adaptée pour un client ayant une peau de type "${skinType}", dans la tranche d'âge "${ageGroup}", et ayant pour préoccupation principale "${concern}". Donne des conseils d'application professionnels et suggère des types de produits parapharmaceutiques pertinents. Sois bienveillant, clair et réponds en français.`;
 
       const response = await ai.models.generateContent({
         model: 'gemini-2.5-flash',
@@ -68,7 +68,7 @@ Cette routine va restaurer l'éclat de votre peau tout en respectant sa sensibil
 
         <div className="p-6 sm:p-8 space-y-6">
           <p className="text-sm text-gray-600">
-            Répondez à ces 3 questions rapides pour obtenir une routine parapharmaceutique sur-mesure générée par notre intelligence artificielle experte en pharmacie.
+            Répondez à ces 3 questions rapides pour obtenir une routine parapharmaceutique sur-mesure générée par notre intelligence artificielle experte en parapharmacie.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -134,7 +134,7 @@ Cette routine va restaurer l'éclat de votre peau tout en respectant sa sensibil
             <div className="bg-blue-50 p-6 rounded-2xl border border-blue-200 space-y-4 animate-in fade-in">
               <div className="flex items-center gap-2 text-blue-900 font-bold">
                 <Bot className="w-5 h-5 text-blue-600" />
-                <span>Routine Recommandée par notre Pharmacien IA</span>
+                <span>Routine Recommandée par notre Conseiller IA</span>
               </div>
               <div className="text-sm text-gray-800 whitespace-pre-line leading-relaxed">
                 {aiResponse}

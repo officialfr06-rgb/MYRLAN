@@ -50,7 +50,7 @@ export function analyzeProductSafety(
   const isBabyProduct = product.category === 'Bébé & Maman';
 
   let pregnancyStatus: 'compatible' | 'caution' = 'compatible';
-  let pregnancyNote = 'Formule adaptée selon l’usage cosmétique ou officinal courant.';
+  let pregnancyNote = 'Formule adaptée selon l’usage cosmétique ou parapharmaceutique courant.';
 
   if (hasEssentialOil) {
     pregnancyStatus = 'caution';
@@ -59,11 +59,11 @@ export function analyzeProductSafety(
   } else if (isSupplement) {
     pregnancyStatus = 'caution';
     pregnancyNote =
-      'Complément alimentaire : demander conseil à votre pharmacien avant cure en cas de grossesse ou d’allaitement.';
+      'Complément alimentaire : demander conseil à un professionnel de santé avant cure en cas de grossesse ou d’allaitement.';
   } else if (hasSalicylic) {
     pregnancyStatus = 'caution';
     pregnancyNote =
-      'Contient de l’acide salicylique : usage ponctuel local uniquement, demandez l’avis du pharmacien si grossesse.';
+      'Contient de l’acide salicylique : usage ponctuel local uniquement, demandez l’avis d’un professionnel de santé si grossesse.';
   }
 
   const minimumAgeLabel = isBabyProduct
@@ -154,7 +154,7 @@ export function analyzeCartCompatibility(
       id: 'overlap-zinc',
       severity: 'warning',
       title: 'Doublon d’actif détecté : Zinc',
-      detail: `${zincItems.map(i => i.product.name).join(' + ')} contiennent tous du Zinc. Vérifiez l’apport journalier cumulé avec un pharmacien.`,
+      detail: `${zincItems.map(i => i.product.name).join(' + ')} contiennent tous du Zinc. Vérifiez l’apport journalier cumulé avec un professionnel de santé.`,
       productIds: zincItems.map(i => i.product.id)
     });
   }
@@ -283,7 +283,7 @@ export function buildPersonalizedRoutine(
         moment: 'Cure Quotidienne',
         roleLabel: 'Cure ciblée vitalité & phanères',
         product: p1,
-        rationale: 'Apport quotidien dosé en officine pour soutenir votre énergie ou fortifier cheveux et ongles.'
+        rationale: 'Apport quotidien sélectionné en parapharmacie pour soutenir votre énergie ou fortifier cheveux et ongles.'
       });
     }
     const p2 = pickBest(['lavande', 'argan', 'eau de mer', 'doux'], ['Bio & Naturel', 'Hygiène & Santé', 'Corps & Cheveux'], used);

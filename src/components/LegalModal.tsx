@@ -28,12 +28,12 @@ export const LegalModal: React.FC = () => {
         <div className="p-6 sm:p-8 space-y-6 max-h-[70vh] overflow-y-auto text-xs text-gray-700 leading-relaxed">
           <section className="space-y-2">
             <h3 className="font-bold text-sm text-gray-900">1. Éditeur du site</h3>
-            <p>Le site Myrlan est édité par la société Myrlan Pharma S.A. au capital de 50 000 €, immatriculée au RCS de Draguignan sous le numéro 984 231 092. Siège social : 6 boulevard Général Leclerc, 83300 Draguignan, France.</p>
+            <p>Le site Myrlan est édité par Myrlan Parapharmacie, immatriculée au RCS de Draguignan sous le numéro 984 231 092. Siège social : 6 boulevard Général Leclerc, 83300 Draguignan, France.</p>
           </section>
 
           <section className="space-y-2">
-            <h3 className="font-bold text-sm text-gray-900">2. Directeur de la publication</h3>
-            <p>Docteur Claire Moreau, Docteur en Pharmacie (RPPS : 10005234981).</p>
+            <h3 className="font-bold text-sm text-gray-900">2. Activité &amp; Direction de publication</h3>
+            <p>Myrlan Parapharmacie — Vente en ligne de produits de dermo-cosmétique, hygiène, bien-être et compléments alimentaires (hors médicaments sur ordonnance).</p>
           </section>
 
           <section className="space-y-2">

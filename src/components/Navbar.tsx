@@ -47,9 +47,8 @@ export const Navbar: React.FC = () => {
     { path: '/rendez-vous', label: 'Rendez-vous' },
     { path: '/marques', label: 'Marques' },
     { path: '/promotions', label: 'Promotions' },
-    { path: '/ordonnance', label: 'Ordonnance' },
-    { path: '/conseils', label: 'Conseils Santé' },
-    { path: '/a-propos', label: 'L’Officine' },
+    { path: '/conseils', label: 'Conseils Beauté & Santé' },
+    { path: '/a-propos', label: 'À propos' },
     { path: '/contact', label: 'Contact' }
   ];
 
@@ -66,7 +65,7 @@ export const Navbar: React.FC = () => {
       {/* Top Announcement Bar */}
       <div className="bg-gradient-to-r from-blue-700 via-sky-700 to-blue-800 text-white text-xs py-2 px-4 text-center font-medium flex items-center justify-center gap-6">
         <span className="hidden sm:inline-flex items-center gap-1.5">
-          <ShieldCheck className="w-4 h-4 text-blue-300" /> Parapharmacie en Ligne agréée &amp; Sécurisée
+          <ShieldCheck className="w-4 h-4 text-blue-300" /> Parapharmacie en Ligne &amp; Paiement Sécurisé
         </span>
         <span>Livraison offerte dès 49€ d'achats</span>
         <button
@@ -182,7 +181,7 @@ export const Navbar: React.FC = () => {
             <button
               onClick={() => setIsChatOpen(true)}
               className="hidden sm:inline-flex p-2 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-full transition-colors relative"
-              title="Support Pharmacien en direct"
+              title="Conseil Parapharmacie en direct"
             >
               <MessageCircle className="w-5 h-5" />
               <span className="absolute top-1 right-1 w-2 h-2 bg-blue-500 rounded-full ring-2 ring-white"></span>
@@ -300,7 +299,7 @@ export const Navbar: React.FC = () => {
                 className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-800 rounded-xl font-semibold text-xs"
               >
                 <MessageCircle className="w-4 h-4 text-blue-600 shrink-0" />
-                <span className="truncate">Chat Pharmacien</span>
+                <span className="truncate">Chat Conseil</span>
               </button>
               <button
                 onClick={() => { setIsAiAdvisorOpen(true); setMobileMenuOpen(false); }}
@@ -315,7 +314,7 @@ export const Navbar: React.FC = () => {
                   className="col-span-2 flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900 text-white rounded-xl font-semibold text-xs"
                 >
                   <Settings className="w-4 h-4 shrink-0" />
-                  <span>{isAdminMode ? 'Retourner à la boutique' : 'Espace Pharmacien Admin'}</span>
+                  <span>{isAdminMode ? 'Retourner à la boutique' : 'Espace Administrateur'}</span>
                 </button>
               )}
             </div>

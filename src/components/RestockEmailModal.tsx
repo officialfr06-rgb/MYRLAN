@@ -18,10 +18,10 @@ interface RestockEmailModalProps {
 function buildRestockSubject(lines: RestockOrderLine[], supplierName: string): string {
   const today = new Date().toLocaleDateString('fr-FR');
   if (lines.length === 1) {
-    return `[Réapprovisionnement Urgent] ${lines[0].name} (+${lines[0].orderQty} u.) — Myrlan Officine (${today})`;
+    return `[Réapprovisionnement Urgent] ${lines[0].name} (+${lines[0].orderQty} u.) — Myrlan Parapharmacie (${today})`;
   }
   const totalUnits = lines.reduce((sum, l) => sum + l.orderQty, 0);
-  return `[Commande Réapprovisionnement] ${lines.length} références (${totalUnits} unités) — Myrlan Officine (${today})`;
+  return `[Commande Réapprovisionnement] ${lines.length} références (${totalUnits} unités) — Myrlan Parapharmacie (${today})`;
 }
 
 function buildRestockBody(lines: RestockOrderLine[], supplierName: string): string {
@@ -43,10 +43,10 @@ function buildRestockBody(lines: RestockOrderLine[], supplierName: string): stri
     '',
     `Total : ${lines.length} référence(s) pour ${totalUnits} unité(s).`,
     '',
-    'Merci de bien vouloir nous confirmer la disponibilité et le délai de livraison vers notre officine (Myrlan Parapharmacie, 6 boulevard Général Leclerc, 83300 Draguignan).',
+    'Merci de bien vouloir nous confirmer la disponibilité et le délai de livraison vers notre boutique (Myrlan Parapharmacie, 6 boulevard Général Leclerc, 83300 Draguignan).',
     '',
     'Cordialement,',
-    'L’équipe Pharmaceutique — Myrlan Officine'
+    'L’équipe Achats — Myrlan Parapharmacie'
   ].join('\n');
 }
 
@@ -386,7 +386,7 @@ export const RestockEmailModal: React.FC<RestockEmailModalProps> = ({
                   <div className="flex items-center gap-2 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3.5 py-2.5">
                     <AlertTriangle className="w-4 h-4 shrink-0" />
                     <span>
-                      Une ou plusieurs références sont en rupture totale (0 u.). L’envoi de ce mail sera tracé dans le journal officinal.
+                      Une ou plusieurs références sont en rupture totale (0 u.). L’envoi de ce mail sera tracé dans le journal des réapprovisionnements.
                     </span>
                   </div>
                 )}

@@ -18,6 +18,14 @@ export interface Product {
   form: string;
   presentation: string;
   contenance: string;
+  weightGrams?: number;
+  slug?: string;
+  metaTitle?: string;
+  metaDescription?: string;
+  seoKeywords?: string[];
+  imageAlt?: string;
+  noIndex?: boolean;
+  canonicalUrl?: string;
 }
 
 export interface CartItem {
@@ -58,7 +66,8 @@ export interface SavedAddress {
   isDefault?: boolean;
 }
 
-export type PaymentMethod = 'card' | 'cod';
+export type PaymentMethod = 'card' | 'store_card' | 'store_cash' | 'cod';
+export type PaymentStatus = 'paid' | 'pending_store';
 export type ShippingCarrier = 'colissimo' | 'chronopost' | 'mondial_relay' | 'click_and_collect';
 export type OrderStatus = 'En préparation' | 'Expédié' | 'En cours de livraison' | 'Livré';
 
@@ -71,6 +80,54 @@ export interface ReturnRequest {
   createdAt: string;
 }
 
+export type DayOfWeekKey = '1' | '2' | '3' | '4' | '5' | '6' | '0';
+
+export interface DayOpeningHours {
+  enabled: boolean;
+  morningOpen: string;
+  morningClose: string;
+  hasAfternoon: boolean;
+  afternoonOpen: string;
+  afternoonClose: string;
+}
+
+export interface ClickAndCollectScheduleConfig {
+  slotDurationMinutes: 30 | 60;
+  preparationMinutes: number;
+  maxAdvanceDays: number;
+  maxOrdersPerSlot: number;
+  closedDates: string[];
+  allowedPostalCodes?: string[];
+  requirePresenceConfirmation?: boolean;
+  weeklyHours: Record<DayOfWeekKey, DayOpeningHours>;
+}
+
+export interface ClickCollectPickupSlot {
+  date: string;
+  timeSlot: string;
+  label?: string;
+}
+
+export interface ClickCollectSlotOption {
+  timeSlot: string;
+  period: 'morning' | 'afternoon';
+  available: boolean;
+  reason?: 'past' | 'full';
+  bookedCount: number;
+  maxOrders: number;
+}
+
+export interface ClickCollectDaySlots {
+  date: string;
+  dayOfWeek: DayOfWeekKey;
+  dayLabel: string;
+  shortLabel: string;
+  isOpen: boolean;
+  isClosedDate: boolean;
+  hoursSummary: string;
+  slots: ClickCollectSlotOption[];
+}
+
 export interface Order {
   id: string;
   date: string;
@@ -78,16 +135,76 @@ export interface Order {
   subtotal?: number;
   discountAmount?: number;
   shippingFee?: number;
+  itemsWeightGrams?: number;
+  packagingWeightGrams?: number;
+  totalWeightGrams?: number;
   promoCode?: string;
   totalAmount: number;
   shippingAddress: ShippingAddress;
   paymentMethod: PaymentMethod;
+  paymentStatus?: PaymentStatus;
   carrier: ShippingCarrier;
+  pickupSlot?: ClickCollectPickupSlot;
+  clickCollectPresenceConfirmed?: boolean;
+  invoiceGenerated?: boolean;
+  invoiceNumber?: string;
+  invoiceGeneratedAt?: string;
+  pickupValidatedAt?: string;
+  pickupValidatedBy?: string;
   status: OrderStatus;
   trackingNumber: string;
   loyaltyPointsEarned: number;
   userId?: string;
   returnRequest?: ReturnRequest;
+}
+
+export interface ShippingWeightTier {
+  maxGrams: number;
+  price: number;
+}
+
+export interface ShippingCarrierConfig {
+  id: ShippingCarrier;
+  name: string;
+  delayLabel: string;
+  enabled: boolean;
+  freeThreshold: number;
+  maxWeightGrams: number;
+  tiers: ShippingWeightTier[];
+}
+
+export interface ShippingConfig {
+  originPostalCode: string;
+  packagingWeightGrams: number;
+  defaultProductWeightGrams: number;
+  carriers: Record<ShippingCarrier, ShippingCarrierConfig>;
+  clickAndCollectSchedule?: ClickAndCollectScheduleConfig;
+  updatedAt?: string;
+}
+
+export interface ShippingQuoteOption {
+  carrier: ShippingCarrier;
+  name: string;
+  delayLabel: string;
+  enabled: boolean;
+  price: number;
+  basePrice: number;
+  isFree: boolean;
+  freeThreshold: number;
+  totalWeightGrams: number;
+  source: 'grid' | 'pickup';
+  tierLabel?: string;
+  exceedsMaxWeight?: boolean;
+}
+
+export interface ShippingQuoteResponse {
+  itemsWeightGrams: number;
+  packagingWeightGrams: number;
+  totalWeightGrams: number;
+  subtotal: number;
+  weightValid?: boolean;
+  missingWeightProducts?: string[];
+  quotes: ShippingQuoteOption[];
 }
 
 export interface Review {
@@ -174,23 +291,6 @@ export interface PromoCode {
   expiresAt?: string;
 }
 
-export type PrescriptionStatus = 'En attente' | 'Validée par le pharmacien' | 'Prête en officine' | 'Refusée';
-
-export interface Prescription {
-  id: string;
-  patientName: string;
-  email: string;
-  phone: string;
-  deliveryMode: 'click_and_collect' | 'delivery';
-  notes: string;
-  fileUrl: string;
-  fileName: string;
-  status: PrescriptionStatus;
-  pharmacistNote?: string;
-  createdAt: string;
-  userId?: string;
-}
-
 export interface ContactMessage {
   id: string;
   name: string;
@@ -239,13 +339,13 @@ export interface WebmasterUrlCheck {
 }
 
 export type AppointmentServiceType =
-  | 'vaccination'
-  | 'trod_angine'
-  | 'bilan_medication'
   | 'conseil_dermo'
-  | 'suivi_maternite';
+  | 'bilan_micronutrition'
+  | 'conseil_solaire'
+  | 'suivi_maternite'
+  | 'routine_capillaire';
 
-export type AppointmentFormat = 'officine' | 'visio';
+export type AppointmentFormat = 'boutique' | 'officine' | 'visio';
 export type AppointmentStatus = 'Confirmé' | 'Terminé' | 'Annulé';
 
 export interface PharmacyAppointment {
@@ -328,7 +428,6 @@ export interface AdminSecurityOverview {
     activeBlocksCount: number;
     failedLogins24h: number;
     blockedBotsOrFlood24h: number;
-    protectedPrescriptionsCount: number;
     weakAdminAccountsCount: number;
   };
   weakAdminEmails: string[];
@@ -367,15 +466,12 @@ export type EmailTemplateId =
   | 'appointment_confirmed'
   | 'appointment_completed'
   | 'appointment_cancelled'
-  | 'prescription_ready'
-  | 'prescription_refused'
   | 'back_in_stock'
   | 'admin_new_customer';
 
 export type EmailTemplateCategory =
   | 'Commandes'
   | 'Rendez-vous'
-  | 'Ordonnances'
   | 'Catalogue & CRM'
   | 'Alertes Admin';
 

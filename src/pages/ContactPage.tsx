@@ -11,7 +11,7 @@ export const ContactPage: React.FC = () => {
   const [name, setName] = useState(currentUser?.name || '');
   const [email, setEmail] = useState(currentUser?.email || '');
   const [phone, setPhone] = useState('');
-  const [subject, setSubject] = useState('Conseil pharmaceutique / produit');
+  const [subject, setSubject] = useState('Conseil parapharmacie / produit');
   const [message, setMessage] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -30,7 +30,7 @@ export const ContactPage: React.FC = () => {
       if (data.success) {
         setSent(true);
         setMessage('');
-        showToast('Votre message a bien été transmis à l’officine Myrlan !');
+        showToast('Votre message a bien été transmis à Myrlan Parapharmacie !');
       } else {
         showToast(data.error || 'Erreur lors de l’envoi.');
       }
@@ -51,28 +51,28 @@ export const ContactPage: React.FC = () => {
       </button>
 
       <div className="bg-gradient-to-r from-blue-900 to-sky-900 text-white rounded-3xl p-8 shadow-lg">
-        <span className="text-xs font-bold uppercase tracking-widest text-sky-300">Officine &amp; Service Patient</span>
-        <h1 className="text-3xl font-black tracking-tight mt-1">Contacter la Pharmacie Myrlan</h1>
+        <span className="text-xs font-bold uppercase tracking-widest text-sky-300">Parapharmacie &amp; Service Client</span>
+        <h1 className="text-3xl font-black tracking-tight mt-1">Contacter Myrlan Parapharmacie</h1>
         <p className="text-sm text-blue-200 mt-2 max-w-2xl">
-          Une question sur votre commande, un besoin de conseil dermo-cosmétique ou un retrait Click &amp; Collect ? Notre équipe officinale vous répond 6j/7.
+          Une question sur votre commande, un besoin de conseil dermo-cosmétique ou un retrait Click &amp; Collect ? Notre équipe vous répond 6j/7.
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Officine Details */}
+        {/* Boutique Details */}
         <div className="lg:col-span-5 space-y-5">
           <div className="bg-white rounded-3xl border border-gray-200 p-6 space-y-5">
             <h2 className="font-black text-gray-900 text-lg flex items-center gap-2">
-              <Building className="w-5 h-5 text-blue-600" /> Officine Principale &amp; Retrait
+              <Building className="w-5 h-5 text-blue-600" /> Boutique &amp; Retrait Click &amp; Collect
             </h2>
 
             <div className="space-y-4 text-xs text-gray-700">
               <div className="flex items-start gap-3">
                 <MapPin className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                 <div>
-                  <div className="font-bold text-gray-900">Pharmacie Myrlan Draguignan Centre</div>
+                  <div className="font-bold text-gray-900">Myrlan Parapharmacie Draguignan Centre</div>
                   <p>6 boulevard Général Leclerc, 83300 Draguignan, France</p>
-                  <p className="text-blue-700 font-semibold mt-0.5">Centre-ville — Comptoir Click &amp; Collect dédié</p>
+                  <p className="text-blue-700 font-semibold mt-0.5">Centre-ville — Point Click &amp; Collect dédié</p>
                 </div>
               </div>
 
@@ -82,14 +82,14 @@ export const ContactPage: React.FC = () => {
                   <div className="font-bold text-gray-900">Horaires d’ouverture</div>
                   <p>Lundi – Vendredi : 08h30 – 19h30</p>
                   <p>Samedi : 09h00 – 19h00</p>
-                  <p className="text-gray-500">Dimanche : Fermé (urgences 3237)</p>
+                  <p className="text-gray-500">Dimanche : Fermé</p>
                 </div>
               </div>
 
               <div className="flex items-start gap-3">
                 <Phone className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                 <div>
-                  <div className="font-bold text-gray-900">Téléphone Direct Officine</div>
+                  <div className="font-bold text-gray-900">Téléphone Service Client</div>
                   <p className="font-mono text-sm font-bold text-blue-900">04 78 00 42 18</p>
                 </div>
               </div>
@@ -97,8 +97,8 @@ export const ContactPage: React.FC = () => {
               <div className="flex items-start gap-3">
                 <Mail className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                 <div>
-                  <div className="font-bold text-gray-900">Messagerie Patient</div>
-                  <p>officine@myrlan.fr</p>
+                  <div className="font-bold text-gray-900">Messagerie Client</div>
+                  <p>contact@myrlan.com</p>
                 </div>
               </div>
             </div>
@@ -108,7 +108,7 @@ export const ContactPage: React.FC = () => {
                 onClick={() => setIsChatOpen(true)}
                 className="w-full py-3 bg-blue-50 hover:bg-blue-100 text-blue-900 font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-colors border border-blue-200"
               >
-                <MessageCircle className="w-4 h-4 text-blue-600" /> Discuter en direct avec un pharmacien
+                <MessageCircle className="w-4 h-4 text-blue-600" /> Discuter en direct avec un conseiller
               </button>
             </div>
           </div>
@@ -116,9 +116,9 @@ export const ContactPage: React.FC = () => {
           <div className="bg-blue-50 border border-blue-100 rounded-3xl p-5 flex items-start gap-3 text-xs text-blue-900">
             <ShieldCheck className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
             <div>
-              <div className="font-bold">Pharmacovigilance &amp; Signalement</div>
+              <div className="font-bold">Cosmétovigilance &amp; Qualité Produits</div>
               <p className="text-blue-800/80 mt-1">
-                Pour signaler tout effet indésirable lié à un produit de santé ou cosmétique, précisez le numéro de lot dans votre message.
+                Pour signaler toute réaction indésirable liée à un soin cosmétique ou complément alimentaire, précisez le numéro de lot dans votre message.
               </p>
             </div>
           </div>
@@ -133,7 +133,7 @@ export const ContactPage: React.FC = () => {
               </div>
               <h2 className="text-2xl font-black text-gray-900">Message envoyé avec succès</h2>
               <p className="text-sm text-gray-600 max-w-md mx-auto">
-                Un membre de notre équipe officinale traitera votre demande dans les plus brefs délais (sous 4h ouvrées en moyenne).
+                Un membre de notre équipe parapharmacie traitera votre demande dans les plus brefs délais (sous 4h ouvrées en moyenne).
               </p>
               <button
                 onClick={() => setSent(false)}
@@ -202,9 +202,9 @@ export const ContactPage: React.FC = () => {
                     onChange={(e) => setSubject(e.target.value)}
                     className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm bg-white"
                   >
-                    <option value="Conseil pharmaceutique / produit">Conseil pharmaceutique / produit</option>
+                    <option value="Conseil parapharmacie / produit">Conseil parapharmacie / produit</option>
                     <option value="Suivi ou modification de commande">Suivi ou modification de commande</option>
-                    <option value="Click & Collect en officine">Click &amp; Collect en officine</option>
+                    <option value="Click & Collect en boutique">Click &amp; Collect en boutique</option>
                     <option value="Retour / SAV">Retour / SAV</option>
                     <option value="Autre demande">Autre demande</option>
                   </select>

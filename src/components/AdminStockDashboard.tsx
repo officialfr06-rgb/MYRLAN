@@ -352,7 +352,7 @@ export const AdminStockDashboard: React.FC<AdminStockDashboardProps> = ({
 
         <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-2">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>Stock total officine</span>
+            <span>Stock total boutique</span>
             <PackageCheck className="w-4 h-4 text-blue-600" />
           </div>
           <div className="text-2xl font-bold text-slate-900">{metrics.totalUnits} u.</div>

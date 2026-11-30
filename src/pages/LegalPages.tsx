@@ -60,18 +60,18 @@ export const LegalPages: React.FC<{ route: LegalRoute }> = ({ route }) => {
             </div>
             <div>
               <h1 className="text-2xl font-black text-gray-900">Conditions Générales de Vente (CGV)</h1>
-              <p className="text-xs text-gray-500">En vigueur au 1er novembre 2026 • Myrlan Pharma S.A.</p>
+              <p className="text-xs text-gray-500">En vigueur au 1er novembre 2026 • Myrlan Parapharmacie</p>
             </div>
           </div>
 
           <section className="space-y-2">
             <h2 className="font-bold text-base text-gray-900">1. Objet et champ d’application</h2>
-            <p>Les présentes Conditions Générales de Vente régissent l’ensemble des ventes de produits de parapharmacie, dermo-cosmétique, compléments alimentaires et dispositifs médicaux conclues sur le site Myrlan entre la société Myrlan Pharma S.A. et tout client consommateur ou professionnel.</p>
+            <p>Les présentes Conditions Générales de Vente régissent l’ensemble des ventes de produits de parapharmacie, dermo-cosmétique, hygiène, beauté et compléments alimentaires conclues sur le site Myrlan entre la société Myrlan Parapharmacie et tout client consommateur ou professionnel. Myrlan ne vend aucun médicament soumis à prescription médicale.</p>
           </section>
 
           <section className="space-y-2">
             <h2 className="font-bold text-base text-gray-900">2. Prix, TVA et disponibilité</h2>
-            <p>Les prix affichés sont indiqués en euros (€) toutes taxes comprises (TTC), hors frais de livraison. Les taux de TVA appliqués respectent la législation française en vigueur (20%, 10% ou 5,5% selon la catégorie réglementaire). Les stocks sont mis à jour en temps réel depuis notre officine.</p>
+            <p>Les prix affichés sont indiqués en euros (€) toutes taxes comprises (TTC), hors frais de livraison. Les taux de TVA appliqués respectent la législation française en vigueur (20%, 10% ou 5,5% selon la catégorie réglementaire). Les stocks sont mis à jour en temps réel depuis notre entrepôt de Draguignan.</p>
           </section>
 
           <section className="space-y-2">
@@ -99,7 +99,7 @@ export const LegalPages: React.FC<{ route: LegalRoute }> = ({ route }) => {
             </div>
             <div>
               <h1 className="text-2xl font-black text-gray-900">Livraison, Délais &amp; Politique de Retours</h1>
-              <p className="text-xs text-gray-500">Expédition depuis Lyon sous 24h ouvrées</p>
+              <p className="text-xs text-gray-500">Expédition depuis Draguignan sous 24h ouvrées</p>
             </div>
           </div>
 
@@ -115,7 +115,7 @@ export const LegalPages: React.FC<{ route: LegalRoute }> = ({ route }) => {
               </thead>
               <tbody className="divide-y divide-gray-100">
                 <tr>
-                  <td className="p-3.5 font-bold text-gray-900">Click &amp; Collect Officine (Lyon)</td>
+                  <td className="p-3.5 font-bold text-gray-900">Click &amp; Collect Boutique (Draguignan)</td>
                   <td className="p-3.5">Prêt sous 2h ouvrées</td>
                   <td className="p-3.5 text-blue-700 font-bold">Gratuit</td>
                   <td className="p-3.5 text-blue-700 font-bold">Gratuit</td>
@@ -157,13 +157,13 @@ export const LegalPages: React.FC<{ route: LegalRoute }> = ({ route }) => {
             </div>
             <div>
               <h1 className="text-2xl font-black text-gray-900">Politique de Confidentialité (RGPD) &amp; Cookies</h1>
-              <p className="text-xs text-gray-500">Protection des données de santé et préférences personnelles</p>
+              <p className="text-xs text-gray-500">Protection de vos données personnelles et préférences de navigation</p>
             </div>
           </div>
 
           <section className="space-y-2">
             <h2 className="font-bold text-base text-gray-900">1. Collecte et finalité des données</h2>
-            <p>Les informations collectées lors de la création de compte, du passage de commande ou du dépôt d’ordonnance sont traitées exclusivement par Myrlan Pharma S.A. pour l’exécution de vos commandes, la délivrance pharmaceutique et la gestion de votre programme de fidélité.</p>
+            <p>Les informations collectées lors de la création de compte ou du passage de commande sont traitées exclusivement par Myrlan Parapharmacie pour l’exécution de vos commandes, le service client et la gestion de votre programme de fidélité.</p>
           </section>
 
           <section className="space-y-2">
@@ -229,30 +229,30 @@ export const LegalPages: React.FC<{ route: LegalRoute }> = ({ route }) => {
               <Scale className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-2xl font-black text-gray-900">Mentions Légales &amp; Agréments Officinaux</h1>
+              <h1 className="text-2xl font-black text-gray-900">Mentions Légales</h1>
               <p className="text-xs text-gray-500">Informations réglementaires françaises et européennes</p>
             </div>
           </div>
 
           <section className="space-y-1.5">
-            <h2 className="font-bold text-base text-gray-900">Éditeur &amp; Officine titulaire</h2>
-            <p>Myrlan Pharma S.A. — Capital social : 50 000 € — RCS Lyon 984 231 092 — TVA intracommunautaire : FR32984231092.</p>
-            <p>Siège social et officine : 15 rue de la République, 69002 Lyon, France. Téléphone : 04 78 00 42 18.</p>
+            <h2 className="font-bold text-base text-gray-900">Éditeur du site</h2>
+            <p>Myrlan Parapharmacie — RCS Draguignan 984 231 092 — TVA intracommunautaire : FR32984231092.</p>
+            <p>Siège social et boutique : 6 boulevard Général Leclerc, 83300 Draguignan, France. Téléphone : 04 78 00 42 18.</p>
           </section>
 
           <section className="space-y-1.5">
-            <h2 className="font-bold text-base text-gray-900">Pharmacien titulaire &amp; Directeur de publication</h2>
-            <p>Docteur Claire Moreau, Docteur en Pharmacie diplômée de la Faculté de Pharmacie de Lyon — Numéro RPPS : 10005234981.</p>
+            <h2 className="font-bold text-base text-gray-900">Activité réglementaire</h2>
+            <p>Myrlan est une parapharmacie en ligne spécialisée dans la vente de produits cosmétiques, dermo-cosmétiques, d’hygiène, de bien-être et de compléments alimentaires. Aucun médicament soumis à prescription médicale n’est commercialisé sur ce site.</p>
           </section>
 
           <section className="space-y-1.5">
-            <h2 className="font-bold text-base text-gray-900">Autorités de tutelle</h2>
-            <p>Officine inscrite au Tableau de la Section A de l’Ordre National des Pharmaciens (CNOP) et autorisée par l’Agence Régionale de Santé (ARS) Auvergne-Rhône-Alpes.</p>
+            <h2 className="font-bold text-base text-gray-900">Direction de la publication</h2>
+            <p>Direction Générale Myrlan Parapharmacie — Contact : contact@myrlan.com.</p>
           </section>
 
           <section className="space-y-1.5">
             <h2 className="font-bold text-base text-gray-900">Propriété intellectuelle</h2>
-            <p>Tous les contenus, visuels, fiches techniques et marques affichés sur Myrlan demeurent la propriété exclusive de Myrlan Pharma S.A. ou de leurs laboratoires partenaires respectifs.</p>
+            <p>Tous les contenus, visuels, fiches techniques et marques affichés sur Myrlan demeurent la propriété exclusive de Myrlan Parapharmacie ou de leurs laboratoires partenaires respectifs.</p>
           </section>
         </article>
       )}

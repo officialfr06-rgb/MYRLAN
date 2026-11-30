@@ -65,7 +65,7 @@ export const ProductCatalog: React.FC = () => {
             Nos Produits &amp; Soins de Parapharmacie
           </h2>
           <p className="text-sm text-gray-500 mt-1">
-            Sélection rigoureuse par nos pharmaciens diplômés • Stocks en temps réel
+            Sélection rigoureuse par nos experts en parapharmacie • Stocks en temps réel
           </p>
         </div>
 
@@ -166,7 +166,7 @@ export const ProductCatalog: React.FC = () => {
                   >
                     <img
                       src={product.image}
-                      alt={product.name}
+                      alt={product.imageAlt || product.name}
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                     />

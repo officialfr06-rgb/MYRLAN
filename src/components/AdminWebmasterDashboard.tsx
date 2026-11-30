@@ -100,6 +100,22 @@ export const AdminWebmasterDashboard: React.FC<AdminWebmasterDashboardProps> = (
       if (!p.image || !p.image.trim()) {
         issues.push('Image manquante');
       }
+      if (!p.metaTitle || p.metaTitle.trim().length < 20) {
+        issues.push('Meta Title SEO manquant');
+      } else if (p.metaTitle.trim().length > 60) {
+        issues.push('Meta Title > 60 car.');
+      }
+      if (!p.metaDescription || p.metaDescription.trim().length < 80) {
+        issues.push('Meta Description courte');
+      } else if (p.metaDescription.trim().length > 160) {
+        issues.push('Meta Description > 160 car.');
+      }
+      if (!p.imageAlt || p.imageAlt.trim().length < 8) {
+        issues.push('Balise alt image manquante');
+      }
+      if (p.noIndex) {
+        issues.push('Noindex actif (exclu de Google)');
+      }
       if (p.stock <= 0) {
         issues.push('Rupture de stock');
       }
@@ -340,7 +356,7 @@ export const AdminWebmasterDashboard: React.FC<AdminWebmasterDashboardProps> = (
                 ? 'Partiel (1/2)'
                 : 'Désactivé'}
           </div>
-          <div className="text-[11px] text-slate-500">Schema.org Officine &amp; Produits</div>
+          <div className="text-[11px] text-slate-500">Schema.org Parapharmacie &amp; Produits</div>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-2">
@@ -684,7 +700,7 @@ export const AdminWebmasterDashboard: React.FC<AdminWebmasterDashboardProps> = (
                       onChange={(e) => setConfig({ ...config, enablePharmacyJsonLd: e.target.checked })}
                       className="w-4 h-4 text-blue-600 rounded"
                     />
-                    <span className="font-semibold text-slate-800">Schéma Officine (Pharmacy)</span>
+                    <span className="font-semibold text-slate-800">Schéma Parapharmacie (HealthAndBeautyBusiness)</span>
                   </label>
                   <label className="flex items-center gap-2.5 p-3 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50">
                     <input
@@ -765,7 +781,7 @@ export const AdminWebmasterDashboard: React.FC<AdminWebmasterDashboardProps> = (
                 {config.gaMeasurementId && (
                   <div>Google Analytics : {config.gaMeasurementId}</div>
                 )}
-                <div>JSON-LD Officine : {config.enablePharmacyJsonLd ? 'Activé' : 'Désactivé'}</div>
+                <div>JSON-LD Parapharmacie : {config.enablePharmacyJsonLd ? 'Activé' : 'Désactivé'}</div>
                 <div>JSON-LD Produits : {config.enableProductJsonLd ? 'Activé' : 'Désactivé'}</div>
               </div>
             </div>
@@ -821,7 +837,9 @@ export const AdminWebmasterDashboard: React.FC<AdminWebmasterDashboardProps> = (
                     <tr key={product.id} className="hover:bg-slate-50/80">
                       <td className="py-3 px-4">
                         <div className="font-semibold text-slate-900 max-w-[260px] truncate">{product.name}</div>
-                        <div className="text-[10px] font-mono text-slate-500">/produit/{product.id}</div>
+                        <div className="text-[10px] font-mono text-slate-500 truncate max-w-[260px]">
+                          /produit/{product.slug || product.id}
+                        </div>
                       </td>
                       <td className="py-3 px-4 font-mono text-slate-700">
                         {product.ean || '—'}
@@ -1080,7 +1098,7 @@ export const AdminWebmasterDashboard: React.FC<AdminWebmasterDashboardProps> = (
                 onChange={(e) => setLocalMaintMessage(e.target.value)}
                 maxLength={500}
                 className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 leading-relaxed"
-                placeholder="Ex: Notre officine fait peau neuve..."
+                placeholder="Ex: Notre parapharmacie fait peau neuve..."
               />
               <div className="text-[11px] text-slate-400 text-right">Max 500 caractères</div>
             </div>

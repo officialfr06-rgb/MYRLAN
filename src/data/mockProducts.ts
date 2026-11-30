@@ -31,7 +31,8 @@ export const MOCK_PRODUCTS: Product[] = [
     ean: '3700123456781',
     form: 'Sérum fluide aqueux',
     presentation: 'Flacon pipette en verre recyclable',
-    contenance: '30 ml'
+    contenance: '30 ml',
+    weightGrams: 110
   },
   {
     id: 'p2',
@@ -51,7 +52,8 @@ export const MOCK_PRODUCTS: Product[] = [
     ean: '3700123456782',
     form: 'Émulsion légère anti-brillance',
     presentation: 'Tube souple canule',
-    contenance: '50 ml'
+    contenance: '50 ml',
+    weightGrams: 85
   },
   {
     id: 'p3',
@@ -72,7 +74,8 @@ export const MOCK_PRODUCTS: Product[] = [
     ean: '3700123456783',
     form: 'Gélules végétales',
     presentation: 'Pilulier hermétique de 60 gélules',
-    contenance: '60 gélules'
+    contenance: '60 gélules',
+    weightGrams: 120
   },
   {
     id: 'p4',
@@ -92,7 +95,8 @@ export const MOCK_PRODUCTS: Product[] = [
     ean: '3700123456784',
     form: 'Huile essentielle chémotypée',
     presentation: 'Flacon codigoutte en verre ambré',
-    contenance: '15 ml'
+    contenance: '15 ml',
+    weightGrams: 65
   },
   {
     id: 'p5',
@@ -112,7 +116,8 @@ export const MOCK_PRODUCTS: Product[] = [
     ean: '3700123456785',
     form: 'Lait velouté onctueux',
     presentation: 'Flacon pompe ergonomique',
-    contenance: '400 ml'
+    contenance: '400 ml',
+    weightGrams: 460
   },
   {
     id: 'p6',
@@ -132,7 +137,8 @@ export const MOCK_PRODUCTS: Product[] = [
     ean: '3700123456786',
     form: 'Gel moussant haute tolérance',
     presentation: 'Flacon service',
-    contenance: '250 ml'
+    contenance: '250 ml',
+    weightGrams: 295
   },
   {
     id: 'p7',
@@ -152,7 +158,8 @@ export const MOCK_PRODUCTS: Product[] = [
     ean: '3700123456787',
     form: 'Gel purifiant moussant',
     presentation: 'Flacon pompe familial',
-    contenance: '400 ml'
+    contenance: '400 ml',
+    weightGrams: 470
   },
   {
     id: 'p8',
@@ -173,7 +180,8 @@ export const MOCK_PRODUCTS: Product[] = [
     ean: '3700123456788',
     form: 'Comprimés sécables',
     presentation: 'Pilulier de 90 comprimés',
-    contenance: '90 comprimés'
+    contenance: '90 comprimés',
+    weightGrams: 145
   },
   {
     id: 'p9',
@@ -193,6 +201,7 @@ export const MOCK_PRODUCTS: Product[] = [
     ean: '3700123456789',
     form: 'Solution saline en spray microdiffusion',
     presentation: 'Flacon aérosol avec embout nasal',
-    contenance: '100 ml'
+    contenance: '100 ml',
+    weightGrams: 155
   }
 ];

@@ -27,7 +27,12 @@
       "ean": "3401360215891",
       "form": "Sérum aqueux fluide",
       "presentation": "Flacon pipette en verre recyclable",
-      "contenance": "30 ml"
+      "contenance": "30 ml",
+      "slug": "serum-booster-acide-hyaluronique-pur",
+      "metaTitle": "Sérum Booster Acide Hyaluronique Pur | Myrlan",
+      "metaDescription": "Sérum hautement concentré en acide hyaluronique pur de bas et haut poids moléculaire pour une hydratation intense et un effet repulpant immédiat.",
+      "imageAlt": "Sérum Booster Acide Hyaluronique Pur – La Roche-Glow – 30 ml",
+      "weightGrams": 77
     },
     {
       "id": "p-2",
@@ -55,7 +60,12 @@
       "ean": "3401328941205",
       "form": "Crème protectrice invisible",
       "presentation": "Tube canule pompes 50 ml",
-      "contenance": "50 ml"
+      "contenance": "50 ml",
+      "slug": "creme-solaire-anti-age-spf-50",
+      "metaTitle": "Crème Solaire Anti-Âge SPF 50+ 50 ml – Solaire Derm | Myrlan",
+      "metaDescription": "Protection solaire très haute tolérance visage et cou. Prévient le photo-vieillissement cutané et l’apparition des taches brunes.",
+      "imageAlt": "Crème Solaire Anti-Âge SPF 50+ – Solaire Derm – 50 ml",
+      "weightGrams": 98
     },
     {
       "id": "p-3",
@@ -83,7 +93,12 @@
       "ean": "3760098123452",
       "form": "Gélules végétales",
       "presentation": "Pilulier éco-responsable de 60 gélules",
-      "contenance": "60 gélules"
+      "contenance": "60 gélules",
+      "slug": "complement-alimentaire-cheveux-ongles-keratine",
+      "metaTitle": "Complément Alimentaire Cheveux & Ongles Kératine | Myrlan",
+      "metaDescription": "Formule renforcée en kératine, zinc, vitamine B6 et biotine pour stimuler la pousse, renforcer la fibre capillaire et durcir les ongles.",
+      "imageAlt": "Complément Alimentaire Cheveux & Ongles Kératine – NutriPharma – 60 gélules",
+      "weightGrams": 100
     },
     {
       "id": "p-4",
@@ -109,7 +124,12 @@
       "ean": "3401509823411",
       "form": "Solution micellaire limpide",
       "presentation": "Flacon pompe grand format 400 ml",
-      "contenance": "400 ml"
+      "contenance": "400 ml",
+      "slug": "eau-micellaire-apaisante-3-en-1",
+      "metaTitle": "Eau Micellaire Apaisante 3-en-1 400 ml – DermAura | Myrlan",
+      "metaDescription": "Nettoie, démaquille et apaise les peaux sensibles du visage et des yeux en un seul geste sans rincer.",
+      "imageAlt": "Eau Micellaire Apaisante 3-en-1 – DermAura – 400 ml",
+      "weightGrams": 490
     },
     {
       "id": "p-5",
@@ -136,7 +156,12 @@
       "ean": "3700543219876",
       "form": "Huile sèche vaporisateur",
       "presentation": "Flacon spray en verre 100 ml",
-      "contenance": "100 ml"
+      "contenance": "100 ml",
+      "slug": "huile-seche-nourrissante-visage-corps-cheveux",
+      "metaTitle": "Huile Sèche Nourrissante Visage, Corps & Cheveux | Myrlan",
+      "metaDescription": "Enrichie en huiles végétales précieuses (Argan, Amande douce, Macadamia). Nourrit intensément sans laisser de film gras.",
+      "imageAlt": "Huile Sèche Nourrissante Visage, Corps & Cheveux – PharmaBotanica – 100 ml",
+      "weightGrams": 160
     },
     {
       "id": "p-6",
@@ -163,7 +188,12 @@
       "ean": "3401109283746",
       "form": "Gel moussant onctueux",
       "presentation": "Flacon pompe ergonomique 500 ml",
-      "contenance": "500 ml"
+      "contenance": "500 ml",
+      "slug": "gel-douche-surgras-dermoprotecteur",
+      "metaTitle": "Gel Douche Surgras Dermoprotecteur – DermAura | Myrlan",
+      "metaDescription": "Nettoie en douceur et protège les peaux sèches et sensibles de toute la famille. pH neutre pour la peau.",
+      "imageAlt": "Gel Douche Surgras Dermoprotecteur – DermAura – 500 ml",
+      "weightGrams": 595
     }
   ],
   "orders": [
@@ -223,25 +253,40 @@
   ],
   "users": [
     {
-      "id": "usr-1",
-      "name": "Administrateur Myrlan",
-      "email": "aaa@gmail.com",
-      "role": "admin",
-      "password": "scrypt:44c1810806ee73ee596c11d63f5b7593:1d64900a3954563b186f2c1442894711c94249bf07fe1cf7507e010b6c3cde19f2334b0f50fe22b6b650d2767d20cd8232f5ff8df296bf810b994c3fe62e34c1"
-    },
-    {
       "id": "usr-2",
       "name": "Admin Secondaire",
       "email": "admin2@myrlan.fr",
       "role": "admin",
-      "password": "admin"
+      "password": "admin",
+      "referralCode": "MYR-E2D21"
     },
     {
       "id": "usr-3",
       "name": "Marie Dupont",
       "email": "marie.dupont@example.com",
       "role": "customer",
-      "password": "password"
+      "password": "scrypt:5a373b3d149b084ed049cc38a1704116:c2f8c1e7c753e08c1deced4d41a2dc6b64c29910a5ae2eb23e4b8ff84cbd2528eb8c539e0ddfb25c2912e554d07aedc60dfb5086e238c1a1fbce3fbd3815fc94",
+      "referralCode": "MYR-AA573"
+    },
+    {
+      "id": "usr-1795857300524-1",
+      "name": "Administrateur Myrlan",
+      "email": "myrlan@mrlan.com",
+      "role": "admin",
+      "password": "scrypt:d4b6b9567ada47b3a98dd8b3eec9aaf4:7e153c810b8f6eaca2235eff932cf4f30b77f30389de414582f4f7641b68849e3cd1dc1f4dc36400eb3d15888f6a715cba485e540404b2e48abb3e9aa231a39c",
+      "createdAt": "2026-11-28",
+      "savedAddresses": [],
+      "referralCode": "MYR-0F082"
+    },
+    {
+      "id": "usr-1795857300568-2",
+      "name": "Administrateur Officiel",
+      "email": "official.fr06@gmail.com",
+      "role": "admin",
+      "password": "scrypt:e89518b59abc220d18d220754723aa3e:6e1eb7ab665305265d42056aa50293d320148bd1890e0510f7acfa7671abf4916bf7c69e5abaaf3f3161829035b715d6942ee562f14abf9f2b20b3cbc3c4d85e",
+      "createdAt": "2026-11-28",
+      "savedAddresses": [],
+      "referralCode": "MYR-5F04F"
     }
   ],
   "promoCodes": [
@@ -318,12 +363,476 @@
     "updatedAt": "2026-11-23"
   },
   "appointments": [],
-  "securityLogs": [],
+  "securityLogs": [
+    {
+      "id": "sec-1795857383670-f621",
+      "timestamp": "2026-11-28 09:16:23",
+      "category": "admin",
+      "severity": "info",
+      "event": "ADMIN_LOGIN",
+      "detail": "Connexion validée au back-office administrateur.",
+      "actor": "official.fr06@gmail.com",
+      "ip": "127.0.0.1"
+    },
+    {
+      "id": "sec-1795857372664-a093",
+      "timestamp": "2026-11-28 09:16:12",
+      "category": "admin",
+      "severity": "info",
+      "event": "ADMIN_LOGIN",
+      "detail": "Connexion validée au back-office administrateur.",
+      "actor": "official.fr06@gmail.com",
+      "ip": "127.0.0.1"
+    }
+  ],
   "securityConfig": {
     "tokenEpoch": 1,
     "maxCodGuestAmount": 250,
     "maxOrderQtyPerItem": 10,
     "maxOrderTotalItems": 30,
     "officialDomain": ""
-  }
+  },
+  "design": {
+    "activeHeroId": "officine_navy",
+    "customBadge": "",
+    "customTitle": "",
+    "customSubtitle": "",
+    "customPrimaryCtaLabel": "",
+    "showTrustBar": true,
+    "updatedAt": "2026-11-28"
+  },
+  "emailTemplates": [
+    {
+      "id": "order_confirmed",
+      "name": "Commande confirmée",
+      "category": "Commandes",
+      "statusLabel": "Confirmée / En préparation",
+      "triggerEvent": "Déclenché automatiquement dès la validation du paiement ou de la commande.",
+      "enabled": true,
+      "subject": "Confirmation de votre commande {{orderId}} — Myrlan Parapharmacie",
+      "heading": "Merci {{patientName}}, votre commande est confirmée !",
+      "body": "Nous avons bien reçu votre commande {{orderId}} d’un montant de {{totalAmount}}.\n\nNotre équipe préparatrice vérifie actuellement vos produits avant expédition via {{carrier}}.\nNuméro de suivi attribué : {{trackingNumber}}.",
+      "ctaLabel": "Suivre ma commande",
+      "ctaPath": "/commandes",
+      "accentColor": "#1d4ed8",
+      "footerNote": "Myrlan Parapharmacie — Des questions ? Contactez nos conseillers depuis votre espace client.",
+      "availableVariables": [
+        "patientName",
+        "orderId",
+        "totalAmount",
+        "carrier",
+        "trackingNumber",
+        "orderDate"
+      ],
+      "updatedAt": "2026-11-28"
+    },
+    {
+      "id": "order_shipped",
+      "name": "Commande expédiée",
+      "category": "Commandes",
+      "statusLabel": "Expédié",
+      "triggerEvent": "Envoyé lorsque le statut de commande passe à « Expédié » dans le tableau de bord.",
+      "enabled": true,
+      "subject": "Votre colis {{orderId}} est en route ({{trackingNumber}})",
+      "heading": "Bonne nouvelle {{patientName}}, votre colis vient d’être expédié !",
+      "body": "Votre commande {{orderId}} a quitté notre boutique et a été remise au transporteur ({{carrier}}).\n\nVous pouvez suivre son acheminement en temps réel avec la référence : {{trackingNumber}}.",
+      "ctaLabel": "Suivre mon colis",
+      "ctaPath": "/commandes",
+      "accentColor": "#0284c7",
+      "footerNote": "Pensez à vérifier votre boîte mail ou SMS pour les alertes du livreur.",
+      "availableVariables": [
+        "patientName",
+        "orderId",
+        "carrier",
+        "trackingNumber",
+        "totalAmount"
+      ],
+      "updatedAt": "2026-11-28"
+    },
+    {
+      "id": "order_delivered",
+      "name": "Commande livrée",
+      "category": "Commandes",
+      "statusLabel": "Livré",
+      "triggerEvent": "Envoyé lorsque la commande est marquée comme « Livré ».",
+      "enabled": true,
+      "subject": "Commande {{orderId}} livrée — Conseils & fidélité Myrlan",
+      "heading": "Votre commande {{orderId}} a bien été livrée",
+      "body": "Bonjour {{patientName}},\n\nNous espérons que vos soins vous donneront entière satisfaction. Votre achat vous a permis de cumuler {{loyaltyPoints}} points fidélité sur votre compte.\n\nNos conseillers parapharmacie restent à votre écoute dans le tchat en ligne pour tout conseil d’application.",
+      "ctaLabel": "Consulter mes commandes",
+      "ctaPath": "/commandes",
+      "accentColor": "#047857",
+      "footerNote": "Retours gratuits sous 14 jours sur les produits scellés non ouverts.",
+      "availableVariables": [
+        "patientName",
+        "orderId",
+        "loyaltyPoints",
+        "totalAmount"
+      ],
+      "updatedAt": "2026-11-28"
+    },
+    {
+      "id": "appointment_confirmed",
+      "name": "Rendez-vous confirmé",
+      "category": "Rendez-vous",
+      "statusLabel": "Confirmé",
+      "triggerEvent": "Envoyé automatiquement lorsqu’un client réserve un créneau ou qu’un rendez-vous est confirmé.",
+      "enabled": true,
+      "subject": "Rendez-vous confirmé le {{appointmentDate}} à {{appointmentSlot}} — Myrlan",
+      "heading": "Votre rendez-vous conseil {{appointmentId}} est confirmé",
+      "body": "Bonjour {{patientName}},\n\nNous confirmons votre rendez-vous pour : {{serviceLabel}}.\nDate & heure : le {{appointmentDate}} à {{appointmentSlot}}.\nFormat : {{appointmentFormat}}.\n\nMerci de vous présenter 5 minutes avant l’horaire prévu (ou de cliquer sur votre lien visio si applicable).",
+      "ctaLabel": "Gérer mes rendez-vous",
+      "ctaPath": "/rendez-vous",
+      "accentColor": "#1d4ed8",
+      "footerNote": "En cas d’empêchement, vous pouvez annuler ou déplacer votre créneau jusqu’à 2h avant.",
+      "availableVariables": [
+        "patientName",
+        "appointmentId",
+        "serviceLabel",
+        "appointmentDate",
+        "appointmentSlot",
+        "appointmentFormat"
+      ],
+      "updatedAt": "2026-11-28"
+    },
+    {
+      "id": "appointment_completed",
+      "name": "Rendez-vous terminé",
+      "category": "Rendez-vous",
+      "statusLabel": "Terminé",
+      "triggerEvent": "Envoyé lorsque le conseiller clôture le rendez-vous au statut « Terminé ».",
+      "enabled": true,
+      "subject": "Merci pour votre visite ({{appointmentId}}) — Suivi Myrlan",
+      "heading": "Compte-rendu de votre entretien conseil",
+      "body": "Bonjour {{patientName}},\n\nVotre rendez-vous ({{serviceLabel}}) du {{appointmentDate}} à {{appointmentSlot}} est désormais terminé.\n\nNote du conseiller : {{pharmacistNote}}\n\nNotre équipe reste disponible pour adapter votre routine si besoin.",
+      "ctaLabel": "Accéder à mes rendez-vous",
+      "ctaPath": "/rendez-vous",
+      "accentColor": "#047857",
+      "footerNote": "Document informatif confidentiel émis par l’équipe Myrlan Parapharmacie.",
+      "availableVariables": [
+        "patientName",
+        "appointmentId",
+        "serviceLabel",
+        "appointmentDate",
+        "appointmentSlot",
+        "pharmacistNote"
+      ],
+      "updatedAt": "2026-11-28"
+    },
+    {
+      "id": "appointment_cancelled",
+      "name": "Rendez-vous annulé",
+      "category": "Rendez-vous",
+      "statusLabel": "Annulé",
+      "triggerEvent": "Envoyé lorsqu’un rendez-vous est annulé par le client ou par la boutique.",
+      "enabled": true,
+      "subject": "Annulation du rendez-vous {{appointmentId}} du {{appointmentDate}}",
+      "heading": "Votre rendez-vous du {{appointmentDate}} a été annulé",
+      "body": "Bonjour {{patientName}},\n\nLe rendez-vous {{appointmentId}} ({{serviceLabel}}) initialement prévu le {{appointmentDate}} à {{appointmentSlot}} a bien été annulé.\n\nNote associée : {{pharmacistNote}}\nVous pouvez réserver un autre créneau à tout moment en ligne.",
+      "ctaLabel": "Reprendre rendez-vous",
+      "ctaPath": "/rendez-vous",
+      "accentColor": "#be123c",
+      "footerNote": "Besoin d’un autre créneau ? Contactez directement notre boutique.",
+      "availableVariables": [
+        "patientName",
+        "appointmentId",
+        "serviceLabel",
+        "appointmentDate",
+        "appointmentSlot",
+        "pharmacistNote"
+      ],
+      "updatedAt": "2026-11-28"
+    },
+    {
+      "id": "back_in_stock",
+      "name": "Alerte Retour en Stock",
+      "category": "Catalogue & CRM",
+      "statusLabel": "Disponible en boutique",
+      "triggerEvent": "Envoyé automatiquement aux clients en attente dès que le stock d’un produit repasse au-dessus de 0.",
+      "enabled": true,
+      "subject": "{{productName}} est de nouveau en stock — Myrlan Parapharmacie",
+      "heading": "Bonne nouvelle ! {{productName}} est de retour",
+      "body": "Bonjour,\n\nLe soin {{productName}} ({{productBrand}}) que vous suiviez vient d’être réapprovisionné dans notre parapharmacie au tarif de {{productPrice}}.\n\nQuantité disponible actuellement : {{stockCount}} unité(s). Commandez dès maintenant avant la prochaine rupture.",
+      "ctaLabel": "Commander le produit",
+      "ctaPath": "{{productPath}}",
+      "accentColor": "#0284c7",
+      "footerNote": "Vous recevez cet e-mail car vous avez activé une alerte retour en stock sur Myrlan.",
+      "availableVariables": [
+        "productName",
+        "productBrand",
+        "productPrice",
+        "stockCount",
+        "productPath"
+      ],
+      "updatedAt": "2026-11-28"
+    },
+    {
+      "id": "admin_new_customer",
+      "name": "Nouveau Client Inscrit (Admin)",
+      "category": "Alertes Admin",
+      "statusLabel": "Nouvelle inscription",
+      "triggerEvent": "Envoyé automatiquement à l’administrateur dès qu’un nouveau client crée un compte sur le site.",
+      "enabled": true,
+      "recipientEmail": "myrlan@myrlan.com",
+      "subject": "[Nouveau client] {{customerName}} vient de s’inscrire — Myrlan Parapharmacie",
+      "heading": "Nouvelle inscription client sur la boutique",
+      "body": "Bonjour,\n\nUn nouveau client vient de créer un compte sur Myrlan Parapharmacie :\n\n• Nom complet : {{customerName}}\n• Adresse e-mail : {{customerEmail}}\n• Profil de peau : {{skinType}}\n• Date d’inscription : {{registrationDate}}\n• Identifiant client : {{customerId}}\n\nTotal actuel de clients inscrits : {{totalCustomers}}.\n\nVous pouvez consulter son profil et son historique depuis le tableau de bord administrateur.",
+      "ctaLabel": "Ouvrir le tableau de bord Admin",
+      "ctaPath": "/admin",
+      "accentColor": "#1d4ed8",
+      "footerNote": "Notification interne automatique Myrlan Parapharmacie — destinée à l’équipe administrateur.",
+      "availableVariables": [
+        "customerName",
+        "customerEmail",
+        "skinType",
+        "registrationDate",
+        "customerId",
+        "totalCustomers"
+      ],
+      "updatedAt": "2026-11-28"
+    }
+  ],
+  "emailLogs": [],
+  "stockAlerts": [],
+  "newsletterSubscribers": [],
+  "emailCampaigns": [],
+  "reviews": [],
+  "referrals": [],
+  "restockConfig": {
+    "criticalThreshold": 5,
+    "targetStock": 25,
+    "supplierEmail": "approvisionnement@grossiste-parapharma.fr",
+    "supplierName": "Grossiste Répartiteur Myrlan",
+    "autoNotifyOnOrder": true,
+    "updatedAt": "2026-11-28"
+  },
+  "maintenanceConfig": {
+    "enabled": false,
+    "message": "Notre parapharmacie fait peau neuve pour mieux vous servir. Nous serons de retour très prochainement.",
+    "updatedAt": "2026-11-28"
+  },
+  "shippingConfig": {
+    "originPostalCode": "83300",
+    "packagingWeightGrams": 120,
+    "defaultProductWeightGrams": 200,
+    "clickAndCollectSchedule": {
+      "slotDurationMinutes": 30,
+      "preparationMinutes": 120,
+      "maxAdvanceDays": 14,
+      "maxOrdersPerSlot": 6,
+      "closedDates": [],
+      "allowedPostalCodes": [
+        "83111",
+        "83120",
+        "83300",
+        "83340",
+        "83440",
+        "83460",
+        "83480",
+        "83490",
+        "83510",
+        "83520",
+        "83550",
+        "83570",
+        "83600",
+        "83630",
+        "83690",
+        "83700",
+        "83720",
+        "83780",
+        "83830",
+        "83840",
+        "83920"
+      ],
+      "requirePresenceConfirmation": true,
+      "weeklyHours": {
+        "0": {
+          "enabled": false,
+          "morningOpen": "09:30",
+          "morningClose": "12:30",
+          "hasAfternoon": false,
+          "afternoonOpen": "14:00",
+          "afternoonClose": "18:00"
+        },
+        "1": {
+          "enabled": true,
+          "morningOpen": "09:00",
+          "morningClose": "12:30",
+          "hasAfternoon": true,
+          "afternoonOpen": "14:00",
+          "afternoonClose": "19:00"
+        },
+        "2": {
+          "enabled": true,
+          "morningOpen": "09:00",
+          "morningClose": "12:30",
+          "hasAfternoon": true,
+          "afternoonOpen": "14:00",
+          "afternoonClose": "19:00"
+        },
+        "3": {
+          "enabled": true,
+          "morningOpen": "09:00",
+          "morningClose": "12:30",
+          "hasAfternoon": true,
+          "afternoonOpen": "14:00",
+          "afternoonClose": "19:00"
+        },
+        "4": {
+          "enabled": true,
+          "morningOpen": "09:00",
+          "morningClose": "12:30",
+          "hasAfternoon": true,
+          "afternoonOpen": "14:00",
+          "afternoonClose": "19:00"
+        },
+        "5": {
+          "enabled": true,
+          "morningOpen": "09:00",
+          "morningClose": "12:30",
+          "hasAfternoon": true,
+          "afternoonOpen": "14:00",
+          "afternoonClose": "19:00"
+        },
+        "6": {
+          "enabled": true,
+          "morningOpen": "09:00",
+          "morningClose": "12:30",
+          "hasAfternoon": true,
+          "afternoonOpen": "14:00",
+          "afternoonClose": "18:30"
+        }
+      }
+    },
+    "carriers": {
+      "colissimo": {
+        "id": "colissimo",
+        "name": "Colissimo Domicile",
+        "delayLabel": "48h – 72h",
+        "enabled": true,
+        "freeThreshold": 49,
+        "maxWeightGrams": 30000,
+        "tiers": [
+          {
+            "maxGrams": 250,
+            "price": 4.95
+          },
+          {
+            "maxGrams": 500,
+            "price": 6.7
+          },
+          {
+            "maxGrams": 750,
+            "price": 7.6
+          },
+          {
+            "maxGrams": 1000,
+            "price": 8.25
+          },
+          {
+            "maxGrams": 2000,
+            "price": 9.55
+          },
+          {
+            "maxGrams": 5000,
+            "price": 14.65
+          },
+          {
+            "maxGrams": 10000,
+            "price": 21.3
+          },
+          {
+            "maxGrams": 30000,
+            "price": 34.15
+          }
+        ]
+      },
+      "chronopost": {
+        "id": "chronopost",
+        "name": "Chronopost Express 24h",
+        "delayLabel": "24h avant 13h",
+        "enabled": true,
+        "freeThreshold": 0,
+        "maxWeightGrams": 30000,
+        "tiers": [
+          {
+            "maxGrams": 500,
+            "price": 11.9
+          },
+          {
+            "maxGrams": 1000,
+            "price": 13.9
+          },
+          {
+            "maxGrams": 2000,
+            "price": 16.9
+          },
+          {
+            "maxGrams": 5000,
+            "price": 22.9
+          },
+          {
+            "maxGrams": 10000,
+            "price": 31.9
+          },
+          {
+            "maxGrams": 30000,
+            "price": 49.9
+          }
+        ]
+      },
+      "mondial_relay": {
+        "id": "mondial_relay",
+        "name": "Mondial Relay Point Relais",
+        "delayLabel": "3 – 4 jours ouvrés",
+        "enabled": true,
+        "freeThreshold": 49,
+        "maxWeightGrams": 30000,
+        "tiers": [
+          {
+            "maxGrams": 500,
+            "price": 4.3
+          },
+          {
+            "maxGrams": 1000,
+            "price": 5.4
+          },
+          {
+            "maxGrams": 2000,
+            "price": 6.6
+          },
+          {
+            "maxGrams": 5000,
+            "price": 11.4
+          },
+          {
+            "maxGrams": 10000,
+            "price": 14.9
+          },
+          {
+            "maxGrams": 30000,
+            "price": 28.9
+          }
+        ]
+      },
+      "click_and_collect": {
+        "id": "click_and_collect",
+        "name": "Click & Collect Draguignan",
+        "delayLabel": "Retrait sur créneau en boutique",
+        "enabled": true,
+        "freeThreshold": 0,
+        "maxWeightGrams": 30000,
+        "tiers": [
+          {
+            "maxGrams": 30000,
+            "price": 0
+          }
+        ]
+      }
+    },
+    "updatedAt": "2026-11-28"
+  },
+  "restockNotifications": [],
+  "restockEmails": [],
+  "_sessionSecret": "5d0d3337e4bc58375d5d42ab70a3fa34588446e50e9d2801d660c64f85ef9f74"
 }

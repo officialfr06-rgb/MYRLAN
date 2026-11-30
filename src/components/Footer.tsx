@@ -100,10 +100,10 @@ export const Footer: React.FC = () => {
               <span className="text-xl font-black text-white tracking-tight">Myrlan</span>
             </div>
             <p className="text-xs text-blue-300 leading-relaxed">
-              Votre parapharmacie en ligne agréée. Large sélection de produits de santé, beauté, bio et compléments alimentaires au meilleur prix.
+              Votre parapharmacie en ligne de confiance. Large sélection de produits de dermo-cosmétique, beauté, hygiène, bio et compléments alimentaires au meilleur prix.
             </p>
             <div className="text-xs text-blue-400 font-medium">
-              6 boulevard Général Leclerc, 83300 Draguignan • ARS &amp; CNOP
+              6 boulevard Général Leclerc, 83300 Draguignan • Parapharmacie
             </div>
           </div>
 
@@ -119,18 +119,17 @@ export const Footer: React.FC = () => {
           </div>
 
           <div>
-            <h4 className="font-bold text-white text-sm uppercase tracking-wider mb-4">Service Client &amp; Officine</h4>
+            <h4 className="font-bold text-white text-sm uppercase tracking-wider mb-4">Service Client &amp; Conseils</h4>
             <ul className="space-y-2.5 text-xs text-blue-300">
-              <li><button onClick={() => navigate('/diagnostic')} className="hover:text-white transition-colors text-left">Diagnostic Peau &amp; Santé</button></li>
-              <li><button onClick={() => navigate('/rendez-vous')} className="hover:text-white transition-colors text-left">Prendre RDV en Officine</button></li>
-              <li><button onClick={() => navigate('/ordonnance')} className="hover:text-white transition-colors text-left">Envoyer une Ordonnance</button></li>
+              <li><button onClick={() => navigate('/diagnostic')} className="hover:text-white transition-colors text-left">Diagnostic Peau &amp; Bien-être</button></li>
+              <li><button onClick={() => navigate('/rendez-vous')} className="hover:text-white transition-colors text-left">Prendre RDV Conseil</button></li>
               <li><button onClick={() => navigate('/commandes')} className="hover:text-white transition-colors text-left">Suivi de commande &amp; Factures</button></li>
               <li><button onClick={() => navigate('/livraison-retours')} className="hover:text-white transition-colors text-left">Livraison &amp; Retours</button></li>
-              <li><button onClick={() => navigate('/conseils')} className="hover:text-white transition-colors text-left">Conseils Santé &amp; Dossiers</button></li>
+              <li><button onClick={() => navigate('/conseils')} className="hover:text-white transition-colors text-left">Conseils Beauté &amp; Dossiers</button></li>
               <li><button onClick={() => setIsLoyaltyOpen(true)} className="hover:text-white transition-colors text-left">Programme Fidélité Club</button></li>
               <li><button onClick={() => setIsFaqOpen(true)} className="hover:text-white transition-colors text-left">Questions fréquentes (FAQ)</button></li>
               <li><button onClick={() => navigate('/contact')} className="hover:text-white transition-colors text-left">Contact &amp; Click &amp; Collect</button></li>
-              <li><button onClick={() => setIsChatOpen(true)} className="hover:text-white transition-colors text-left">Chat Pharmacien en direct</button></li>
+              <li><button onClick={() => setIsChatOpen(true)} className="hover:text-white transition-colors text-left">Chat Conseil en direct</button></li>
             </ul>
           </div>
 
@@ -154,7 +153,7 @@ export const Footer: React.FC = () => {
               </li>
               <li className="pt-1">
                 <button onClick={() => navigate('/a-propos')} className="text-amber-300 hover:text-amber-200 font-bold underline">
-                  Découvrir notre officine &amp; équipe →
+                  Découvrir notre parapharmacie →
                 </button>
               </li>
             </ul>

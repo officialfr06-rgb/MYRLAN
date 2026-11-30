@@ -1,11 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import {
   X, Trash2, ShoppingBag, ArrowRight, ShieldCheck, Tag,
-  CheckCircle, AlertTriangle, MessageCircle
+  CheckCircle, AlertTriangle, MessageCircle, Scale
 } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { SafetySensitivityProfile } from '../types';
 import { analyzeCartCompatibility } from '../utils/pharmacySafety';
+import {
+  calculateCartWeightGrams,
+  calculateCarrierQuote,
+  formatWeight
+} from '../utils/shipping';
 
 const PROFILE_LABELS: { id: SafetySensitivityProfile; label: string }[] = [
   { id: 'standard', label: 'Standard' },
@@ -25,7 +30,8 @@ export const CartDrawer: React.FC = () => {
     setIsChatOpen,
     appliedPromo,
     setAppliedPromo,
-    validatePromoCode
+    validatePromoCode,
+    shippingConfig
   } = useShop();
 
   const [promoCodeInput, setPromoCodeInput] = useState('');
@@ -44,7 +50,10 @@ export const CartDrawer: React.FC = () => {
   const discount = appliedPromo && subtotal >= appliedPromo.minOrder
     ? (subtotal * appliedPromo.discountPercent) / 100
     : 0;
-  const shippingFee = subtotal >= 49 || subtotal === 0 ? 0 : 4.90;
+  const weightSummary = calculateCartWeightGrams(cart, shippingConfig);
+  const colissimoQuote = calculateCarrierQuote('colissimo', subtotal, weightSummary.totalWeightGrams, shippingConfig);
+  const freeThreshold = colissimoQuote.freeThreshold;
+  const shippingFee = subtotal === 0 ? 0 : colissimoQuote.price;
   const total = Math.max(0, subtotal - discount + shippingFee);
 
   const handleApplyPromo = async (e: React.FormEvent) => {
@@ -85,18 +94,24 @@ export const CartDrawer: React.FC = () => {
         </div>
 
         {/* Free Shipping Progress */}
-        <div className="bg-blue-50 px-6 py-3 border-b border-blue-100">
-          <div className="flex justify-between text-xs font-semibold text-blue-900 mb-1 tabular-nums">
-            <span>{subtotal >= 49 ? 'Livraison gratuite débloquée !' : `Ajoutez ${(49 - subtotal).toFixed(2)} € pour la livraison offerte`}</span>
-            <span>{Math.min(100, Math.round((subtotal / 49) * 100))}%</span>
+        {freeThreshold > 0 && (
+          <div className="bg-blue-50 px-6 py-3 border-b border-blue-100">
+            <div className="flex justify-between text-xs font-semibold text-blue-900 mb-1 tabular-nums">
+              <span>
+                {subtotal >= freeThreshold
+                  ? 'Livraison Colissimo gratuite débloquée !'
+                  : `Ajoutez ${(freeThreshold - subtotal).toFixed(2)} € pour la livraison Colissimo offerte`}
+              </span>
+              <span>{Math.min(100, Math.round((subtotal / freeThreshold) * 100))}%</span>
+            </div>
+            <div className="w-full h-2 bg-blue-200/60 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-blue-600 rounded-full transition-all duration-500"
+                style={{ width: `${Math.min(100, (subtotal / freeThreshold) * 100)}%` }}
+              ></div>
+            </div>
           </div>
-          <div className="w-full h-2 bg-blue-200/60 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-blue-600 rounded-full transition-all duration-500"
-              style={{ width: `${Math.min(100, (subtotal / 49) * 100)}%` }}
-            ></div>
-          </div>
-        </div>
+        )}
 
         {/* Cart Items List */}
         <div className="flex-1 overflow-y-auto overscroll-contain p-6 space-y-4">
@@ -165,7 +180,7 @@ export const CartDrawer: React.FC = () => {
               <div className="flex items-center justify-between gap-2">
                 <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4 text-blue-700 shrink-0" />
-                  <span>Contrôle Compatibilité Officinale</span>
+                  <span>Contrôle Compatibilité &amp; Précautions</span>
                 </div>
                 <span className="text-[11px] font-mono text-slate-500 tabular-nums">
                   {safetyReport.checkedCount} unité(s)
@@ -221,7 +236,7 @@ export const CartDrawer: React.FC = () => {
                     className="w-full py-2 px-3 bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 text-[11px] font-semibold rounded-lg inline-flex items-center justify-center gap-1.5"
                   >
                     <MessageCircle className="w-3.5 h-3.5 text-blue-700" />
-                    <span>Vérifier avec un pharmacien en direct</span>
+                    <span>Vérifier avec un conseiller en direct</span>
                   </button>
                 </div>
               )}
@@ -293,8 +308,19 @@ export const CartDrawer: React.FC = () => {
                   <span>-{discount.toFixed(2)} €</span>
                 </div>
               )}
+              <div className="flex justify-between items-center text-xs text-slate-500">
+                <span className="inline-flex items-center gap-1">
+                  <Scale className="w-3.5 h-3.5 text-blue-600" /> Poids colis (emballage inclus)
+                </span>
+                <span className="font-mono font-bold text-slate-700">
+                  {formatWeight(weightSummary.totalWeightGrams)}
+                </span>
+              </div>
               <div className="flex justify-between">
-                <span>Frais de port</span>
+                <span>
+                  Frais de port estimés{' '}
+                  <span className="text-[11px] text-slate-400">(Colissimo)</span>
+                </span>
                 <span className="font-bold text-gray-900">{shippingFee === 0 ? 'Gratuit' : `${shippingFee.toFixed(2)} €`}</span>
               </div>
               <div className="flex justify-between text-base font-black text-blue-900 pt-2 border-t border-gray-200">

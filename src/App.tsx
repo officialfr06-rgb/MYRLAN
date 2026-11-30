@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Component, Suspense, lazy } from 'react';
 import { ShopProvider, useShop } from './context/ShopContext';
 import { Navbar } from './components/Navbar';
 import { HeroBanner } from './components/HeroBanner';
@@ -13,76 +13,217 @@ import { CompareBar } from './components/CompareBar';
 import { useBodyScrollLock } from './utils/scrollLock';
 import { MaintenanceScreen } from './components/MaintenanceScreen';
 
+function isModuleImportError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err || '');
+  return /Importing a module script failed|Failed to fetch dynamically imported module|error loading dynamically imported module|ChunkLoadError|Loading chunk/i.test(
+    msg
+  );
+}
+
+function lazyWithRetry<T extends React.ComponentType<any>>(
+  importer: () => Promise<{ default: T }>,
+  moduleKey: string
+) {
+  return lazy(async () => {
+    const reloadStorageKey = `myrlan_module_reload_${moduleKey}`;
+    try {
+      const mod = await importer();
+      try {
+        sessionStorage.removeItem(reloadStorageKey);
+      } catch {
+        // Ignore storage errors in restricted contexts
+      }
+      return mod;
+    } catch (firstErr) {
+      if (isModuleImportError(firstErr)) {
+        // Retry once after a brief delay (covers transient restarts)
+        await new Promise(resolve => setTimeout(resolve, 250));
+        try {
+          const retryMod = await importer();
+          try {
+            sessionStorage.removeItem(reloadStorageKey);
+          } catch {
+            // Ignore storage errors
+          }
+          return retryMod;
+        } catch (secondErr) {
+          // If the Vite dependency hash or chunk changed while tab was open, reload once cleanly
+          try {
+            const alreadyReloaded = sessionStorage.getItem(reloadStorageKey) === '1';
+            if (!alreadyReloaded && typeof window !== 'undefined') {
+              sessionStorage.setItem(reloadStorageKey, '1');
+              window.location.reload();
+              return new Promise<{ default: T }>(() => {});
+            }
+          } catch {
+            // Ignore storage errors
+          }
+          throw secondErr;
+        }
+      }
+      throw firstErr;
+    }
+  });
+}
+
+interface ErrorBoundaryState {
+  hasError: boolean;
+  isChunkError: boolean;
+}
+
+class AppErrorBoundary extends Component<
+  { children: React.ReactNode; onReset?: () => void; silentFallback?: boolean },
+  ErrorBoundaryState
+> {
+  state: ErrorBoundaryState = { hasError: false, isChunkError: false };
+
+  static getDerivedStateFromError(error: unknown): ErrorBoundaryState {
+    return {
+      hasError: true,
+      isChunkError: isModuleImportError(error)
+    };
+  }
+
+  componentDidCatch(error: unknown) {
+    console.error('UI ErrorBoundary caught error:', error);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      if (this.props.silentFallback) {
+        return null;
+      }
+      return (
+        <div className="min-h-[45vh] flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200 shadow-sm p-6 text-center space-y-4">
+            <h2 className="text-lg font-bold text-slate-900">
+              {this.state.isChunkError
+                ? 'Mise à jour de l’application disponible'
+                : 'Une erreur d’affichage est survenue'}
+            </h2>
+            <p className="text-sm text-slate-600">
+              {this.state.isChunkError
+                ? 'Une ressource a été mise à jour sur le serveur. Rechargez la page pour continuer.'
+                : 'Vous pouvez recharger la page ou revenir à l’accueil de Myrlan Parapharmacie.'}
+            </p>
+            <div className="flex items-center justify-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="px-4 py-2 rounded-xl bg-blue-700 text-white text-sm font-semibold hover:bg-blue-800 transition-colors"
+              >
+                Recharger la page
+              </button>
+              {this.props.onReset && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    this.setState({ hasError: false, isChunkError: false });
+                    this.props.onReset?.();
+                  }}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition-colors"
+                >
+                  Accueil
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 // Lazy-loaded heavy modules (kept out of initial storefront bundle)
-const AdminDashboard = lazy(() =>
-  import('./components/AdminDashboard').then(m => ({ default: m.AdminDashboard }))
+const AdminDashboard = lazyWithRetry(
+  () => import('./components/AdminDashboard').then(m => ({ default: m.AdminDashboard })),
+  'AdminDashboard'
 );
-const ProductPage = lazy(() =>
-  import('./components/ProductPage').then(m => ({ default: m.ProductPage }))
+const ProductPage = lazyWithRetry(
+  () => import('./components/ProductPage').then(m => ({ default: m.ProductPage })),
+  'ProductPage'
 );
-const CheckoutModal = lazy(() =>
-  import('./components/CheckoutModal').then(m => ({ default: m.CheckoutModal }))
+const CheckoutModal = lazyWithRetry(
+  () => import('./components/CheckoutModal').then(m => ({ default: m.CheckoutModal })),
+  'CheckoutModal'
 );
-const AiAdvisorModal = lazy(() =>
-  import('./components/AiAdvisorModal').then(m => ({ default: m.AiAdvisorModal }))
+const AiAdvisorModal = lazyWithRetry(
+  () => import('./components/AiAdvisorModal').then(m => ({ default: m.AiAdvisorModal })),
+  'AiAdvisorModal'
 );
-const LoyaltyModal = lazy(() =>
-  import('./components/LoyaltyModal').then(m => ({ default: m.LoyaltyModal }))
+const LoyaltyModal = lazyWithRetry(
+  () => import('./components/LoyaltyModal').then(m => ({ default: m.LoyaltyModal })),
+  'LoyaltyModal'
 );
-const OrderTrackingModal = lazy(() =>
-  import('./components/OrderTrackingModal').then(m => ({ default: m.OrderTrackingModal }))
+const OrderTrackingModal = lazyWithRetry(
+  () => import('./components/OrderTrackingModal').then(m => ({ default: m.OrderTrackingModal })),
+  'OrderTrackingModal'
 );
-const WishlistModal = lazy(() =>
-  import('./components/WishlistModal').then(m => ({ default: m.WishlistModal }))
+const WishlistModal = lazyWithRetry(
+  () => import('./components/WishlistModal').then(m => ({ default: m.WishlistModal })),
+  'WishlistModal'
 );
-const FaqAdviceModal = lazy(() =>
-  import('./components/FaqAdviceModal').then(m => ({ default: m.FaqAdviceModal }))
+const FaqAdviceModal = lazyWithRetry(
+  () => import('./components/FaqAdviceModal').then(m => ({ default: m.FaqAdviceModal })),
+  'FaqAdviceModal'
 );
-const LegalModal = lazy(() =>
-  import('./components/LegalModal').then(m => ({ default: m.LegalModal }))
+const LegalModal = lazyWithRetry(
+  () => import('./components/LegalModal').then(m => ({ default: m.LegalModal })),
+  'LegalModal'
 );
-const CompareModal = lazy(() =>
-  import('./components/CompareModal').then(m => ({ default: m.CompareModal }))
+const CompareModal = lazyWithRetry(
+  () => import('./components/CompareModal').then(m => ({ default: m.CompareModal })),
+  'CompareModal'
 );
 
-const ResetPasswordPage = lazy(() =>
-  import('./pages/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage }))
+const ResetPasswordPage = lazyWithRetry(
+  () => import('./pages/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })),
+  'ResetPasswordPage'
 );
-const PrescriptionPage = lazy(() =>
-  import('./pages/PrescriptionPage').then(m => ({ default: m.PrescriptionPage }))
+const ContactPage = lazyWithRetry(
+  () => import('./pages/ContactPage').then(m => ({ default: m.ContactPage })),
+  'ContactPage'
 );
-const ContactPage = lazy(() =>
-  import('./pages/ContactPage').then(m => ({ default: m.ContactPage }))
+const LegalPages = lazyWithRetry(
+  () => import('./pages/LegalPages').then(m => ({ default: m.LegalPages })),
+  'LegalPages'
 );
-const LegalPages = lazy(() =>
-  import('./pages/LegalPages').then(m => ({ default: m.LegalPages }))
+const AboutPage = lazyWithRetry(
+  () => import('./pages/AboutPage').then(m => ({ default: m.AboutPage })),
+  'AboutPage'
 );
-const AboutPage = lazy(() =>
-  import('./pages/AboutPage').then(m => ({ default: m.AboutPage }))
+const AdviceBlogPage = lazyWithRetry(
+  () => import('./pages/AdviceBlogPage').then(m => ({ default: m.AdviceBlogPage })),
+  'AdviceBlogPage'
 );
-const AdviceBlogPage = lazy(() =>
-  import('./pages/AdviceBlogPage').then(m => ({ default: m.AdviceBlogPage }))
+const BrandsPage = lazyWithRetry(
+  () => import('./pages/BrandsPromosPages').then(m => ({ default: m.BrandsPage })),
+  'BrandsPage'
 );
-const BrandsPage = lazy(() =>
-  import('./pages/BrandsPromosPages').then(m => ({ default: m.BrandsPage }))
+const PromotionsPage = lazyWithRetry(
+  () => import('./pages/BrandsPromosPages').then(m => ({ default: m.PromotionsPage })),
+  'PromotionsPage'
 );
-const PromotionsPage = lazy(() =>
-  import('./pages/BrandsPromosPages').then(m => ({ default: m.PromotionsPage }))
+const AccountPage = lazyWithRetry(
+  () => import('./pages/AccountOrdersPage').then(m => ({ default: m.AccountPage })),
+  'AccountPage'
 );
-const AccountPage = lazy(() =>
-  import('./pages/AccountOrdersPage').then(m => ({ default: m.AccountPage }))
+const OrdersPage = lazyWithRetry(
+  () => import('./pages/AccountOrdersPage').then(m => ({ default: m.OrdersPage })),
+  'OrdersPage'
 );
-const OrdersPage = lazy(() =>
-  import('./pages/AccountOrdersPage').then(m => ({ default: m.OrdersPage }))
+const OrderConfirmationPage = lazyWithRetry(
+  () => import('./pages/OrderConfirmationPage').then(m => ({ default: m.OrderConfirmationPage })),
+  'OrderConfirmationPage'
 );
-const OrderConfirmationPage = lazy(() =>
-  import('./pages/OrderConfirmationPage').then(m => ({ default: m.OrderConfirmationPage }))
+const DiagnosticPage = lazyWithRetry(
+  () => import('./pages/DiagnosticPage').then(m => ({ default: m.DiagnosticPage })),
+  'DiagnosticPage'
 );
-const DiagnosticPage = lazy(() =>
-  import('./pages/DiagnosticPage').then(m => ({ default: m.DiagnosticPage }))
-);
-const AppointmentsPage = lazy(() =>
-  import('./pages/AppointmentsPage').then(m => ({ default: m.AppointmentsPage }))
+const AppointmentsPage = lazyWithRetry(
+  () => import('./pages/AppointmentsPage').then(m => ({ default: m.AppointmentsPage })),
+  'AppointmentsPage'
 );
 
 const PageLoader: React.FC = () => (
@@ -134,9 +275,11 @@ const StoreContent: React.FC = () => {
   if (currentPath === '/admin') {
     return (
       <div className="min-h-screen w-full overflow-x-clip bg-slate-50 text-slate-900 font-sans antialiased">
-        <Suspense fallback={<PageLoader />}>
-          <AdminDashboard />
-        </Suspense>
+        <AppErrorBoundary onReset={() => navigate('/')}>
+          <Suspense fallback={<PageLoader />}>
+            <AdminDashboard />
+          </Suspense>
+        </AppErrorBoundary>
         <AccountModal />
         <Toast />
       </div>
@@ -160,9 +303,6 @@ const StoreContent: React.FC = () => {
     }
     if (currentPath === '/rendez-vous') {
       return <AppointmentsPage />;
-    }
-    if (currentPath === '/ordonnance') {
-      return <PrescriptionPage />;
     }
     if (currentPath === '/contact') {
       return <ContactPage />;
@@ -211,9 +351,11 @@ const StoreContent: React.FC = () => {
       <Navbar />
 
       <main className="flex-1 min-w-0 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8 w-full">
-        <Suspense fallback={<PageLoader />}>
-          {renderPage()}
-        </Suspense>
+        <AppErrorBoundary key={currentPath} onReset={() => navigate('/')}>
+          <Suspense fallback={<PageLoader />}>
+            {renderPage()}
+          </Suspense>
+        </AppErrorBoundary>
       </main>
 
       <Footer />
@@ -223,16 +365,18 @@ const StoreContent: React.FC = () => {
       <CustomerSupportChat />
       <AccountModal />
       <CompareBar />
-      <Suspense fallback={null}>
-        {isCheckoutOpen && <CheckoutModal />}
-        {isAiAdvisorOpen && <AiAdvisorModal />}
-        {isLoyaltyOpen && <LoyaltyModal />}
-        {isOrderTrackingOpen && <OrderTrackingModal />}
-        {isWishlistOpen && <WishlistModal />}
-        {isFaqOpen && <FaqAdviceModal />}
-        {isLegalOpen && <LegalModal />}
-        {isCompareOpen && <CompareModal />}
-      </Suspense>
+      <AppErrorBoundary silentFallback>
+        <Suspense fallback={null}>
+          {isCheckoutOpen && <CheckoutModal />}
+          {isAiAdvisorOpen && <AiAdvisorModal />}
+          {isLoyaltyOpen && <LoyaltyModal />}
+          {isOrderTrackingOpen && <OrderTrackingModal />}
+          {isWishlistOpen && <WishlistModal />}
+          {isFaqOpen && <FaqAdviceModal />}
+          {isLegalOpen && <LegalModal />}
+          {isCompareOpen && <CompareModal />}
+        </Suspense>
+      </AppErrorBoundary>
       <Toast />
     </div>
   );

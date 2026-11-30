@@ -135,7 +135,7 @@ export const AdminAppointmentsDashboard: React.FC<AdminAppointmentsDashboardProp
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Rechercher patient, motif, RDV..."
+            placeholder="Rechercher client, motif, RDV..."
             className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-xs"
           />
         </div>
@@ -147,7 +147,7 @@ export const AdminAppointmentsDashboard: React.FC<AdminAppointmentsDashboardProp
           <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
             <h2 className="font-bold text-sm text-slate-900 inline-flex items-center gap-2">
               <Calendar className="w-4 h-4 text-blue-700" />
-              <span>Agenda Officinal ({filteredAppointments.length})</span>
+              <span>Agenda Conseils ({filteredAppointments.length})</span>
             </h2>
           </div>
 
@@ -160,7 +160,7 @@ export const AdminAppointmentsDashboard: React.FC<AdminAppointmentsDashboardProp
                   <tr>
                     <th className="py-3 px-4">Réf.</th>
                     <th className="py-3 px-4">Créneau</th>
-                    <th className="py-3 px-4">Patient</th>
+                    <th className="py-3 px-4">Client</th>
                     <th className="py-3 px-4">Prestation</th>
                     <th className="py-3 px-4">Statut</th>
                     <th className="py-3 px-4 text-right">Action</th>
@@ -184,7 +184,7 @@ export const AdminAppointmentsDashboard: React.FC<AdminAppointmentsDashboardProp
                       <td className="py-3 px-4 text-slate-700">
                         <div className="font-medium">{appt.serviceLabel}</div>
                         <div className="text-[11px] text-slate-400">
-                          {appt.format === 'visio' ? 'Téléconsultation' : 'À l’officine'} · {appt.durationMinutes} min
+                          {appt.format === 'visio' ? 'Visio / Téléphone' : 'En boutique'} · {appt.durationMinutes} min
                         </div>
                       </td>
                       <td className="py-3 px-4">
@@ -231,7 +231,7 @@ export const AdminAppointmentsDashboard: React.FC<AdminAppointmentsDashboardProp
           {!selectedAppt ? (
             <div className="py-12 text-center text-xs text-slate-400 space-y-2">
               <Clock className="w-6 h-6 mx-auto text-slate-300" />
-              <p>Sélectionnez un rendez-vous dans la liste pour consulter les notes patient et mettre à jour le statut.</p>
+              <p>Sélectionnez un rendez-vous dans la liste pour consulter les notes client et mettre à jour le statut.</p>
             </div>
           ) : (
             <>
@@ -247,13 +247,13 @@ export const AdminAppointmentsDashboard: React.FC<AdminAppointmentsDashboardProp
                 <div className="font-bold text-slate-900">{selectedAppt.serviceLabel}</div>
                 <div className="text-slate-600">{selectedAppt.date} à {selectedAppt.timeSlot} ({selectedAppt.durationMinutes} min)</div>
                 <div className="text-slate-500">
-                  Mode : {selectedAppt.format === 'visio' ? 'Téléconsultation / Téléphone' : 'À l’officine (Draguignan)'}
+                  Mode : {selectedAppt.format === 'visio' ? 'Visio / Téléphone' : 'En boutique (Draguignan)'}
                 </div>
               </div>
 
               {selectedAppt.notes && (
                 <div className="text-xs space-y-1">
-                  <div className="font-semibold text-slate-700">Note du patient</div>
+                  <div className="font-semibold text-slate-700">Note du client</div>
                   <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-700">
                     {selectedAppt.notes}
                   </div>
@@ -262,13 +262,13 @@ export const AdminAppointmentsDashboard: React.FC<AdminAppointmentsDashboardProp
 
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                  Compte-rendu / Consigne pharmacien
+                  Compte-rendu / Conseil parapharmacie
                 </label>
                 <textarea
                   rows={3}
                   value={noteInput}
                   onChange={(e) => setNoteInput(e.target.value)}
-                  placeholder="Ex: Apporter carnet de vaccination ou résultat bilan..."
+                  placeholder="Ex: Routine conseillée, produits à tester en boutique..."
                   className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs"
                 />
               </div>

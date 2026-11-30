@@ -1,9 +1,15 @@
 import React from 'react';
 import {
-  CheckCircle, Printer, ArrowLeft, ShieldCheck, Package, Building, Award, Download
+  CheckCircle, Printer, ArrowLeft, ShieldCheck, Package, Building, Award, Download, Clock
 } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { downloadOrderInvoicePdf } from '../utils/invoicePdf';
+import {
+  formatPickupSlotSummary,
+  formatWeight,
+  getPaymentMethodLabel,
+  isOrderInvoiceReady
+} from '../utils/shipping';
 
 export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }) => {
   const { myOrders, orders, navigate } = useShop();
@@ -34,6 +40,7 @@ export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }
   const tvaRate = 0.20;
   const totalHT = order.totalAmount / (1 + tvaRate);
   const totalTVA = order.totalAmount - totalHT;
+  const invoiceReady = isOrderInvoiceReady(order);
 
   return (
     <div className="max-w-4xl mx-auto py-8 space-y-6 print:py-0">
@@ -46,19 +53,25 @@ export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }
           <ArrowLeft className="w-4 h-4" /> Mes commandes
         </button>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => downloadOrderInvoicePdf(order)}
-            className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl inline-flex items-center gap-2 shadow-sm"
-          >
-            <Download className="w-4 h-4" /> Télécharger PDF
-          </button>
+          {invoiceReady ? (
+            <button
+              type="button"
+              onClick={() => downloadOrderInvoicePdf(order)}
+              className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl inline-flex items-center gap-2 shadow-sm"
+            >
+              <Download className="w-4 h-4" /> Télécharger Facture PDF
+            </button>
+          ) : (
+            <span className="px-3.5 py-2 bg-amber-50 border border-amber-200 text-amber-900 font-bold text-xs rounded-xl inline-flex items-center gap-1.5">
+              <Clock className="w-4 h-4 text-amber-600" /> Facture générée après retrait &amp; validation boutique
+            </span>
+          )}
           <button
             type="button"
             onClick={() => window.print()}
             className="px-4 py-2.5 bg-blue-900 hover:bg-blue-800 text-white font-bold text-xs rounded-xl inline-flex items-center gap-2 shadow-sm"
           >
-            <Printer className="w-4 h-4" /> Imprimer
+            <Printer className="w-4 h-4" /> {invoiceReady ? 'Imprimer la facture' : 'Imprimer le bon de réservation'}
           </button>
         </div>
       </div>
@@ -70,7 +83,9 @@ export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }
             <CheckCircle className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-xl font-black text-gray-900">Commande {order.id} confirmée</h1>
+            <h1 className="text-xl font-black text-gray-900">
+              {invoiceReady ? `Commande ${order.id} confirmée` : `Réservation Click & Collect ${order.id}`}
+            </h1>
             <p className="text-xs text-blue-900">
               Statut actuel : <strong>{order.status}</strong> • Suivi : <span className="font-mono font-bold">{order.trackingNumber}</span>
             </p>
@@ -81,21 +96,39 @@ export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }
         </div>
       </div>
 
-      {/* Printable Invoice Sheet */}
+      {!invoiceReady && (
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex items-start gap-3 print:hidden">
+          <Clock className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <div className="space-y-0.5">
+            <div className="font-bold">Bon de réservation provisoire (pas encore de facture comptable)</div>
+            <p className="text-amber-900/90">
+              Votre facture définitive au format PDF sera générée automatiquement dès que vous aurez récupéré votre commande à la parapharmacie Myrlan et que l’administrateur aura validé la vente.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Printable Invoice / Reservation Sheet */}
       <div className="bg-white rounded-3xl border border-gray-200 p-8 sm:p-10 space-y-8 shadow-xs print:border-0 print:shadow-none print:rounded-none">
-        {/* Invoice Header */}
+        {/* Header */}
         <div className="flex flex-col sm:flex-row justify-between gap-6 border-b border-gray-200 pb-6">
           <div className="space-y-1">
             <div className="text-2xl font-black text-blue-900">Myrlan Parapharmacie</div>
-            <div className="text-xs text-gray-600">Myrlan Pharma S.A. — RCS Draguignan 984 231 092</div>
+            <div className="text-xs text-gray-600">Myrlan Parapharmacie — RCS Draguignan 984 231 092</div>
             <div className="text-xs text-gray-600">6 boulevard Général Leclerc, 83300 Draguignan, France</div>
             <div className="text-xs text-gray-600">TVA Intracommunautaire : FR32984231092</div>
           </div>
 
           <div className="sm:text-right space-y-1">
-            <div className="text-xs font-bold uppercase tracking-widest text-blue-600">Facture Client</div>
-            <div className="text-lg font-mono font-black text-gray-900">FAC-{order.id}</div>
-            <div className="text-xs text-gray-600">Date : {order.date}</div>
+            <div className={`text-xs font-bold uppercase tracking-widest ${invoiceReady ? 'text-blue-600' : 'text-amber-700'}`}>
+              {invoiceReady ? 'Facture Client' : 'Bon de Réservation Click & Collect'}
+            </div>
+            <div className="text-lg font-mono font-black text-gray-900">
+              {invoiceReady ? (order.invoiceNumber || `FAC-${order.id}`) : `RES-${order.id}`}
+            </div>
+            <div className="text-xs text-gray-600">
+              {invoiceReady ? `Date facture : ${order.invoiceGeneratedAt || order.date}` : `Réservé le : ${order.date}`}
+            </div>
             <div className="text-xs text-gray-600">Mode : <span className="uppercase font-semibold">{order.carrier}</span></div>
           </div>
         </div>
@@ -118,8 +151,21 @@ export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }
 
           <div className="p-4 rounded-2xl bg-gray-50 border border-gray-100 space-y-1">
             <div className="font-bold text-gray-900 uppercase tracking-wider text-[11px] mb-1">Règlement &amp; Livraison</div>
-            <div><strong>Paiement :</strong> {order.paymentMethod === 'card' ? 'Carte Bancaire (Validé)' : 'Paiement au comptoir officine'}</div>
+            <div><strong>Paiement :</strong> {getPaymentMethodLabel(order.paymentMethod, order.paymentStatus)}</div>
             <div><strong>Transporteur :</strong> <span className="uppercase">{order.carrier}</span></div>
+            {order.pickupSlot && (
+              <div className="text-emerald-800">
+                <strong>Créneau Click &amp; Collect :</strong> <span className="font-semibold">{formatPickupSlotSummary(order.pickupSlot)}</span>
+              </div>
+            )}
+            {order.pickupValidatedAt && (
+              <div className="text-emerald-800">
+                <strong>Retrait validé le :</strong> <span className="font-mono">{order.pickupValidatedAt}</span>
+              </div>
+            )}
+            {order.totalWeightGrams ? (
+              <div><strong>Poids total du colis :</strong> <span className="font-mono font-semibold">{formatWeight(order.totalWeightGrams)}</span></div>
+            ) : null}
             <div><strong>Numéro de suivi :</strong> <span className="font-mono">{order.trackingNumber}</span></div>
             <div><strong>Statut :</strong> {order.status}</div>
           </div>
@@ -180,7 +226,7 @@ export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }
               <span>{totalTVA.toFixed(2)} €</span>
             </div>
             <div className="flex justify-between text-base font-black text-blue-900 pt-2 border-t border-gray-200">
-              <span>Total Réglé TTC</span>
+              <span>{order.paymentStatus === 'pending_store' ? 'Total TTC à régler en boutique' : 'Total Réglé TTC'}</span>
               <span>{order.totalAmount.toFixed(2)} €</span>
             </div>
           </div>
@@ -188,7 +234,11 @@ export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }
 
         <div className="pt-4 border-t border-gray-100 flex items-center gap-2 text-[11px] text-gray-500">
           <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
-          <span>Document comptable officiel émis par Myrlan Pharma S.A. — Merci pour votre confiance.</span>
+          <span>
+            {invoiceReady
+              ? 'Document comptable officiel émis par Myrlan Parapharmacie — Merci pour votre confiance.'
+              : 'Bon de réservation Click & Collect (ne constitue pas une facture comptable). La facture sera générée après retrait et validation de la vente en boutique.'}
+          </span>
         </div>
       </div>
     </div>

@@ -30,7 +30,7 @@ const SAFETY_OPTIONS: { id: SafetySensitivityProfile; label: string; detail: str
 ];
 
 const PREF_OPTIONS: { id: DiagnosticInput['preference']; label: string; detail: string }[] = [
-  { id: 'all', label: 'Équilibre officinal complet', detail: 'Les actifs les plus efficaces selon votre besoin' },
+  { id: 'all', label: 'Équilibre parapharmacie complet', detail: 'Les actifs les plus efficaces selon votre besoin' },
   { id: 'bio', label: 'Priorité Bio & Naturel', detail: 'Formules certifiées bio ou d’origine végétale' },
   { id: 'expert', label: 'Dermo-cosmétique ciblée', detail: 'Actifs dermatologiques de référence en laboratoire' }
 ];
@@ -81,7 +81,7 @@ export const DiagnosticPage: React.FC = () => {
       },
       Boolean(currentUser)
     );
-    showToast('Profil dermo-officinal enregistré.');
+    showToast('Profil dermo-cosmétique enregistré.');
   };
 
   const selectedGoalLabel = GOAL_OPTIONS.find(g => g.id === input.goal)?.label;
@@ -93,17 +93,17 @@ export const DiagnosticPage: React.FC = () => {
       <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="space-y-2 max-w-2xl">
           <div className="flex items-center gap-2 text-xs text-slate-500">
-            <span>Protocole Officinal Myrlan</span>
+            <span>Protocole Beauté Myrlan</span>
             <span aria-hidden="true">·</span>
             <span>Stock en temps réel</span>
             <span aria-hidden="true">·</span>
             <span>Contrôle tolérance</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight text-balance">
-            Diagnostic Routine Peau &amp; Santé Sur-Mesure
+            Diagnostic Routine Peau &amp; Bien-être Sur-Mesure
           </h1>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Répondez à 4 questions cliniques simples pour obtenir une ordonnance dermo-cosmétique adaptée à votre profil et vérifiée selon vos précautions particulières.
+            Répondez à 4 questions simples pour obtenir une routine dermo-cosmétique adaptée à votre profil et vérifiée selon vos précautions particulières.
           </p>
         </div>
 
@@ -112,7 +112,7 @@ export const DiagnosticPage: React.FC = () => {
             onClick={() => navigate('/rendez-vous')}
             className="px-4 py-2.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold rounded-xl whitespace-nowrap shrink-0 transition-colors"
           >
-            Ou réserver un bilan en officine
+            Ou réserver un bilan conseil en boutique
           </button>
           <button
             onClick={() => navigate('/')}
@@ -201,7 +201,7 @@ export const DiagnosticPage: React.FC = () => {
             <div className="space-y-4">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">03. Précautions ou profil particulier</h2>
-                <p className="text-xs text-slate-500 mt-1">Notre moteur officinal écarte automatiquement les actifs inadaptés à votre situation.</p>
+                <p className="text-xs text-slate-500 mt-1">Notre moteur d’analyse écarte automatiquement les actifs inadaptés à votre situation.</p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {SAFETY_OPTIONS.map(opt => (
@@ -276,7 +276,7 @@ export const DiagnosticPage: React.FC = () => {
                 className="px-5 py-2.5 bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold rounded-xl inline-flex items-center gap-1.5"
               >
                 <CheckCircle className="w-4 h-4" />
-                <span>Voir ma routine officinale</span>
+                <span>Voir ma routine personnalisée</span>
               </button>
             )}
           </div>
@@ -299,7 +299,7 @@ export const DiagnosticPage: React.FC = () => {
                 Votre routine recommandée ({routine.length} étape{routine.length > 1 ? 's' : ''})
               </h2>
               <p className="text-xs text-slate-600">
-                Sélection issue de notre stock officinal en temps réel. Total de la routine complète : <strong className="text-slate-900 tabular-nums">{routineTotal.toFixed(2)} €</strong>
+                Sélection issue de notre stock boutique en temps réel. Total de la routine complète : <strong className="text-slate-900 tabular-nums">{routineTotal.toFixed(2)} €</strong>
               </p>
             </div>
 
@@ -333,7 +333,7 @@ export const DiagnosticPage: React.FC = () => {
 
           {routine.length === 0 ? (
             <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">
-              Aucun produit en stock ne correspond actuellement à ces critères. Contactez nos pharmaciens via le tchat pour un conseil personnalisé.
+              Aucun produit en stock ne correspond actuellement à ces critères. Contactez nos conseillers via le tchat pour un accompagnement personnalisé.
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -402,7 +402,7 @@ export const DiagnosticPage: React.FC = () => {
                 className="px-4 py-2 bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap"
               >
                 <MessageCircle className="w-3.5 h-3.5 text-blue-700" />
-                <span>Valider avec un pharmacien</span>
+                <span>Valider avec un conseiller</span>
               </button>
               <button
                 type="button"

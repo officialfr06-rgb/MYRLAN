@@ -206,11 +206,11 @@ export const AdminSecurityDashboard: React.FC<AdminSecurityDashboardProps> = ({ 
 
         <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-1.5">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>Ordonnances en Coffre Privé</span>
+            <span>Protections Serveur Actives</span>
             <FileLock2 className="w-4 h-4 text-emerald-600" />
           </div>
-          <div className="text-2xl font-bold text-slate-900">{overview?.stats.protectedPrescriptionsCount ?? 0}</div>
-          <div className="text-[11px] text-slate-500">Hors répertoire public • accès authentifié</div>
+          <div className="text-2xl font-bold text-slate-900">{overview?.headersEnabled.length ?? 0}</div>
+          <div className="text-[11px] text-slate-500">En-têtes HTTP, chiffrement &amp; anti-phishing</div>
         </div>
       </div>
 
@@ -350,13 +350,13 @@ export const AdminSecurityDashboard: React.FC<AdminSecurityDashboardProps> = ({ 
           <div>
             <h2 className="font-bold text-base text-slate-900">Politique Anti-Sabotage &amp; Anti-Rupture Artificielle</h2>
             <p className="text-xs text-slate-500 mt-1">
-              Empêche les scripts malveillants de vider votre stock virtuel via des commandes abusives ou de saturer les paiements en officine sans compte vérifié.
+              Empêche les scripts malveillants de vider votre stock virtuel via des commandes abusives ou de saturer les paiements en boutique sans compte vérifié.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 tabular-nums">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Plafond paiement officine invité (€)</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Plafond paiement boutique invité (€)</label>
               <input
                 type="number"
                 min={50}
@@ -402,8 +402,8 @@ export const AdminSecurityDashboard: React.FC<AdminSecurityDashboardProps> = ({ 
             <div className="font-bold text-slate-900">Contrôles automatiques permanents :</div>
             <ul className="list-disc pl-5 space-y-1">
               <li>Recalcul intégral des prix, promotions et frais de port côté serveur (les montants modifiés côté navigateur sont rejetés).</li>
-              <li>Champs pièges invisibles (honeypot) sur commande, formulaire de contact, tchat patient et prise de rendez-vous.</li>
-              <li>Limitation de débit sur connexions (5 essais), inscriptions, mots de passe oubliés, ordonnances et rendez-vous.</li>
+              <li>Champs pièges invisibles (honeypot) sur commande, formulaire de contact, tchat client et prise de rendez-vous.</li>
+              <li>Limitation de débit sur connexions (5 essais), inscriptions, mots de passe oubliés et rendez-vous.</li>
             </ul>
           </div>
 
@@ -429,7 +429,7 @@ export const AdminSecurityDashboard: React.FC<AdminSecurityDashboardProps> = ({ 
                 { id: 'all', label: 'Toutes catégories' },
                 { id: 'auth', label: 'Authentification' },
                 { id: 'anti_sabotage', label: 'Anti-Sabotage' },
-                { id: 'medical_privacy', label: 'Secret Médical' },
+                { id: 'medical_privacy', label: 'Confidentialité & Données' },
                 { id: 'admin', label: 'Administration' }
               ].map(cat => (
                 <button
@@ -508,7 +508,7 @@ export const AdminSecurityDashboard: React.FC<AdminSecurityDashboardProps> = ({ 
               <div>
                 <h2 className="font-bold text-base text-slate-900">Protection Anti-Usurpation Email &amp; Domaine (SPF / DKIM / DMARC)</h2>
                 <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                  Ajoutez ces enregistrements DNS sur votre domaine officiel afin que les boîtes mail rejettent automatiquement les faux emails envoyés au nom de votre pharmacie.
+                  Ajoutez ces enregistrements DNS sur votre domaine officiel afin que les boîtes mail rejettent automatiquement les faux emails envoyés au nom de votre parapharmacie.
                 </p>
               </div>
             </div>

@@ -43,7 +43,7 @@ export const BrandsPage: React.FC = () => {
         </div>
         <h1 className="text-3xl font-black tracking-tight">Nos Marques &amp; Laboratoires</h1>
         <p className="text-sm text-blue-200 mt-2 max-w-2xl">
-          Découvrez l’ensemble des marques dermo-cosmétiques, solaires et nutritionnelles sélectionnées par nos pharmaciens.
+          Découvrez l’ensemble des marques dermo-cosmétiques, solaires et nutritionnelles sélectionnées par nos experts parapharmacie.
         </p>
       </div>
 
@@ -103,7 +103,7 @@ export const PromotionsPage: React.FC = () => {
 
       <div className="bg-gradient-to-r from-blue-900 to-sky-900 text-white rounded-3xl p-8 shadow-lg">
         <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 text-amber-300 text-xs font-bold rounded-full mb-3">
-          <Tag className="w-3.5 h-3.5" /> Offres Officinales &amp; Codes Avantages
+          <Tag className="w-3.5 h-3.5" /> Offres Parapharmacie &amp; Codes Avantages
         </div>
         <h1 className="text-3xl font-black tracking-tight">Promotions &amp; Bons Plans Myrlan</h1>
         <p className="text-sm text-blue-200 mt-2 max-w-2xl">

@@ -15,7 +15,7 @@ type CategoryFilter = 'Tous' | EmailTemplateCategory;
 type WorkspaceTab = 'editor' | 'preview' | 'logs';
 
 const ACCENT_PALETTE = [
-  { hex: '#1d4ed8', label: 'Bleu Officine' },
+  { hex: '#1d4ed8', label: 'Bleu Myrlan' },
   { hex: '#0284c7', label: 'Bleu Expédition' },
   { hex: '#047857', label: 'Vert Validation' },
   { hex: '#b45309', label: 'Ambre Alerte' },
@@ -211,7 +211,7 @@ export const AdminEmailTemplatesDashboard: React.FC<AdminEmailTemplatesDashboard
             </h2>
           </div>
           <p className="text-xs text-slate-500">
-            Configurez les emails envoyés automatiquement lors des changements de statut (commandes, rendez-vous et ordonnances).
+            Configurez les emails envoyés automatiquement lors des changements de statut (commandes, rendez-vous et alertes).
           </p>
         </div>
 
@@ -234,7 +234,7 @@ export const AdminEmailTemplatesDashboard: React.FC<AdminEmailTemplatesDashboard
         <div className="lg:col-span-4 bg-white border border-slate-200 rounded-xl overflow-hidden">
           <div className="p-3 border-b border-slate-200 bg-slate-50/70">
             <div className="flex flex-wrap gap-1">
-              {(['Tous', 'Alertes Admin', 'Commandes', 'Rendez-vous', 'Ordonnances', 'Catalogue & CRM'] as CategoryFilter[]).map(cat => (
+              {(['Tous', 'Alertes Admin', 'Commandes', 'Rendez-vous', 'Catalogue & CRM'] as CategoryFilter[]).map(cat => (
                 <button
                   key={cat}
                   type="button"
@@ -591,7 +591,7 @@ export const AdminEmailTemplatesDashboard: React.FC<AdminEmailTemplatesDashboard
                         style={{ backgroundColor: draft.accentColor }}
                       >
                         <div className="text-[11px] font-bold uppercase tracking-wider opacity-90">
-                          Myrlan Officine · {draft.statusLabel}
+                          Myrlan Parapharmacie · {draft.statusLabel}
                         </div>
                         <div className="text-lg sm:text-xl font-bold mt-1.5 leading-snug">
                           {renderedPreview.heading}

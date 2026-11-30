@@ -1,12 +1,34 @@
-import React, { useState, useEffect } from 'react';
-import { X, ShieldCheck, Lock, CheckCircle, Building, Printer, MapPin, AlertTriangle } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  X, ShieldCheck, Lock, CheckCircle, Building, Printer, MapPin, AlertTriangle, Scale, Truck, Calendar, Clock, Store, CreditCard, Banknote, FileText
+} from 'lucide-react';
 import { useShop } from '../context/ShopContext';
-import { PaymentMethod, ShippingCarrier, ShippingAddress, Order } from '../types';
+import {
+  PaymentMethod,
+  ShippingCarrier,
+  ShippingAddress,
+  Order,
+  ShippingQuoteOption,
+  ClickCollectDaySlots,
+  ClickCollectPickupSlot
+} from '../types';
+import {
+  DEFAULT_DRAGUIGNAN_POSTAL_CODES,
+  calculateAllCarrierQuotes,
+  calculateCartWeightGrams,
+  formatPickupSlotSummary,
+  formatWeight,
+  getPaymentMethodLabel,
+  getProductEffectiveWeightGrams,
+  isOrderInvoiceReady,
+  isPostalCodeInDraguignanZone,
+  normalizePostalCode5
+} from '../utils/shipping';
 
 export const CheckoutModal: React.FC = () => {
   const {
     cart, isCheckoutOpen, setIsCheckoutOpen, createOrder, userProfile,
-    appliedPromo, navigate, showToast
+    appliedPromo, navigate, showToast, shippingConfig
   } = useShop();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -47,25 +69,213 @@ export const CheckoutModal: React.FC = () => {
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
   const [checkoutError, setCheckoutError] = useState('');
   const [honeypotWebsite, setHoneypotWebsite] = useState('');
+  const [serverQuotes, setServerQuotes] = useState<ShippingQuoteOption[] | null>(null);
+  const [serverWeightInfo, setServerWeightInfo] = useState<{
+    itemsWeightGrams: number;
+    packagingWeightGrams: number;
+    totalWeightGrams: number;
+    weightValid?: boolean;
+  } | null>(null);
+  const [loadingQuotes, setLoadingQuotes] = useState(false);
+
+  // Click & Collect live schedule & local presence state
+  const [pickupDays, setPickupDays] = useState<ClickCollectDaySlots[]>([]);
+  const [pickupStoreAddress, setPickupStoreAddress] = useState('6 boulevard Général Leclerc, 83300 Draguignan');
+  const [pickupPrepMinutes, setPickupPrepMinutes] = useState<number>(120);
+  const [allowedClickCollectPostalCodes, setAllowedClickCollectPostalCodes] = useState<string[]>(DEFAULT_DRAGUIGNAN_POSTAL_CODES);
+  const [requirePresenceConfirmation, setRequirePresenceConfirmation] = useState<boolean>(true);
+  const [clickCollectPresenceConfirmed, setClickCollectPresenceConfirmed] = useState<boolean>(false);
+  const [loadingPickupSlots, setLoadingPickupSlots] = useState(false);
+  const [selectedPickupDate, setSelectedPickupDate] = useState<string>('');
+  const [selectedPickupSlot, setSelectedPickupSlot] = useState<ClickCollectPickupSlot | null>(null);
+
+  const subtotal = useMemo(
+    () => cart.reduce((acc, item) => acc + item.product.price * item.quantity, 0),
+    [cart]
+  );
+
+  const localWeightInfo = useMemo(
+    () => calculateCartWeightGrams(cart, shippingConfig),
+    [cart, shippingConfig]
+  );
+
+  const localQuotes = useMemo(
+    () => calculateAllCarrierQuotes(subtotal, localWeightInfo.totalWeightGrams, shippingConfig),
+    [subtotal, localWeightInfo.totalWeightGrams, shippingConfig]
+  );
+
+  // Fetch authoritative server weight & shipping quotes
+  useEffect(() => {
+    if (!isCheckoutOpen || cart.length === 0) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      setLoadingQuotes(true);
+      fetch('/api/shipping/quote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          items: cart.map(item => ({ productId: item.product.id, quantity: item.quantity })),
+          postalCode: address.postalCode,
+          country: address.country
+        })
+      })
+        .then(r => r.json())
+        .then(data => {
+          if (data?.success && Array.isArray(data.quotes)) {
+            setServerQuotes(data.quotes);
+            setServerWeightInfo({
+              itemsWeightGrams: Number(data.itemsWeightGrams || 0),
+              packagingWeightGrams: Number(data.packagingWeightGrams || 0),
+              totalWeightGrams: Number(data.totalWeightGrams || 0),
+              weightValid: data.weightValid !== false
+            });
+          }
+        })
+        .catch(() => {})
+        .finally(() => setLoadingQuotes(false));
+    }, 180);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [isCheckoutOpen, cart, address.postalCode, address.country, shippingConfig]);
+
+  const effectiveQuotes = useMemo(() => {
+    const list = serverQuotes && serverQuotes.length > 0 ? serverQuotes : localQuotes;
+    const enabled = list.filter(q => q.enabled);
+    return enabled.length > 0 ? enabled : list;
+  }, [serverQuotes, localQuotes]);
+
+  // Keep selected carrier valid if admin disabled a carrier
+  useEffect(() => {
+    if (effectiveQuotes.length > 0 && !effectiveQuotes.some(q => q.carrier === carrier)) {
+      setCarrier(effectiveQuotes[0].carrier);
+    }
+  }, [effectiveQuotes, carrier]);
+
+  // In-store payment methods (CB au magasin / Espèces au magasin) are only for Click & Collect
+  useEffect(() => {
+    if (carrier !== 'click_and_collect' && paymentMethod !== 'card') {
+      setPaymentMethod('card');
+    }
+  }, [carrier, paymentMethod]);
+
+  // Fetch Click & Collect schedule defined by admin opening hours whenever selected
+  useEffect(() => {
+    if (!isCheckoutOpen || carrier !== 'click_and_collect') return;
+    const controller = new AbortController();
+    setLoadingPickupSlots(true);
+    fetch('/api/shipping/click-and-collect/slots', { signal: controller.signal })
+      .then(r => r.json())
+      .then(data => {
+        if (data?.success && Array.isArray(data.days)) {
+          const days: ClickCollectDaySlots[] = data.days;
+          setPickupDays(days);
+          if (data.storeAddress) setPickupStoreAddress(data.storeAddress);
+          if (typeof data.schedule?.preparationMinutes === 'number') {
+            setPickupPrepMinutes(data.schedule.preparationMinutes);
+          }
+          if (Array.isArray(data.schedule?.allowedPostalCodes) && data.schedule.allowedPostalCodes.length > 0) {
+            setAllowedClickCollectPostalCodes(data.schedule.allowedPostalCodes);
+          }
+          if (typeof data.schedule?.requirePresenceConfirmation === 'boolean') {
+            setRequirePresenceConfirmation(data.schedule.requirePresenceConfirmation);
+          }
+
+          // Keep currently selected slot only if it's still valid & available
+          setSelectedPickupSlot(prev => {
+            if (!prev) return null;
+            const d = days.find(day => day.date === prev.date);
+            const s = d?.slots.find(sl => sl.timeSlot === prev.timeSlot && sl.available);
+            return d && s ? prev : null;
+          });
+
+          // Default active day tab to first day with available slots
+          setSelectedPickupDate(prev => {
+            if (prev && days.some(d => d.date === prev)) return prev;
+            const firstAvailable = days.find(d => d.isOpen && d.slots.some(s => s.available));
+            return firstAvailable?.date || days[0]?.date || '';
+          });
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoadingPickupSlots(false));
+
+    return () => controller.abort();
+  }, [isCheckoutOpen, carrier, shippingConfig]);
 
   if (!isCheckoutOpen) return null;
 
-  const subtotal = cart.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
+  const weightInfo = serverWeightInfo || { ...localWeightInfo, weightValid: localWeightInfo.totalWeightGrams > 0 };
+  const activeQuote =
+    effectiveQuotes.find(q => q.carrier === carrier) || effectiveQuotes[0];
+
+  const isWeightCalculated = Boolean(
+    !loadingQuotes &&
+    weightInfo.totalWeightGrams > 0 &&
+    weightInfo.weightValid !== false
+  );
+  const exceedsCarrierMaxWeight = Boolean(
+    carrier !== 'click_and_collect' && activeQuote?.exceedsMaxWeight
+  );
+  const weightBlockingReason = !isWeightCalculated
+    ? loadingQuotes
+      ? 'Calcul obligatoire du poids du colis en cours…'
+      : 'Le calcul du poids du colis est obligatoire avant de passer au paiement.'
+    : exceedsCarrierMaxWeight
+      ? `Le poids total du colis (${formatWeight(weightInfo.totalWeightGrams)}) dépasse la limite maximale autorisée par ${activeQuote?.name || 'ce transporteur'} (30 kg). Choisissez le Click & Collect ou répartissez la commande.`
+      : '';
+
+  const isClickCollect = carrier === 'click_and_collect';
+  const effectiveAllowedPostalCodes =
+    shippingConfig.clickAndCollectSchedule?.allowedPostalCodes?.length
+      ? shippingConfig.clickAndCollectSchedule.allowedPostalCodes
+      : allowedClickCollectPostalCodes;
+  const normalizedClientPostal = normalizePostalCode5(address.postalCode);
+  const isCountryFrance = !address.country || address.country.trim().toLowerCase() === 'france';
+  const hasEnteredPostalCode = normalizedClientPostal.length === 5;
+  const isClientInDraguignanZone = isPostalCodeInDraguignanZone(
+    address.postalCode,
+    effectiveAllowedPostalCodes,
+    address.country
+  );
+  const isExplicitlyOutOfZone = isClickCollect && (!isCountryFrance || (hasEnteredPostalCode && !isClientInDraguignanZone));
+  const fallbackDeliveryCarrier = effectiveQuotes.find(q => q.carrier !== 'click_and_collect' && q.enabled)?.carrier || 'colissimo';
+
+  const activePickupDay = pickupDays.find(d => d.date === selectedPickupDate) || pickupDays[0] || null;
+  const morningPickupSlots = activePickupDay ? activePickupDay.slots.filter(s => s.period === 'morning') : [];
+  const afternoonPickupSlots = activePickupDay ? activePickupDay.slots.filter(s => s.period === 'afternoon') : [];
+
+  const clickCollectBlockingReason = !isClickCollect
+    ? ''
+    : !isCountryFrance
+      ? 'Le Click & Collect est disponible uniquement en France, pour Draguignan et ses alentours. Veuillez choisir une livraison Colissimo, Chronopost ou Mondial Relay.'
+      : !hasEnteredPostalCode
+        ? 'Saisissez votre code postal (Draguignan et ses alentours, ex : 83300) pour vérifier votre éligibilité au Click & Collect.'
+        : !isClientInDraguignanZone
+          ? `Le code postal ${normalizedClientPostal} est en dehors de la zone Draguignan & alentours. Le Click & Collect n’est pas disponible pour cette adresse : choisissez Colissimo, Chronopost ou Mondial Relay.`
+          : requirePresenceConfirmation && !clickCollectPresenceConfirmed
+            ? 'Veuillez cocher la confirmation obligatoire attestant que vous êtes présent(e) à Draguignan ou dans ses alentours.'
+            : !selectedPickupSlot
+              ? 'Veuillez choisir un jour et un créneau horaire dans le planning Click & Collect avant de continuer.'
+              : '';
+  const stepBlockingReason = weightBlockingReason || clickCollectBlockingReason;
+
   const discount = appliedPromo && subtotal >= appliedPromo.minOrder
     ? (subtotal * appliedPromo.discountPercent) / 100
     : 0;
-  const shippingFee = carrier === 'click_and_collect' || subtotal >= 49
-    ? 0
-    : carrier === 'chronopost'
-      ? 9.90
-      : carrier === 'mondial_relay'
-        ? 3.90
-        : 4.90;
+  const shippingFee = activeQuote ? activeQuote.price : 0;
   const total = Math.max(0, subtotal - discount + shippingFee);
 
   const handleCompleteOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setCheckoutError('');
+    if (stepBlockingReason) {
+      setCheckoutError(stepBlockingReason);
+      return;
+    }
     setIsProcessing(true);
 
     try {
@@ -79,7 +289,15 @@ export const CheckoutModal: React.FC = () => {
         })
       }).catch(() => {});
 
-      const newOrd = await createOrder(address, paymentMethod, carrier, appliedPromo?.code, honeypotWebsite);
+      const newOrd = await createOrder(
+        address,
+        paymentMethod,
+        carrier,
+        appliedPromo?.code,
+        honeypotWebsite,
+        isClickCollect && selectedPickupSlot ? selectedPickupSlot : undefined,
+        isClickCollect ? clickCollectPresenceConfirmed : undefined
+      );
       setCompletedOrder(newOrd);
       setStep(3);
     } catch (err: any) {
@@ -91,7 +309,6 @@ export const CheckoutModal: React.FC = () => {
     }
   };
 
-  const isClickCollect = carrier === 'click_and_collect';
   const savedAddresses = userProfile.savedAddresses || [];
 
   const handleClose = () => {
@@ -99,6 +316,8 @@ export const CheckoutModal: React.FC = () => {
     setStep(1);
     setCompletedOrder(null);
     setCheckoutError('');
+    setClickCollectPresenceConfirmed(false);
+    setSelectedPickupSlot(null);
   };
 
   return (
@@ -137,30 +356,438 @@ export const CheckoutModal: React.FC = () => {
         <div className="p-6 sm:p-8 max-h-[80vh] overflow-y-auto">
 
           {step === 1 && (
-            <form onSubmit={(e) => { e.preventDefault(); setStep(2); }} className="space-y-6">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (stepBlockingReason) {
+                  setCheckoutError(stepBlockingReason);
+                  return;
+                }
+                setCheckoutError('');
+                setStep(2);
+              }}
+              className="space-y-6"
+            >
+
+              {/* Mandatory Parcel Weight Calculation Breakdown */}
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+                  <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                    <Scale className="w-4 h-4 text-blue-700 shrink-0" />
+                    <span>Calcul obligatoire du poids du colis</span>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                      isWeightCalculated && !exceedsCarrierMaxWeight
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-amber-50 text-amber-800 border-amber-200'
+                    }`}
+                  >
+                    {loadingQuotes
+                      ? 'Calcul en cours...'
+                      : isWeightCalculated && !exceedsCarrierMaxWeight
+                        ? 'Poids validé'
+                        : 'Vérification requise'}
+                  </span>
+                </div>
+
+                <div className="space-y-1.5 max-h-32 overflow-y-auto pr-1 tabular-nums">
+                  {cart.map(item => {
+                    const unitG = getProductEffectiveWeightGrams(item.product, shippingConfig.defaultProductWeightGrams);
+                    const lineG = unitG * item.quantity;
+                    return (
+                      <div key={item.product.id} className="flex items-center justify-between gap-2 text-[11px] text-slate-600">
+                        <span className="truncate">
+                          {item.product.name} <span className="text-slate-400">({item.quantity} × {formatWeight(unitG)})</span>
+                        </span>
+                        <span className="font-mono font-semibold text-slate-800 shrink-0">
+                          {formatWeight(lineG)}
+                        </span>
+                      </div>
+                    );
+                  })}
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 pt-1 border-t border-slate-200/70">
+                    <span>Carton &amp; emballage de protection</span>
+                    <span className="font-mono font-semibold text-slate-700">
+                      + {formatWeight(weightInfo.packagingWeightGrams)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 tabular-nums">
+                  <span className="font-bold text-slate-900">Poids total calculé du colis</span>
+                  <div className="text-right">
+                    <span className="font-mono font-black text-sm text-blue-900">
+                      {formatWeight(weightInfo.totalWeightGrams)}
+                    </span>
+                    {activeQuote?.tierLabel && (
+                      <span className="ml-2 text-[11px] font-semibold text-blue-700">
+                        ({activeQuote.tierLabel})
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {weightBlockingReason && (
+                <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+                  <span>{weightBlockingReason}</span>
+                </div>
+              )}
 
               {/* Carrier Choice */}
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-gray-700 mb-2">Mode de retrait / livraison</label>
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                  {[
-                    { id: 'click_and_collect', name: 'Click & Collect', time: 'Retrait Pharmacie', price: 0 },
-                    { id: 'colissimo', name: 'Colissimo Domicile', time: '48h-72h', price: subtotal >= 49 ? 0 : 4.90 },
-                    { id: 'chronopost', name: 'Chronopost Express', time: '24h', price: 9.90 },
-                    { id: 'mondial_relay', name: 'Mondial Relay', time: '3-4 jours', price: subtotal >= 49 ? 0 : 3.90 }
-                  ].map(c => (
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="block text-xs font-bold text-gray-700 flex items-center gap-1.5">
+                    <Truck className="w-4 h-4 text-blue-600" />
+                    <span>Mode de retrait / livraison (tarif calculé sur {formatWeight(weightInfo.totalWeightGrams)})</span>
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {effectiveQuotes.map(q => (
                     <div
-                      key={c.id}
-                      onClick={() => setCarrier(c.id as ShippingCarrier)}
-                      className={`p-3 rounded-xl border cursor-pointer transition-all ${carrier === c.id ? 'border-blue-600 bg-blue-50/80 ring-2 ring-blue-500/20' : 'border-gray-200 hover:bg-gray-50'}`}
+                      key={q.carrier}
+                      onClick={() => setCarrier(q.carrier)}
+                      className={`p-3 rounded-xl border cursor-pointer transition-all flex flex-col justify-between ${
+                        carrier === q.carrier
+                          ? 'border-blue-600 bg-blue-50/80 ring-2 ring-blue-500/20'
+                          : 'border-gray-200 hover:bg-gray-50'
+                      }`}
                     >
-                      <div className="font-bold text-xs text-gray-900">{c.name}</div>
-                      <div className="text-[10px] text-gray-500 mt-0.5">{c.time}</div>
-                      <div className="text-xs font-black text-blue-700 mt-1 tabular-nums">{c.price === 0 ? 'Gratuit' : `${c.price.toFixed(2)} €`}</div>
+                      <div>
+                        <div className="font-bold text-xs text-gray-900 leading-tight">{q.name}</div>
+                        <div className="text-[10px] text-gray-500 mt-0.5">{q.delayLabel}</div>
+                        {q.tierLabel && (
+                          <div className="text-[10px] text-slate-500 mt-1">{q.tierLabel}</div>
+                        )}
+                      </div>
+                      <div className="mt-2 pt-1.5 border-t border-slate-200/70 flex items-baseline justify-between gap-1 tabular-nums">
+                        <span className={`text-xs font-black ${q.price === 0 ? 'text-emerald-700' : 'text-blue-700'}`}>
+                          {q.price === 0 ? 'Gratuit' : `${q.price.toFixed(2)} €`}
+                        </span>
+                        {q.isFree && q.basePrice > 0 && (
+                          <span className="text-[10px] text-slate-400 line-through">{q.basePrice.toFixed(2)} €</span>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
+                {loadingQuotes && (
+                  <p className="text-[10px] text-slate-400">Calcul des tarifs selon le poids du colis…</p>
+                )}
               </div>
+
+              {/* Click & Collect Local Zone Verification & Pickup Schedule Picker */}
+              {isClickCollect && (
+                <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-200 space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2 border-b border-blue-200/70 pb-3">
+                    <div className="space-y-0.5">
+                      <div className="font-bold text-sm text-blue-950 flex items-center gap-1.5">
+                        <Calendar className="w-4 h-4 text-blue-700 shrink-0" />
+                        <span>Click &amp; Collect — Draguignan &amp; alentours uniquement</span>
+                      </div>
+                      <div className="text-[11px] text-blue-900/80 flex items-center gap-1.5 flex-wrap">
+                        <Store className="w-3.5 h-3.5 text-blue-700 shrink-0" />
+                        <span>{pickupStoreAddress}</span>
+                        {pickupPrepMinutes > 0 && (
+                          <span className="text-blue-700 font-semibold">
+                            • Préparation {pickupPrepMinutes >= 60 ? `${Math.round((pickupPrepMinutes / 60) * 10) / 10}h` : `${pickupPrepMinutes} min`}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    {isClientInDraguignanZone && (!requirePresenceConfirmation || clickCollectPresenceConfirmed) && selectedPickupSlot ? (
+                      <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold inline-flex items-center gap-1">
+                        <CheckCircle className="w-3.5 h-3.5" />
+                        <span>{formatPickupSlotSummary(selectedPickupSlot)}</span>
+                      </span>
+                    ) : (
+                      <span className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold">
+                        Zone Draguignan requise
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Step A: Local Zone Postal Code Check & Mandatory Presence Confirmation */}
+                  <div className="bg-white rounded-xl border border-blue-200/80 p-3.5 space-y-3 text-xs">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                      <div className="space-y-0.5">
+                        <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                          <MapPin className="w-3.5 h-3.5 text-blue-700 shrink-0" />
+                          <span>1. Vérification de votre code postal (Draguignan &amp; alentours)</span>
+                        </div>
+                        <p className="text-[11px] text-slate-500">
+                          Réservé exclusivement aux clients présents à Draguignan et communes voisines (83300, Trans, Flayosc, Lorgues, Les Arcs, Le Muy, Vidauban, Figanières…).
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={5}
+                          value={address.postalCode}
+                          onChange={(e) => {
+                            const val = e.target.value.replace(/[^0-9]/g, '').slice(0, 5);
+                            setAddress(prev => ({ ...prev, postalCode: val, country: 'France' }));
+                          }}
+                          placeholder="ex: 83300"
+                          className={`w-28 px-3 py-1.5 border rounded-lg font-mono font-bold text-xs focus:outline-none focus:ring-2 ${
+                            isClientInDraguignanZone
+                              ? 'border-emerald-400 bg-emerald-50/50 text-emerald-900 focus:ring-emerald-500/30'
+                              : isExplicitlyOutOfZone
+                                ? 'border-rose-400 bg-rose-50/50 text-rose-900 focus:ring-rose-500/30'
+                                : 'border-slate-300 bg-white text-slate-900 focus:ring-blue-500/30'
+                          }`}
+                        />
+                        {isClientInDraguignanZone ? (
+                          <span className="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[10px] font-bold inline-flex items-center gap-1">
+                            <CheckCircle className="w-3 h-3" /> Éligible
+                          </span>
+                        ) : isExplicitlyOutOfZone ? (
+                          <span className="px-2 py-1 rounded-lg bg-rose-100 text-rose-800 text-[10px] font-bold">
+                            Hors zone
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    {isExplicitlyOutOfZone ? (
+                      <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 space-y-2">
+                        <div className="flex items-start gap-2 font-semibold text-xs">
+                          <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                          <span>
+                            {!isCountryFrance
+                              ? 'Le Click & Collect est disponible uniquement en France pour Draguignan et ses alentours.'
+                              : `Le code postal ${normalizedClientPostal} n’appartient pas à Draguignan et ses alentours. Vous ne pouvez pas commander en Click & Collect avec cette adresse.`}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setCarrier(fallbackDeliveryCarrier)}
+                          className="px-3 py-1.5 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-lg text-[11px] inline-flex items-center gap-1.5"
+                        >
+                          <Truck className="w-3.5 h-3.5" />
+                          <span>Choisir une livraison à domicile ou en point relais</span>
+                        </button>
+                      </div>
+                    ) : (
+                      requirePresenceConfirmation && (
+                        <label
+                          className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
+                            clickCollectPresenceConfirmed
+                              ? 'bg-emerald-50/70 border-emerald-300 text-emerald-950'
+                              : 'bg-amber-50/70 border-amber-300 text-amber-950'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={clickCollectPresenceConfirmed}
+                            onChange={(e) => setClickCollectPresenceConfirmed(e.target.checked)}
+                            className="w-4 h-4 mt-0.5 text-blue-600 rounded focus:ring-blue-500 shrink-0"
+                          />
+                          <span className="text-[11px] font-bold leading-snug">
+                            Je confirme être présent(e) à Draguignan ou dans ses alentours et venir retirer personnellement ma commande en boutique au 6 boulevard Général Leclerc, 83300 Draguignan.
+                          </span>
+                        </label>
+                      )
+                    )}
+                  </div>
+
+                  {/* Step B: Time-Slot Schedule (unlocked once Draguignan zone + presence confirmed) */}
+                  {!isClientInDraguignanZone || (requirePresenceConfirmation && !clickCollectPresenceConfirmed) ? (
+                    <div className="p-3.5 rounded-xl bg-white/80 border border-dashed border-blue-300 text-center text-xs text-blue-900">
+                      {!hasEnteredPostalCode
+                        ? 'Indiquez votre code postal (Draguignan et alentours) et confirmez votre présence ci-dessus pour accéder au planning des créneaux.'
+                        : !isClientInDraguignanZone
+                          ? 'Planning Click & Collect bloqué : réservé aux clients de Draguignan et ses alentours.'
+                          : 'Cochez la confirmation de présence à Draguignan et ses alentours ci-dessus pour débloquer le planning de retrait.'}
+                    </div>
+                  ) : loadingPickupSlots ? (
+                    <div className="py-6 text-center text-xs text-blue-800">
+                      Chargement du planning selon les horaires d’ouverture de la boutique…
+                    </div>
+                  ) : pickupDays.length === 0 ? (
+                    <div className="py-4 text-center text-xs text-rose-700 font-semibold">
+                      Aucun créneau Click &amp; Collect n’est actuellement disponible.
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {/* Day strip */}
+                      <div className="flex gap-2 overflow-x-auto pb-1">
+                        {pickupDays.map(day => {
+                          const availableCount = day.slots.filter(s => s.available).length;
+                          const isSelectedDay = activePickupDay?.date === day.date;
+                          const hasBookedSlotOnDay = selectedPickupSlot?.date === day.date;
+                          return (
+                            <button
+                              key={day.date}
+                              type="button"
+                              onClick={() => setSelectedPickupDate(day.date)}
+                              className={`shrink-0 px-3 py-2 rounded-xl border text-left transition-all min-w-[106px] ${
+                                isSelectedDay
+                                  ? 'bg-blue-700 text-white border-blue-700 shadow-sm'
+                                  : hasBookedSlotOnDay
+                                    ? 'bg-emerald-50 text-emerald-900 border-emerald-400'
+                                    : day.isOpen && availableCount > 0
+                                      ? 'bg-white text-slate-800 border-slate-200 hover:border-blue-400'
+                                      : 'bg-slate-100 text-slate-400 border-slate-200'
+                              }`}
+                            >
+                              <div className="text-[11px] font-bold truncate">{day.shortLabel}</div>
+                              <div
+                                className={`text-[10px] mt-0.5 tabular-nums ${
+                                  isSelectedDay
+                                    ? 'text-blue-100'
+                                    : day.isOpen && availableCount > 0
+                                      ? 'text-emerald-700 font-semibold'
+                                      : 'text-slate-400'
+                                }`}
+                              >
+                                {!day.isOpen
+                                  ? day.isClosedDate
+                                    ? 'Fermé (exc.)'
+                                    : 'Fermé'
+                                  : availableCount > 0
+                                    ? `${availableCount} créneau${availableCount > 1 ? 'x' : ''}`
+                                    : 'Complet'}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Slots for selected day */}
+                      {activePickupDay && (
+                        <div className="bg-white rounded-xl border border-blue-100 p-3.5 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span className="font-bold text-slate-900">{activePickupDay.dayLabel}</span>
+                            <span className="text-[11px] text-slate-500 inline-flex items-center gap-1">
+                              <Clock className="w-3.5 h-3.5 text-blue-600" />
+                              Horaires d’ouverture : <strong className="text-slate-700">{activePickupDay.hoursSummary}</strong>
+                            </span>
+                          </div>
+
+                          {!activePickupDay.isOpen ? (
+                            <div className="py-4 text-center text-xs text-slate-500">
+                              {activePickupDay.isClosedDate
+                                ? 'La boutique est exceptionnellement fermée à cette date. Sélectionnez un autre jour.'
+                                : 'La boutique est fermée ce jour-là. Sélectionnez un jour ouvré ci-dessus.'}
+                            </div>
+                          ) : activePickupDay.slots.length === 0 ? (
+                            <div className="py-4 text-center text-xs text-slate-500">
+                              Aucun créneau défini pour ce jour.
+                            </div>
+                          ) : (
+                            <div className="space-y-3">
+                              {morningPickupSlots.length > 0 && (
+                                <div className="space-y-1.5">
+                                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                    {afternoonPickupSlots.length > 0 ? 'Matin' : 'Créneaux de la journée'}
+                                  </div>
+                                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 tabular-nums">
+                                    {morningPickupSlots.map(slot => {
+                                      const isChosen =
+                                        selectedPickupSlot?.date === activePickupDay.date &&
+                                        selectedPickupSlot?.timeSlot === slot.timeSlot;
+                                      return (
+                                        <button
+                                          key={slot.timeSlot}
+                                          type="button"
+                                          disabled={!slot.available}
+                                          onClick={() =>
+                                            setSelectedPickupSlot({
+                                              date: activePickupDay.date,
+                                              timeSlot: slot.timeSlot,
+                                              label: `${activePickupDay.shortLabel} • ${slot.timeSlot}`
+                                            })
+                                          }
+                                          className={`px-2.5 py-2 rounded-xl border text-[11px] font-bold transition-all text-center ${
+                                            isChosen
+                                              ? 'bg-blue-700 text-white border-blue-700 ring-2 ring-blue-500/30'
+                                              : slot.available
+                                                ? 'bg-white text-slate-800 border-slate-200 hover:border-blue-500 hover:bg-blue-50/50'
+                                                : 'bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed line-through'
+                                          }`}
+                                          title={
+                                            slot.reason === 'full'
+                                              ? 'Créneau complet'
+                                              : slot.reason === 'past'
+                                                ? 'Délai de préparation dépassé'
+                                                : `Réserver ${slot.timeSlot}`
+                                          }
+                                        >
+                                          <div>{slot.timeSlot}</div>
+                                          {!slot.available && (
+                                            <div className="text-[9px] font-semibold no-underline">
+                                              {slot.reason === 'full' ? 'Complet' : 'Indispo'}
+                                            </div>
+                                          )}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              )}
+
+                              {afternoonPickupSlots.length > 0 && (
+                                <div className="space-y-1.5">
+                                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                    Après-midi
+                                  </div>
+                                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 tabular-nums">
+                                    {afternoonPickupSlots.map(slot => {
+                                      const isChosen =
+                                        selectedPickupSlot?.date === activePickupDay.date &&
+                                        selectedPickupSlot?.timeSlot === slot.timeSlot;
+                                      return (
+                                        <button
+                                          key={slot.timeSlot}
+                                          type="button"
+                                          disabled={!slot.available}
+                                          onClick={() =>
+                                            setSelectedPickupSlot({
+                                              date: activePickupDay.date,
+                                              timeSlot: slot.timeSlot,
+                                              label: `${activePickupDay.shortLabel} • ${slot.timeSlot}`
+                                            })
+                                          }
+                                          className={`px-2.5 py-2 rounded-xl border text-[11px] font-bold transition-all text-center ${
+                                            isChosen
+                                              ? 'bg-blue-700 text-white border-blue-700 ring-2 ring-blue-500/30'
+                                              : slot.available
+                                                ? 'bg-white text-slate-800 border-slate-200 hover:border-blue-500 hover:bg-blue-50/50'
+                                                : 'bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed line-through'
+                                          }`}
+                                          title={
+                                            slot.reason === 'full'
+                                              ? 'Créneau complet'
+                                              : slot.reason === 'past'
+                                                ? 'Délai de préparation dépassé'
+                                                : `Réserver ${slot.timeSlot}`
+                                          }
+                                        >
+                                          <div>{slot.timeSlot}</div>
+                                          {!slot.available && (
+                                            <div className="text-[9px] font-semibold no-underline">
+                                              {slot.reason === 'full' ? 'Complet' : 'Indispo'}
+                                            </div>
+                                          )}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Saved Address Quick Picker */}
               {savedAddresses.length > 0 && (
@@ -218,7 +845,7 @@ export const CheckoutModal: React.FC = () => {
                         required={address.isCompany}
                         value={address.companyName || ''}
                         onChange={(e) => setAddress({ ...address, companyName: e.target.value })}
-                        placeholder="ex: Myrlan Pharma SARL"
+                        placeholder="ex: Myrlan Parapharmacie SARL"
                         className="w-full px-3 py-2 bg-white border rounded-xl text-xs"
                       />
                     </div>
@@ -319,12 +946,36 @@ export const CheckoutModal: React.FC = () => {
                 </div>
               </div>
 
+              {clickCollectBlockingReason && !weightBlockingReason && (
+                <div
+                  className={`p-3 rounded-xl border text-xs font-semibold flex items-start gap-2 ${
+                    isExplicitlyOutOfZone
+                      ? 'bg-rose-50 border-rose-200 text-rose-900'
+                      : 'bg-amber-50 border-amber-200 text-amber-900'
+                  }`}
+                >
+                  {isExplicitlyOutOfZone ? (
+                    <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  ) : (
+                    <Calendar className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  )}
+                  <span>{clickCollectBlockingReason}</span>
+                </div>
+              )}
+
               <div className="flex justify-end pt-4">
                 <button
                   type="submit"
-                  className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm shadow-md transition-all"
+                  disabled={!isWeightCalculated || exceedsCarrierMaxWeight || Boolean(clickCollectBlockingReason)}
+                  className="px-6 py-3 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-xl text-sm shadow-md transition-all"
                 >
-                  Continuer vers le mode de paiement
+                  {loadingQuotes
+                    ? 'Calcul du poids...'
+                    : isExplicitlyOutOfZone
+                      ? 'Click & Collect indisponible hors Draguignan'
+                      : clickCollectBlockingReason
+                        ? 'Confirmez votre zone et créneau Click & Collect'
+                        : 'Continuer vers le mode de paiement'}
                 </button>
               </div>
             </form>
@@ -344,21 +995,82 @@ export const CheckoutModal: React.FC = () => {
               </div>
 
               {/* Payment Methods Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {[
-                  { id: 'card', name: 'Carte bancaire (Paiement sécurisé)', desc: 'Paiement en ligne par carte' },
-                  { id: 'cod', name: 'Paiement au magasin (Click & Collect)', desc: 'Réglez directement en officine lors du retrait' }
-                ].map(p => (
-                  <div
-                    key={p.id}
-                    onClick={() => setPaymentMethod(p.id as PaymentMethod)}
-                    className={`p-4 rounded-2xl border text-left cursor-pointer transition-all ${paymentMethod === p.id ? 'border-blue-600 bg-blue-50/80 ring-2 ring-blue-500/30' : 'border-gray-200 hover:bg-gray-50'}`}
-                  >
-                    <div className="font-bold text-sm text-gray-900">{p.name}</div>
-                    <div className="text-xs text-gray-500 mt-0.5">{p.desc}</div>
-                  </div>
-                ))}
+              <div className={`grid grid-cols-1 ${isClickCollect ? 'sm:grid-cols-3' : ''} gap-3`}>
+                {(isClickCollect
+                  ? [
+                      {
+                        id: 'card' as PaymentMethod,
+                        name: 'Carte bancaire en ligne',
+                        desc: 'Paiement immédiat sécurisé sur le site',
+                        badge: 'Payé en ligne',
+                        icon: CreditCard
+                      },
+                      {
+                        id: 'store_card' as PaymentMethod,
+                        name: 'Carte bancaire au magasin',
+                        desc: 'Réglez par CB (TPE) lors du retrait en boutique',
+                        badge: 'Sur place • CB',
+                        icon: Store
+                      },
+                      {
+                        id: 'store_cash' as PaymentMethod,
+                        name: 'Espèces au magasin',
+                        desc: 'Réglez en espèces au comptoir lors du retrait',
+                        badge: 'Sur place • Espèces',
+                        icon: Banknote
+                      }
+                    ]
+                  : [
+                      {
+                        id: 'card' as PaymentMethod,
+                        name: 'Carte bancaire en ligne',
+                        desc: 'Paiement immédiat sécurisé par carte bancaire',
+                        badge: 'Payé en ligne',
+                        icon: CreditCard
+                      }
+                    ]
+                ).map(p => {
+                  const Icon = p.icon;
+                  const isSelected = paymentMethod === p.id;
+                  return (
+                    <div
+                      key={p.id}
+                      onClick={() => setPaymentMethod(p.id)}
+                      className={`p-4 rounded-2xl border text-left cursor-pointer transition-all flex flex-col justify-between gap-2 ${
+                        isSelected
+                          ? 'border-blue-600 bg-blue-50/80 ring-2 ring-blue-500/30'
+                          : 'border-gray-200 hover:bg-gray-50'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                          isSelected ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'
+                        }`}>
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          isSelected ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-600'
+                        }`}>
+                          {p.badge}
+                        </span>
+                      </div>
+                      <div>
+                        <div className="font-bold text-xs text-gray-900">{p.name}</div>
+                        <div className="text-[11px] text-gray-500 mt-0.5 leading-snug">{p.desc}</div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
+
+              {isClickCollect && (
+                <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex items-start gap-2.5">
+                  <FileText className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                  <div>
+                    <strong>Facturation Click &amp; Collect :</strong> la facture comptable définitive est générée uniquement après le retrait de vos produits en boutique et la validation de la vente par l’équipe Myrlan.
+                  </div>
+                </div>
+              )}
 
               {paymentMethod === 'card' && (
                 <div className="p-4 bg-gray-50 rounded-2xl border border-gray-200 space-y-4">
@@ -426,16 +1138,36 @@ export const CheckoutModal: React.FC = () => {
 
               {/* Order Summary box */}
               <div className="bg-blue-50/50 p-4 rounded-2xl border border-blue-100 space-y-1.5 text-xs tabular-nums">
+                <div className="flex justify-between text-slate-600">
+                  <span>Sous-total articles</span>
+                  <span className="font-semibold text-slate-900">{subtotal.toFixed(2)} €</span>
+                </div>
                 {appliedPromo && discount > 0 && (
                   <div className="flex justify-between text-blue-700 font-semibold">
                     <span>Remise appliquée ({appliedPromo.code} -{appliedPromo.discountPercent}%)</span>
                     <span>-{discount.toFixed(2)} €</span>
                   </div>
                 )}
-                <div className="flex justify-between items-center text-sm">
+                <div className="flex justify-between text-slate-600">
+                  <span>
+                    Livraison ({activeQuote?.name || carrier} • {formatWeight(weightInfo.totalWeightGrams)})
+                  </span>
+                  <span className="font-semibold text-slate-900">
+                    {shippingFee === 0 ? 'Gratuit' : `${shippingFee.toFixed(2)} €`}
+                  </span>
+                </div>
+                {isClickCollect && selectedPickupSlot && (
+                  <div className="flex justify-between text-emerald-800 font-semibold">
+                    <span>Créneau Click &amp; Collect</span>
+                    <span>{formatPickupSlotSummary(selectedPickupSlot)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between items-center text-sm pt-2 border-t border-blue-200/70">
                   <div>
                     <div className="font-bold text-blue-900">Total à régler</div>
-                    <div className="text-xs text-blue-700">TVA incluse • Mode : {isClickCollect ? 'Click & Collect' : carrier}</div>
+                    <div className="text-xs text-blue-700">
+                      TVA incluse • {activeQuote?.tierLabel || (isClickCollect ? 'Click & Collect' : carrier)}
+                    </div>
                   </div>
                   <div className="text-2xl font-black text-blue-800">{total.toFixed(2)} €</div>
                 </div>
@@ -451,8 +1183,8 @@ export const CheckoutModal: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  disabled={isProcessing}
-                  className="px-8 py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm shadow-lg shadow-blue-600/30 flex items-center gap-2"
+                  disabled={isProcessing || !isWeightCalculated || exceedsCarrierMaxWeight || Boolean(clickCollectBlockingReason)}
+                  className="px-8 py-3.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-xl text-sm shadow-lg shadow-blue-600/30 flex items-center gap-2"
                 >
                   <Lock className="w-4 h-4" />
                   <span>{isProcessing ? 'Validation en cours...' : `Valider la commande • ${total.toFixed(2)} €`}</span>
@@ -468,20 +1200,59 @@ export const CheckoutModal: React.FC = () => {
               </div>
 
               <div className="space-y-2">
-                <h3 className="text-2xl font-black text-gray-900">Commande validée avec succès !</h3>
+                <h3 className="text-2xl font-black text-gray-900">
+                  {completedOrder.carrier === 'click_and_collect'
+                    ? 'Réservation Click & Collect enregistrée !'
+                    : 'Commande validée avec succès !'}
+                </h3>
                 <p className="text-sm text-gray-600">
                   Récapitulatif envoyé à <strong className="text-blue-700">{completedOrder.shippingAddress.email}</strong>.
                   Numéro de commande : <strong className="font-mono text-blue-700">{completedOrder.id}</strong>.
                 </p>
               </div>
 
+              {!isOrderInvoiceReady(completedOrder) && (
+                <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 max-w-md mx-auto text-left text-xs flex items-start gap-2.5">
+                  <FileText className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                  <span>
+                    <strong>Facture en attente de retrait :</strong> votre facture officielle sera générée automatiquement dès que vous aurez récupéré vos produits et que la boutique aura validé la vente.
+                  </span>
+                </div>
+              )}
+
               <div className="bg-blue-50 p-4 rounded-2xl border border-blue-200 max-w-md mx-auto text-left space-y-2 text-xs text-blue-900 tabular-nums">
                 <div className="flex justify-between font-bold">
                   <span>Mode de retrait / livraison :</span>
                   <span className="uppercase">{completedOrder.carrier}</span>
                 </div>
+                <div className="flex justify-between">
+                  <span>Mode de règlement :</span>
+                  <span className="font-semibold text-right">
+                    {getPaymentMethodLabel(completedOrder.paymentMethod, completedOrder.paymentStatus)}
+                  </span>
+                </div>
+                {completedOrder.pickupSlot && (
+                  <div className="flex justify-between text-emerald-800 font-bold">
+                    <span>Créneau Click &amp; Collect :</span>
+                    <span>{formatPickupSlotSummary(completedOrder.pickupSlot)}</span>
+                  </div>
+                )}
+                {completedOrder.totalWeightGrams ? (
+                  <div className="flex justify-between">
+                    <span>Poids total du colis :</span>
+                    <span className="font-mono font-bold">{formatWeight(completedOrder.totalWeightGrams)}</span>
+                  </div>
+                ) : null}
+                <div className="flex justify-between">
+                  <span>Frais de port :</span>
+                  <span className="font-bold">
+                    {!completedOrder.shippingFee ? 'Gratuit' : `${completedOrder.shippingFee.toFixed(2)} €`}
+                  </span>
+                </div>
                 <div className="flex justify-between font-bold">
-                  <span>Montant TTC réglé :</span>
+                  <span>
+                    {completedOrder.paymentStatus === 'pending_store' ? 'Montant TTC à régler en boutique :' : 'Montant TTC réglé :'}
+                  </span>
                   <span>{completedOrder.totalAmount.toFixed(2)} €</span>
                 </div>
                 <div className="flex justify-between">
@@ -499,7 +1270,10 @@ export const CheckoutModal: React.FC = () => {
                   }}
                   className="px-6 py-3 bg-blue-900 hover:bg-blue-800 text-white font-bold rounded-xl text-xs shadow-md inline-flex items-center gap-2"
                 >
-                  <Printer className="w-4 h-4" /> Voir ma facture imprimable
+                  <Printer className="w-4 h-4" />
+                  {isOrderInvoiceReady(completedOrder)
+                    ? 'Voir ma facture imprimable'
+                    : 'Voir mon bon de réservation'}
                 </button>
                 <button
                   onClick={handleClose}

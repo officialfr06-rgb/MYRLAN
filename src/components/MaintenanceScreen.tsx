@@ -10,8 +10,15 @@ export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({ message })
   const { navigate } = useShop();
 
   return (
-    <div className="fixed inset-0 z-50 bg-gradient-to-br from-blue-950 via-slate-900 to-blue-900 flex items-center justify-center p-4">
-      <div className="bg-white/95 backdrop-blur-md rounded-3xl max-w-lg w-full p-8 sm:p-10 text-center space-y-6 shadow-2xl border border-blue-100">
+    <div className="fixed inset-0 z-50 bg-slate-950 flex items-center justify-center p-4 overflow-hidden">
+      {/* Full background parapharmacy image covering entire screen */}
+      <div 
+        className="absolute inset-0 bg-cover bg-center opacity-45 filter scale-105"
+        style={{ backgroundImage: `url('https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&q=80&w=1600')` }}
+      />
+      <div className="absolute inset-0 bg-gradient-to-br from-blue-950/90 via-slate-900/90 to-blue-900/90 backdrop-blur-xs"></div>
+
+      <div className="relative z-10 bg-white/95 backdrop-blur-xl rounded-3xl max-w-lg w-full p-8 sm:p-10 text-center space-y-6 shadow-2xl border border-white/20">
         <div className="w-16 h-16 rounded-2xl bg-blue-700 text-white flex items-center justify-center mx-auto shadow-lg shadow-blue-500/30 animate-pulse">
           <Wrench className="w-8 h-8" />
         </div>
@@ -24,7 +31,7 @@ export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({ message })
             Maintenance en cours
           </h1>
           <p className="text-sm text-slate-600 leading-relaxed pt-1">
-            {message || 'Notre officine fait peau neuve pour mieux vous servir. Nous serons de retour très prochainement.'}
+            {message || 'Notre parapharmacie fait peau neuve pour mieux vous servir. Nous serons de retour très prochainement.'}
           </p>
         </div>
 

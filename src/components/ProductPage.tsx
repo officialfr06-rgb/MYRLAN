@@ -8,6 +8,7 @@ import { useShop } from '../context/ShopContext';
 import { Product, Review } from '../types';
 import { AddReviewModal } from './AddReviewModal';
 import { analyzeProductSafety } from '../utils/pharmacySafety';
+import { formatWeight, getProductEffectiveWeightGrams } from '../utils/shipping';
 
 interface ProductPageProps {
   product: Product;
@@ -141,7 +142,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
             <div className="relative aspect-square rounded-3xl overflow-hidden bg-gray-50 border border-gray-100 group flex items-center justify-center">
               <img
                 src={product.image}
-                alt={product.name}
+                alt={product.imageAlt || product.name}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
               />
@@ -207,7 +208,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
               <div className="pt-2">
                 {product.stock > 5 ? (
                   <span className="inline-flex items-center gap-2 text-xs font-bold text-blue-700 bg-blue-50 px-3.5 py-1.5 rounded-full border border-blue-200">
-                    <CheckCircle className="w-4 h-4" /> En stock officiel en pharmacie ({product.stock} unités)
+                    <CheckCircle className="w-4 h-4" /> En stock officiel en boutique ({product.stock} unités)
                   </span>
                 ) : product.stock > 0 ? (
                   <span className="inline-flex items-center gap-2 text-xs font-bold text-amber-700 bg-amber-50 px-3.5 py-1.5 rounded-full border border-amber-200">
@@ -224,7 +225,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
             {/* Purchase Box */}
             <div className="bg-gray-50/70 p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-gray-200 space-y-5 sm:space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="text-gray-500">Vendu et expédié par <strong className="text-gray-900">Myrlan Pharmacie</strong></span>
+                <span className="text-gray-500">Vendu et expédié par <strong className="text-gray-900">Myrlan Parapharmacie</strong></span>
                 <span className="text-amber-600 font-black tabular-nums">+{Math.floor(product.price)} pts fidélité</span>
               </div>
 
@@ -279,7 +280,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
                   {alertConfirmed ? (
                     <div className="text-xs font-semibold text-emerald-800 flex items-center gap-1.5">
                       <CheckCircle className="w-4 h-4 shrink-0" />
-                      <span>Vous recevrez un email prioritaire dès le réapprovisionnement officinal.</span>
+                      <span>Vous recevrez un email prioritaire dès le réapprovisionnement en boutique.</span>
                     </div>
                   ) : (
                     <form onSubmit={handleStockAlertSubmit} className="flex flex-col sm:flex-row gap-2">
@@ -318,7 +319,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             <div className="p-4 rounded-2xl bg-blue-950/70 border border-blue-800 space-y-1">
               <div className="flex items-center gap-2 text-sky-300 text-xs font-bold"><Barcode className="w-4 h-4" /> Code EAN</div>
               <div className="text-base font-black text-white font-mono">{product.ean}</div>
@@ -334,6 +335,12 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
             <div className="p-4 rounded-2xl bg-blue-950/70 border border-blue-800 space-y-1">
               <div className="flex items-center gap-2 text-sky-300 text-xs font-bold"><Layers className="w-4 h-4" /> Contenance</div>
               <div className="text-sm font-bold text-white">{product.contenance}</div>
+            </div>
+            <div className="p-4 rounded-2xl bg-blue-950/70 border border-blue-800 space-y-1">
+              <div className="flex items-center gap-2 text-sky-300 text-xs font-bold"><Scale className="w-4 h-4" /> Poids colis</div>
+              <div className="text-sm font-bold text-white font-mono tabular-nums">
+                {formatWeight(getProductEffectiveWeightGrams(product))}
+              </div>
             </div>
           </div>
         </div>
@@ -368,8 +375,8 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
             <div className="flex items-center gap-2.5">
               <ShieldCheck className="w-5 h-5 text-blue-700 shrink-0" />
               <div>
-                <h2 className="text-sm font-bold text-slate-900">Contrôle Officinal de Compatibilité &amp; Précautions</h2>
-                <p className="text-xs text-slate-500">Vérification basée sur la formule INCI et l’usage pharmaceutique</p>
+                <h2 className="text-sm font-bold text-slate-900">Contrôle de Compatibilité &amp; Précautions</h2>
+                <p className="text-xs text-slate-500">Vérification basée sur la formule INCI et les recommandations dermo-cosmétiques</p>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -386,7 +393,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
                 className="px-3.5 py-2 bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 whitespace-nowrap"
               >
                 <Calendar className="w-3.5 h-3.5" />
-                <span>Avis pharmacien en RDV</span>
+                <span>Conseil expert en RDV</span>
               </button>
             </div>
           </div>
@@ -404,7 +411,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
 
             <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-1">
               <div className="font-bold text-slate-900">Âge recommandé : {safetySummary.minimumAgeLabel}</div>
-              <p className="text-slate-600 leading-relaxed">Respectez la posologie et le mode d’application indiqués par l’officine.</p>
+              <p className="text-slate-600 leading-relaxed">Respectez les conseils d’utilisation et le mode d’application indiqués par le laboratoire.</p>
             </div>
 
             <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-1">
@@ -419,7 +426,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-gray-200 pb-4">
             <div>
               <span className="text-xs font-bold uppercase tracking-widest text-blue-600">Avis Certifiés</span>
-              <h2 className="text-xl font-black text-gray-900">Témoignages &amp; Évaluations Patients</h2>
+              <h2 className="text-xl font-black text-gray-900">Témoignages &amp; Évaluations Clients</h2>
             </div>
             <button
               onClick={() => setIsReviewModalOpen(true)}
@@ -452,10 +459,10 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
             ))}
             <div className="p-5 rounded-2xl bg-white border border-gray-200 space-y-2">
               <div className="flex justify-between items-center">
-                <span className="font-bold text-xs text-gray-900">Dr. Hélène B. (Professionnel de santé)</span>
+                <span className="font-bold text-xs text-gray-900">Hélène B. (Experte dermo-cosmétique)</span>
                 <span className="text-amber-400 text-sm">★★★★★</span>
               </div>
-              <p className="text-xs text-gray-700 leading-relaxed">"Je recommande régulièrement ce produit à mes patients dans le cadre de leur routine quotidienne. Excellente tolérance et résultats visibles."</p>
+              <p className="text-xs text-gray-700 leading-relaxed">"Je recommande régulièrement ce soin à mes clients dans le cadre de leur routine quotidienne. Excellente tolérance et résultats visibles."</p>
             </div>
             <div className="p-5 rounded-2xl bg-white border border-gray-200 space-y-2">
               <div className="flex justify-between items-center gap-2">

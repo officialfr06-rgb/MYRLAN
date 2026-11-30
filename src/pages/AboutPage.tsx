@@ -10,22 +10,22 @@ export const AboutPage: React.FC = () => {
 
   const team = [
     {
-      name: 'Dr. Claire Moreau',
-      role: 'Pharmacienne Titulaire',
-      rpps: 'RPPS 10005234981',
-      specialty: 'Dermo-cosmétique & formulation active'
+      name: 'Claire Moreau',
+      role: 'Responsable Dermo-Cosmétique',
+      rpps: 'Experte Soins Visage & Peaux Sensibles',
+      specialty: 'Formulation active, routines anti-âge & tolérance cutanée'
     },
     {
-      name: 'Dr. Thomas Girard',
-      role: 'Pharmacien Adjoint',
-      rpps: 'RPPS 10104829104',
-      specialty: 'Micronutrition, phytothérapie & sport'
+      name: 'Thomas Girard',
+      role: 'Conseiller Micronutrition & Bien-être',
+      rpps: 'Spécialiste Compléments & Phytothérapie',
+      specialty: 'Vitalité, immunité, cheveux, ongles & nutrition sportive'
     },
     {
       name: 'Sophie Laurent',
-      role: 'Préparatrice en Pharmacie',
-      rpps: 'Brevet Professionnel Officinal',
-      specialty: 'Soins bébé, maternité & conseil quotidien'
+      role: 'Conseillère Parapharmacie',
+      rpps: 'Spécialiste Maternité, Bébé & Hygiène',
+      specialty: 'Soins bébé, maternité & accompagnement quotidien'
     }
   ];
 
@@ -41,13 +41,13 @@ export const AboutPage: React.FC = () => {
       {/* Hero */}
       <div className="bg-gradient-to-br from-blue-900 via-sky-900 to-blue-950 text-white rounded-3xl p-8 sm:p-12 space-y-4 shadow-xl">
         <span className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 text-sky-200 text-xs font-bold rounded-full">
-          <ShieldCheck className="w-4 h-4 text-amber-300" /> Officine Française Agréée ARS &amp; CNOP
+          <ShieldCheck className="w-4 h-4 text-amber-300" /> Parapharmacie Française • 100% Laboratoires Officiels
         </span>
         <h1 className="text-3xl sm:text-4xl font-black tracking-tight">
           À propos de la Parapharmacie Myrlan
         </h1>
         <p className="text-blue-100 text-sm sm:text-base max-w-2xl leading-relaxed">
-          Adossée à notre officine historique au cœur de Draguignan, Myrlan réunit l’exigence scientifique de pharmaciens diplômés et la praticité d’une parapharmacie en ligne transparente et sécurisée.
+          Basée au cœur de Draguignan, Myrlan réunit l’expertise de conseillers spécialisés en dermo-cosmétique et bien-être avec la praticité d’une parapharmacie en ligne transparente et sécurisée.
         </p>
       </div>
 
@@ -79,7 +79,7 @@ export const AboutPage: React.FC = () => {
           </div>
           <h2 className="font-black text-gray-900 text-base">Conseil Humain &amp; Personnalisé</h2>
           <p className="text-xs text-gray-600 leading-relaxed">
-            Chaque commande et chaque message bénéficie du regard de notre équipe officinale, joignable en ligne comme au comptoir Click &amp; Collect.
+            Chaque commande et chaque message bénéficie du regard de notre équipe de conseillers parapharmacie, joignables en ligne comme en boutique Click &amp; Collect.
           </p>
         </div>
       </div>
@@ -88,14 +88,14 @@ export const AboutPage: React.FC = () => {
       <div className="bg-white rounded-3xl border border-gray-200 p-8 space-y-6">
         <div className="flex items-center justify-between flex-wrap gap-4 border-b border-gray-100 pb-4">
           <div>
-            <span className="text-xs font-bold uppercase tracking-widest text-blue-600">Équipe Officinale</span>
-            <h2 className="text-2xl font-black text-gray-900 mt-1">Vos Pharmaciens &amp; Préparateurs</h2>
+            <span className="text-xs font-bold uppercase tracking-widest text-blue-600">Équipe Parapharmacie</span>
+            <h2 className="text-2xl font-black text-gray-900 mt-1">Vos Conseillers Beauté &amp; Bien-être</h2>
           </div>
           <button
             onClick={() => navigate('/contact')}
             className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl"
           >
-            Contacter l’officine
+            Contacter notre équipe
           </button>
         </div>
 
@@ -107,7 +107,7 @@ export const AboutPage: React.FC = () => {
               </div>
               <h3 className="font-bold text-gray-900 text-sm">{member.name}</h3>
               <div className="text-xs font-semibold text-blue-700">{member.role}</div>
-              <div className="text-[11px] font-mono text-gray-500">{member.rpps}</div>
+              <div className="text-[11px] text-gray-500">{member.rpps}</div>
               <p className="text-xs text-gray-600 pt-1">{member.specialty}</p>
             </div>
           ))}
@@ -119,14 +119,14 @@ export const AboutPage: React.FC = () => {
         <div className="flex items-center gap-3">
           <CheckCircle className="w-6 h-6 text-blue-600 shrink-0" />
           <div className="text-xs text-blue-950">
-            <strong>Besoin de déposer une ordonnance ?</strong> Utilisez notre service dédié pour un retrait express en pharmacie.
+            <strong>Besoin d’une routine personnalisée ?</strong> Réalisez notre diagnostic peau &amp; bien-être en 1 minute pour trouver les soins adaptés.
           </div>
         </div>
         <button
-          onClick={() => navigate('/ordonnance')}
+          onClick={() => navigate('/diagnostic')}
           className="px-5 py-2.5 bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold rounded-xl inline-flex items-center gap-2 shrink-0"
         >
-          <FileText className="w-4 h-4" /> Envoyer une ordonnance
+          <FileText className="w-4 h-4" /> Faire mon diagnostic
         </button>
       </div>
     </div>

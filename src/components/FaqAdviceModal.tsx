@@ -23,8 +23,8 @@ export const FaqAdviceModal: React.FC = () => {
       a: 'Absolument. Toutes les transactions sur Myrlan sont cryptées via le protocole SSL (Secure Sockets Layer) et gérées par des partenaires de paiement certifiés (CB, Visa, Mastercard, PayPal, Apple Pay).'
     },
     {
-      q: 'Comment contacter un pharmacien conseil ?',
-      a: 'Vous pouvez utiliser notre module de messagerie instantanée en bas de page pour échanger directement avec nos pharmaciens diplômés 6j/7.'
+      q: 'Comment contacter un conseiller parapharmacie ?',
+      a: 'Vous pouvez utiliser notre module de messagerie instantanée en bas de page pour échanger directement avec nos conseillers spécialisés 6j/7.'
     }
   ];
 
@@ -73,7 +73,7 @@ export const FaqAdviceModal: React.FC = () => {
             onClick={() => setActiveTab('advice')}
             className={`py-3 px-4 font-bold text-xs border-b-2 transition-colors ${activeTab === 'advice' ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-500'}`}
           >
-            Fiches Conseils Pharmacien
+            Fiches Conseils Parapharmacie
           </button>
         </div>
 

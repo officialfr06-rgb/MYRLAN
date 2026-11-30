@@ -120,7 +120,7 @@ export const AddReviewModal: React.FC<AddReviewModalProps> = ({ product, onClose
             />
             <div className="mt-1 flex items-center gap-1 text-[11px] text-emerald-700">
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-              <span>Contrôle automatique avec l’historique de commandes officinal</span>
+              <span>Contrôle automatique avec l’historique de commandes</span>
             </div>
           </div>
 

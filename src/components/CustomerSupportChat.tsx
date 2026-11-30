@@ -46,15 +46,15 @@ export const CustomerSupportChat: React.FC = () => {
       <button
         type="button"
         onClick={() => setIsChatOpen(true)}
-        aria-label="Ouvrir le tchat avec notre pharmacienne"
-        title="Ouvrir le tchat pharmacien"
+        aria-label="Ouvrir le tchat avec notre conseillère"
+        title="Ouvrir le tchat conseil"
         className={`fixed right-4 sm:right-6 z-40 h-12 sm:h-12 w-12 sm:w-auto sm:px-4 rounded-full sm:rounded-2xl bg-blue-900 hover:bg-blue-800 text-white border border-blue-800 shadow-lg hover:shadow-xl inline-flex items-center justify-center gap-2.5 transition-transform duration-150 hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 print:hidden ${
           isCompareBarVisible ? 'bottom-20 sm:bottom-24' : 'bottom-4 sm:bottom-6'
         }`}
       >
         <MessageCircle className="w-5 h-5 shrink-0" />
         <span className="hidden sm:inline text-xs font-bold whitespace-nowrap shrink-0">
-          Tchat pharmacien
+          Tchat conseil
         </span>
         {unreadPharmacistCount > 0 && (
           <span
@@ -101,8 +101,8 @@ export const CustomerSupportChat: React.FC = () => {
             <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-400 rounded-full ring-2 ring-blue-900"></span>
           </div>
           <div>
-            <h3 className="font-bold text-sm">Claire • Pharmacienne Conseil</h3>
-            <p className="text-[10px] text-blue-200">Tchat direct avec l’officine Myrlan</p>
+            <h3 className="font-bold text-sm">Claire • Conseillère Parapharmacie</h3>
+            <p className="text-[10px] text-blue-200">Tchat direct avec Myrlan Parapharmacie</p>
           </div>
         </div>
         <button
@@ -152,7 +152,7 @@ export const CustomerSupportChat: React.FC = () => {
                   ? 'Vous'
                   : msg.sender === 'bot'
                     ? (msg.senderName || 'Assistant Myrlan')
-                    : (msg.senderName || 'Claire (Pharmacienne)')}
+                    : (msg.senderName || 'Claire (Conseillère Myrlan)')}
               </div>
               <p className="whitespace-pre-wrap">{msg.text}</p>
               <div className="text-[9px] text-right mt-1 opacity-70">
@@ -168,7 +168,7 @@ export const CustomerSupportChat: React.FC = () => {
       <form onSubmit={handleSubmit} className="p-3 bg-white border-t border-gray-100 flex gap-2 shrink-0">
         <input
           type="text"
-          placeholder="Posez votre question à notre pharmacien..."
+          placeholder="Posez votre question à notre conseiller..."
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
           className="flex-1 min-w-0 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-full text-xs text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500"

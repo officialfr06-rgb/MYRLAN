@@ -18,39 +18,35 @@ type PublicWebmasterPayload = {
 
 const ROUTE_SEO_META: Record<string, { title: string; description: string }> = {
   '/diagnostic': {
-    title: 'Diagnostic Routine Peau & Santé Sur-Mesure | Myrlan',
-    description: 'Répondez à 4 questions cliniques et obtenez votre routine dermo-cosmétique et bien-être vérifiée par nos pharmaciens.'
+    title: 'Diagnostic Routine Peau & Bien-être Sur-Mesure | Myrlan',
+    description: 'Répondez à 4 questions simples et obtenez votre routine dermo-cosmétique et bien-être recommandée par nos conseillers parapharmacie.'
   },
   '/rendez-vous': {
-    title: 'Prendre Rendez-vous en Officine ou Visio | Pharmacie Myrlan',
-    description: 'Réservez votre créneau en ligne pour vaccination, test rapide angine, bilan de médication ou conseil dermo-cosmétique.'
+    title: 'Prendre Rendez-vous Conseil en Boutique ou Visio | Myrlan Parapharmacie',
+    description: 'Réservez votre créneau en ligne pour un bilan dermo-cosmétique, conseil micronutrition, protection solaire ou maternité.'
   },
   '/marques': {
-    title: 'Nos Marques & Laboratoires Partenaires | Myrlan',
-    description: 'Découvrez tous les laboratoires dermatologiques et marques expertes sélectionnés par nos pharmaciens Myrlan.'
+    title: 'Nos Marques & Laboratoires Partenaires | Myrlan Parapharmacie',
+    description: 'Découvrez tous les laboratoires dermo-cosmétiques et marques bien-être sélectionnés par Myrlan Parapharmacie.'
   },
   '/promotions': {
     title: 'Promotions & Codes Promo Parapharmacie | Myrlan',
     description: 'Profitez des offres spéciales, remises immédiates et codes promo exclusifs sur vos soins de parapharmacie.'
   },
-  '/ordonnance': {
-    title: 'Envoyer une Ordonnance en Ligne | Pharmacie Myrlan',
-    description: 'Transmettez votre ordonnance médicale en ligne de façon sécurisée pour un retrait prioritaire Click & Collect ou une livraison.'
-  },
   '/conseils': {
-    title: 'Conseils Santé & Dermo-Cosmétique | Myrlan',
-    description: 'Guides pratiques, routines de soins et recommandations rédigés par nos docteurs en pharmacie.'
+    title: 'Conseils Beauté, Peau & Bien-être | Myrlan Parapharmacie',
+    description: 'Guides pratiques, routines de soins et recommandations rédigés par nos spécialistes en dermo-cosmétique et micronutrition.'
   },
   '/a-propos': {
-    title: 'L’Officine Myrlan & Agréments | Pharmacie en Ligne',
-    description: 'Découvrez l’officine Myrlan, notre équipe de pharmaciens diplômés et nos agréments officiels.'
+    title: 'À propos de Myrlan | Parapharmacie en Ligne',
+    description: 'Découvrez Myrlan Parapharmacie, notre équipe de conseillers spécialisés et nos engagements qualité à Draguignan.'
   },
   '/contact': {
-    title: 'Contact & Retrait Click & Collect | Pharmacie Myrlan',
-    description: 'Contactez nos pharmaciens par message ou tchat en direct, consultez nos horaires et notre comptoir Click & Collect à Draguignan.'
+    title: 'Contact & Retrait Click & Collect | Myrlan Parapharmacie',
+    description: 'Contactez nos conseillers par message ou tchat en direct, consultez nos horaires et notre point Click & Collect à Draguignan.'
   },
   '/cgv': {
-    title: 'Conditions Générales de Vente | Myrlan',
+    title: 'Conditions Générales de Vente | Myrlan Parapharmacie',
     description: 'Consultez les conditions générales de vente applicables aux commandes passées sur la parapharmacie Myrlan.'
   },
   '/livraison-retours': {
@@ -58,12 +54,12 @@ const ROUTE_SEO_META: Record<string, { title: string; description: string }> = {
     description: 'Informations sur nos modes de livraison Colissimo, Chronopost, Mondial Relay, Click & Collect et retours sous 14 jours.'
   },
   '/confidentialite': {
-    title: 'Politique de Confidentialité | Myrlan',
-    description: 'Protection de vos données personnelles et secret médical sur la parapharmacie en ligne Myrlan.'
+    title: 'Politique de Confidentialité | Myrlan Parapharmacie',
+    description: 'Protection de vos données personnelles et gestion des cookies sur la parapharmacie en ligne Myrlan.'
   },
   '/mentions-legales': {
-    title: 'Mentions Légales | Pharmacie Myrlan',
-    description: 'Mentions légales, informations réglementaires et coordonnées de la Pharmacie Myrlan.'
+    title: 'Mentions Légales | Myrlan Parapharmacie',
+    description: 'Mentions légales, informations réglementaires et coordonnées de Myrlan Parapharmacie à Draguignan.'
   }
 };
 
@@ -153,7 +149,8 @@ export const SeoHeadManager: React.FC = () => {
   // Update <head> metadata, OpenGraph, Verification tags, GA4, and Schema.org JSON-LD
   useEffect(() => {
     if (currentPath === '/admin') {
-      document.title = 'Espace Pharmacien Admin | Myrlan';
+      document.title = 'Espace Administrateur | Myrlan Parapharmacie';
+      upsertMetaTag('name', 'robots', 'noindex, nofollow');
       upsertJsonLd('myrlan-jsonld-product', null);
       return;
     }
@@ -164,7 +161,7 @@ export const SeoHeadManager: React.FC = () => {
         ? config.canonicalBaseUrl.replace(/\/+$/, '')
         : window.location.origin;
 
-    const canonicalUrl = `${baseOrigin}${currentPath === '/' ? '/' : currentPath}`;
+    let canonicalUrl = `${baseOrigin}${currentPath === '/' ? '/' : currentPath}`;
     const routeMeta = ROUTE_SEO_META[currentPath];
 
     let pageTitle = config.siteTitle;
@@ -173,15 +170,35 @@ export const SeoHeadManager: React.FC = () => {
     let ogImage = config.ogImageUrl
       ? (config.ogImageUrl.startsWith('/') ? `${baseOrigin}${config.ogImageUrl}` : config.ogImageUrl)
       : '';
+    let ogImageAlt = config.siteTitle;
+    let keywordsContent = '';
+    let robotsContent = 'index, follow';
 
     if (currentPath.startsWith('/produit/') && selectedProductForDetail) {
-      pageTitle = `${selectedProductForDetail.name} · ${selectedProductForDetail.brand} | Myrlan`;
-      pageDescription = selectedProductForDetail.description.slice(0, 160);
+      pageTitle = selectedProductForDetail.metaTitle?.trim()
+        || `${selectedProductForDetail.name} · ${selectedProductForDetail.brand} | Myrlan`;
+      pageDescription = selectedProductForDetail.metaDescription?.trim()
+        || selectedProductForDetail.description.slice(0, 160);
       ogType = 'product';
+      ogImageAlt = selectedProductForDetail.imageAlt?.trim() || selectedProductForDetail.name;
       if (selectedProductForDetail.image) {
         ogImage = selectedProductForDetail.image.startsWith('/')
           ? `${baseOrigin}${selectedProductForDetail.image}`
           : selectedProductForDetail.image;
+      }
+      if (Array.isArray(selectedProductForDetail.seoKeywords) && selectedProductForDetail.seoKeywords.length > 0) {
+        keywordsContent = selectedProductForDetail.seoKeywords.join(', ');
+      }
+      if (selectedProductForDetail.noIndex) {
+        robotsContent = 'noindex, nofollow';
+      }
+      if (selectedProductForDetail.canonicalUrl?.trim()) {
+        const customCanonical = selectedProductForDetail.canonicalUrl.trim();
+        canonicalUrl = customCanonical.startsWith('/')
+          ? `${baseOrigin}${customCanonical}`
+          : customCanonical;
+      } else {
+        canonicalUrl = `${baseOrigin}/produit/${encodeURIComponent(selectedProductForDetail.slug || selectedProductForDetail.id)}`;
       }
     } else if (routeMeta) {
       pageTitle = routeMeta.title;
@@ -190,12 +207,16 @@ export const SeoHeadManager: React.FC = () => {
 
     document.title = pageTitle;
     upsertMetaTag('name', 'description', pageDescription);
+    upsertMetaTag('name', 'keywords', keywordsContent);
+    upsertMetaTag('name', 'robots', robotsContent);
     upsertMetaTag('property', 'og:type', ogType);
     upsertMetaTag('property', 'og:title', pageTitle);
     upsertMetaTag('property', 'og:description', pageDescription);
     upsertMetaTag('property', 'og:url', canonicalUrl);
     upsertMetaTag('property', 'og:site_name', 'Myrlan Parapharmacie');
     upsertMetaTag('property', 'og:image', ogImage);
+    upsertMetaTag('property', 'og:image:alt', ogImageAlt);
+    upsertMetaTag('name', 'twitter:card', 'summary_large_image');
     upsertMetaTag('name', 'twitter:title', pageTitle);
     upsertMetaTag('name', 'twitter:description', pageDescription);
     upsertMetaTag('name', 'twitter:image', ogImage);
@@ -205,12 +226,12 @@ export const SeoHeadManager: React.FC = () => {
     upsertMetaTag('name', 'google-site-verification', config.googleSiteVerification);
     upsertMetaTag('name', 'msvalidate.01', config.bingSiteVerification);
 
-    // Schema.org Pharmacy JSON-LD
+    // Schema.org HealthAndBeautyBusiness (Parapharmacie) JSON-LD
     if (config.enablePharmacyJsonLd) {
       upsertJsonLd('myrlan-jsonld-pharmacy', {
         '@context': 'https://schema.org',
-        '@type': 'Pharmacy',
-        name: 'Pharmacie & Parapharmacie Myrlan',
+        '@type': 'HealthAndBeautyBusiness',
+        name: 'Myrlan Parapharmacie',
         description: config.siteDescription,
         url: baseOrigin,
         address: {
@@ -232,8 +253,11 @@ export const SeoHeadManager: React.FC = () => {
         '@context': 'https://schema.org',
         '@type': 'Product',
         name: selectedProductForDetail.name,
+        url: canonicalUrl,
         image: ogImage || undefined,
-        description: selectedProductForDetail.description,
+        description: selectedProductForDetail.metaDescription || selectedProductForDetail.description,
+        category: selectedProductForDetail.category,
+        ...(keywordsContent ? { keywords: keywordsContent } : {}),
         sku: selectedProductForDetail.id,
         gtin13: selectedProductForDetail.ean,
         brand: {
@@ -245,6 +269,7 @@ export const SeoHeadManager: React.FC = () => {
           url: canonicalUrl,
           priceCurrency: 'EUR',
           price: selectedProductForDetail.price.toFixed(2),
+          itemCondition: 'https://schema.org/NewCondition',
           availability: selectedProductForDetail.stock > 0
             ? 'https://schema.org/InStock'
             : 'https://schema.org/OutOfStock'

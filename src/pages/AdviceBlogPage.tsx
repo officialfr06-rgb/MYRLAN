@@ -23,7 +23,7 @@ const HEALTH_ARTICLES: Article[] = [
     title: 'Comment bien choisir et appliquer son sérum à l’acide hyaluronique ?',
     date: '18 novembre 2026',
     readTime: '4 min de lecture',
-    author: 'Dr. Claire Moreau, Pharmacienne',
+    author: 'Claire Moreau, Experte Dermo-Cosmétique',
     summary: 'Poids moléculaire, concentration idéale et gestes d’application pour une peau visiblement repulpée sans tiraillement.',
     sections: [
       {
@@ -44,10 +44,10 @@ const HEALTH_ARTICLES: Article[] = [
   {
     id: 'uv-protection',
     category: 'Protection Solaire',
-    title: 'Protéger sa peau des UVA et UVB toute l’année : le guide officinal',
+    title: 'Protéger sa peau des UVA et UVB toute l’année : le guide expert',
     date: '10 novembre 2026',
     readTime: '5 min de lecture',
-    author: 'Dr. Claire Moreau, Pharmacienne',
+    author: 'Claire Moreau, Experte Dermo-Cosmétique',
     summary: 'Pourquoi les UVA traversent les nuages et les vitres, et comment choisir un SPF 50+ agréable au quotidien.',
     sections: [
       {
@@ -67,7 +67,7 @@ const HEALTH_ARTICLES: Article[] = [
     title: 'Fatigue passagère, stress et sommeil : bien réussir sa cure de magnésium',
     date: '4 novembre 2026',
     readTime: '4 min de lecture',
-    author: 'Dr. Thomas Girard, Pharmacien',
+    author: 'Thomas Girard, Conseiller Micronutrition',
     summary: 'Comment distinguer les sels de magnésium (marin, bisglycinate) et l’importance des cofacteurs B6 et taurine.',
     sections: [
       {
@@ -87,7 +87,7 @@ const HEALTH_ARTICLES: Article[] = [
     title: 'Prendre soin de la peau fragile du nourrisson dès la naissance',
     date: '29 octobre 2026',
     readTime: '3 min de lecture',
-    author: 'Sophie Laurent, Préparatrice',
+    author: 'Sophie Laurent, Conseillère Bébé & Maman',
     summary: 'Les réflexes simples pour préserver le film hydrolipidique immature des tout-petits lors du bain et de l’hydratation.',
     sections: [
       {
@@ -135,7 +135,7 @@ export const AdviceBlogPage: React.FC = () => {
       {/* Header */}
       <div className="bg-gradient-to-r from-blue-900 to-sky-900 text-white rounded-3xl p-8 shadow-lg">
         <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 text-sky-200 text-xs font-bold rounded-full mb-3">
-          <BookOpen className="w-3.5 h-3.5" /> Dossiers Rédigés par nos Pharmaciens
+          <BookOpen className="w-3.5 h-3.5" /> Dossiers Rédigés par nos Experts Parapharmacie
         </div>
         <h1 className="text-3xl font-black tracking-tight">Conseils Santé, Beauté &amp; Prévention</h1>
         <p className="text-sm text-blue-200 mt-2 max-w-2xl">

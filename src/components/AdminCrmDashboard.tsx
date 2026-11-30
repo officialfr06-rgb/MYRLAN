@@ -20,10 +20,10 @@ export const AdminCrmDashboard: React.FC<AdminCrmDashboardProps> = ({ showToast 
   const [activeSection, setActiveSection] = useState<'newsletter' | 'campaigns' | 'alerts' | 'referrals'>('newsletter');
 
   // Campaign composer state
-  const [subject, setSubject] = useState('Offres d’automne à l’officine Myrlan (-15% dès 59 €)');
-  const [heading, setHeading] = useState('Prenez soin de votre immunité et de votre peau');
+  const [subject, setSubject] = useState('Offres de saison chez Myrlan Parapharmacie (-15% dès 59 €)');
+  const [heading, setHeading] = useState('Prenez soin de votre vitalité et de votre peau');
   const [body, setBody] = useState(
-    'Bonjour {{patientName}},\n\nNos pharmaciens ont sélectionné nos meilleurs soins dermo-cosmétiques et compléments de saison.\nProfitez dès maintenant du code BIENVENUE10 ou découvrez nos nouveautés au comptoir et en ligne.'
+    'Bonjour {{patientName}},\n\nNos conseillers parapharmacie ont sélectionné nos meilleurs soins dermo-cosmétiques et compléments de saison.\nProfitez dès maintenant du code BIENVENUE10 ou découvrez nos nouveautés en boutique et en ligne.'
   );
   const [ctaLabel, setCtaLabel] = useState('Découvrir les promotions');
   const [ctaPath, setCtaPath] = useState('/promotions');
