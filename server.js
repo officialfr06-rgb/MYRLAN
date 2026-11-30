@@ -61420,37 +61420,21 @@ var nodemailer_default = nodemailer;
 // server.ts
 var import_dotenv = __toESM(require_main(), 1);
 import_dotenv.default.config({ path: import_path.default.resolve(process.cwd(), ".env"), override: true });
-var SESSION_SECRET = process.env.SESSION_SECRET || import_crypto.default.randomBytes(32).toString("hex");
+var runtimeSessionSecret = process.env.SESSION_SECRET || "";
 var SESSION_COOKIE_NAME = "myrlan_session";
 var uploadsDir = import_path.default.resolve(process.cwd(), "uploads");
 if (!import_fs.default.existsSync(uploadsDir)) {
   import_fs.default.mkdirSync(uploadsDir, { recursive: true });
 }
-var prescriptionsDir = import_path.default.resolve(process.cwd(), "private-prescriptions");
-if (!import_fs.default.existsSync(prescriptionsDir)) {
-  import_fs.default.mkdirSync(prescriptionsDir, { recursive: true });
-}
 var IMAGE_MIME_TYPES = /* @__PURE__ */ new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
-var PRESCRIPTION_MIME_TYPES = /* @__PURE__ */ new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
 var storage = import_multer.default.diskStorage({
   destination: (_req, _file, cb) => {
     cb(null, uploadsDir);
   },
   filename: (_req, file, cb) => {
     const ext = import_path.default.extname(file.originalname).toLowerCase().replace(/[^a-z0-9.]/g, "");
-    const safeExt = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".pdf"].includes(ext) ? ext : ".bin";
+    const safeExt = [".jpg", ".jpeg", ".png", ".webp", ".gif"].includes(ext) ? ext : ".bin";
     const uniqueSuffix = `${Date.now()}-${import_crypto.default.randomBytes(8).toString("hex")}`;
-    cb(null, `${uniqueSuffix}${safeExt}`);
-  }
-});
-var prescriptionStorage = import_multer.default.diskStorage({
-  destination: (_req, _file, cb) => {
-    cb(null, prescriptionsDir);
-  },
-  filename: (_req, file, cb) => {
-    const ext = import_path.default.extname(file.originalname).toLowerCase().replace(/[^a-z0-9.]/g, "");
-    const safeExt = [".jpg", ".jpeg", ".png", ".webp", ".pdf"].includes(ext) ? ext : ".pdf";
-    const uniqueSuffix = `rx-${Date.now()}-${import_crypto.default.randomBytes(8).toString("hex")}`;
     cb(null, `${uniqueSuffix}${safeExt}`);
   }
 });
@@ -61462,17 +61446,6 @@ var uploadImage = (0, import_multer.default)({
       cb(null, true);
     } else {
       cb(new Error("Format image non autoris\xE9 (PNG, JPG, WEBP uniquement)."));
-    }
-  }
-});
-var uploadPrescription = (0, import_multer.default)({
-  storage: prescriptionStorage,
-  limits: { fileSize: 8 * 1024 * 1024 },
-  fileFilter: (_req, file, cb) => {
-    if (PRESCRIPTION_MIME_TYPES.has(file.mimetype)) {
-      cb(null, true);
-    } else {
-      cb(new Error("Format d\u2019ordonnance non autoris\xE9 (PDF, PNG, JPG, WEBP uniquement)."));
     }
   }
 });
@@ -61498,6 +61471,21 @@ function verifyPassword(password, stored) {
   const valid = a.length === b.length && import_crypto.default.timingSafeEqual(a, b);
   return { valid, needsRehash: valid };
 }
+function getActiveSessionSecret() {
+  if (runtimeSessionSecret) return runtimeSessionSecret;
+  if (import_fs.default.existsSync(dbFilePath)) {
+    try {
+      const parsed = JSON.parse(import_fs.default.readFileSync(dbFilePath, "utf-8"));
+      if (parsed && typeof parsed._sessionSecret === "string" && parsed._sessionSecret.length >= 32) {
+        runtimeSessionSecret = parsed._sessionSecret;
+        return runtimeSessionSecret;
+      }
+    } catch {
+    }
+  }
+  runtimeSessionSecret = import_crypto.default.randomBytes(32).toString("hex");
+  return runtimeSessionSecret;
+}
 function signSessionToken(payload, epoch = 1) {
   const fullPayload = {
     ...payload,
@@ -61505,14 +61493,14 @@ function signSessionToken(payload, epoch = 1) {
     exp: Date.now() + 7 * 24 * 60 * 60 * 1e3
   };
   const data = Buffer.from(JSON.stringify(fullPayload)).toString("base64url");
-  const sig = import_crypto.default.createHmac("sha256", SESSION_SECRET).update(data).digest("base64url");
+  const sig = import_crypto.default.createHmac("sha256", getActiveSessionSecret()).update(data).digest("base64url");
   return `${data}.${sig}`;
 }
 function verifySessionToken(token, expectedEpoch) {
   try {
     const [data, sig] = token.split(".");
     if (!data || !sig) return null;
-    const expectedSig = import_crypto.default.createHmac("sha256", SESSION_SECRET).update(data).digest("base64url");
+    const expectedSig = import_crypto.default.createHmac("sha256", getActiveSessionSecret()).update(data).digest("base64url");
     const sigBuf = Buffer.from(sig);
     const expectedBuf = Buffer.from(expectedSig);
     if (sigBuf.length !== expectedBuf.length || !import_crypto.default.timingSafeEqual(sigBuf, expectedBuf)) {
@@ -61584,7 +61572,8 @@ var INITIAL_PRODUCTS = [
     ean: "3401360215891",
     form: "S\xE9rum aqueux fluide",
     presentation: "Flacon pipette en verre recyclable",
-    contenance: "30 ml"
+    contenance: "30 ml",
+    weightGrams: 110
   },
   {
     id: "p-2",
@@ -61605,7 +61594,8 @@ var INITIAL_PRODUCTS = [
     ean: "3401328941205",
     form: "Cr\xE8me protectrice invisible",
     presentation: "Tube canule pompe 50 ml",
-    contenance: "50 ml"
+    contenance: "50 ml",
+    weightGrams: 85
   },
   {
     id: "p-3",
@@ -61626,7 +61616,8 @@ var INITIAL_PRODUCTS = [
     ean: "3760098123452",
     form: "G\xE9lules v\xE9g\xE9tales",
     presentation: "Pilulier \xE9co-responsable de 60 g\xE9lules",
-    contenance: "60 g\xE9lules"
+    contenance: "60 g\xE9lules",
+    weightGrams: 120
   },
   {
     id: "p-4",
@@ -61646,7 +61637,8 @@ var INITIAL_PRODUCTS = [
     ean: "3401509823411",
     form: "Solution micellaire limpide",
     presentation: "Flacon pompe grand format 400 ml",
-    contenance: "400 ml"
+    contenance: "400 ml",
+    weightGrams: 465
   },
   {
     id: "p-5",
@@ -61667,7 +61659,8 @@ var INITIAL_PRODUCTS = [
     ean: "3700543219876",
     form: "Huile s\xE8che vaporisateur",
     presentation: "Flacon spray en verre 100 ml",
-    contenance: "100 ml"
+    contenance: "100 ml",
+    weightGrams: 245
   },
   {
     id: "p-6",
@@ -61687,7 +61680,8 @@ var INITIAL_PRODUCTS = [
     ean: "3401109283746",
     form: "Gel moussant onctueux",
     presentation: "Flacon pompe ergonomique 500 ml",
-    contenance: "500 ml"
+    contenance: "500 ml",
+    weightGrams: 575
   }
 ];
 var INITIAL_ORDERS = [
@@ -61780,7 +61774,7 @@ Disallow: /api/
 Sitemap: {{SITEMAP_URL}}`;
 var DEFAULT_WEBMASTER_CONFIG = {
   siteTitle: "Myrlan - Parapharmacie & Soins en Ligne",
-  siteDescription: "Votre parapharmacie en ligne de confiance : soins dermo-cosm\xE9tiques, compl\xE9ments alimentaires, conseils de pharmaciens et Click & Collect.",
+  siteDescription: "Votre parapharmacie en ligne de confiance : soins dermo-cosm\xE9tiques, compl\xE9ments alimentaires, conseils d\u2019experts parapharmacie et Click & Collect.",
   canonicalBaseUrl: "",
   ogImageUrl: "",
   googleSiteVerification: "",
@@ -61813,13 +61807,13 @@ var DEFAULT_EMAIL_TEMPLATES = [
     statusLabel: "Confirm\xE9e / En pr\xE9paration",
     triggerEvent: "D\xE9clench\xE9 automatiquement d\xE8s la validation du paiement ou de la commande.",
     enabled: true,
-    subject: "Confirmation de votre commande {{orderId}} \u2014 Myrlan Officine",
+    subject: "Confirmation de votre commande {{orderId}} \u2014 Myrlan Parapharmacie",
     heading: "Merci {{patientName}}, votre commande est confirm\xE9e !",
-    body: "Nous avons bien re\xE7u votre commande {{orderId}} d\u2019un montant de {{totalAmount}}.\n\nNos pr\xE9parateurs en pharmacie v\xE9rifient actuellement vos produits avant exp\xE9dition via {{carrier}}.\nNum\xE9ro de suivi attribu\xE9 : {{trackingNumber}}.",
+    body: "Nous avons bien re\xE7u votre commande {{orderId}} d\u2019un montant de {{totalAmount}}.\n\nNotre \xE9quipe pr\xE9paratrice v\xE9rifie actuellement vos produits avant exp\xE9dition via {{carrier}}.\nNum\xE9ro de suivi attribu\xE9 : {{trackingNumber}}.",
     ctaLabel: "Suivre ma commande",
     ctaPath: "/commandes",
     accentColor: "#1d4ed8",
-    footerNote: "Myrlan Parapharmacie Agr\xE9\xE9e \u2014 Des questions ? R\xE9pondez directement \xE0 notre pharmacienne depuis votre espace client.",
+    footerNote: "Myrlan Parapharmacie \u2014 Des questions ? Contactez nos conseillers depuis votre espace client.",
     availableVariables: ["patientName", "orderId", "totalAmount", "carrier", "trackingNumber", "orderDate"],
     updatedAt: TODAY_ISO
   },
@@ -61832,7 +61826,7 @@ var DEFAULT_EMAIL_TEMPLATES = [
     enabled: true,
     subject: "Votre colis {{orderId}} est en route ({{trackingNumber}})",
     heading: "Bonne nouvelle {{patientName}}, votre colis vient d\u2019\xEAtre exp\xE9di\xE9 !",
-    body: "Votre commande {{orderId}} a quitt\xE9 notre officine et a \xE9t\xE9 remise au transporteur ({{carrier}}).\n\nVous pouvez suivre son acheminement en temps r\xE9el avec la r\xE9f\xE9rence : {{trackingNumber}}.",
+    body: "Votre commande {{orderId}} a quitt\xE9 notre boutique et a \xE9t\xE9 remise au transporteur ({{carrier}}).\n\nVous pouvez suivre son acheminement en temps r\xE9el avec la r\xE9f\xE9rence : {{trackingNumber}}.",
     ctaLabel: "Suivre mon colis",
     ctaPath: "/commandes",
     accentColor: "#0284c7",
@@ -61849,7 +61843,7 @@ var DEFAULT_EMAIL_TEMPLATES = [
     enabled: true,
     subject: "Commande {{orderId}} livr\xE9e \u2014 Conseils & fid\xE9lit\xE9 Myrlan",
     heading: "Votre commande {{orderId}} a bien \xE9t\xE9 livr\xE9e",
-    body: "Bonjour {{patientName}},\n\nNous esp\xE9rons que vos soins vous donneront enti\xE8re satisfaction. Votre achat vous a permis de cumuler {{loyaltyPoints}} points fid\xE9lit\xE9 sur votre compte.\n\nNos pharmaciens restent \xE0 votre \xE9coute dans le tchat en ligne pour tout conseil d\u2019application.",
+    body: "Bonjour {{patientName}},\n\nNous esp\xE9rons que vos soins vous donneront enti\xE8re satisfaction. Votre achat vous a permis de cumuler {{loyaltyPoints}} points fid\xE9lit\xE9 sur votre compte.\n\nNos conseillers parapharmacie restent \xE0 votre \xE9coute dans le tchat en ligne pour tout conseil d\u2019application.",
     ctaLabel: "Consulter mes commandes",
     ctaPath: "/commandes",
     accentColor: "#047857",
@@ -61862,10 +61856,10 @@ var DEFAULT_EMAIL_TEMPLATES = [
     name: "Rendez-vous confirm\xE9",
     category: "Rendez-vous",
     statusLabel: "Confirm\xE9",
-    triggerEvent: "Envoy\xE9 automatiquement lorsqu\u2019un patient r\xE9serve un cr\xE9neau ou qu\u2019un rendez-vous est confirm\xE9.",
+    triggerEvent: "Envoy\xE9 automatiquement lorsqu\u2019un client r\xE9serve un cr\xE9neau ou qu\u2019un rendez-vous est confirm\xE9.",
     enabled: true,
     subject: "Rendez-vous confirm\xE9 le {{appointmentDate}} \xE0 {{appointmentSlot}} \u2014 Myrlan",
-    heading: "Votre rendez-vous officinal {{appointmentId}} est confirm\xE9",
+    heading: "Votre rendez-vous conseil {{appointmentId}} est confirm\xE9",
     body: "Bonjour {{patientName}},\n\nNous confirmons votre rendez-vous pour : {{serviceLabel}}.\nDate & heure : le {{appointmentDate}} \xE0 {{appointmentSlot}}.\nFormat : {{appointmentFormat}}.\n\nMerci de vous pr\xE9senter 5 minutes avant l\u2019horaire pr\xE9vu (ou de cliquer sur votre lien visio si applicable).",
     ctaLabel: "G\xE9rer mes rendez-vous",
     ctaPath: "/rendez-vous",
@@ -61879,15 +61873,15 @@ var DEFAULT_EMAIL_TEMPLATES = [
     name: "Rendez-vous termin\xE9",
     category: "Rendez-vous",
     statusLabel: "Termin\xE9",
-    triggerEvent: "Envoy\xE9 lorsque le pharmacien cl\xF4ture le rendez-vous au statut \xAB Termin\xE9 \xBB.",
+    triggerEvent: "Envoy\xE9 lorsque le conseiller cl\xF4ture le rendez-vous au statut \xAB Termin\xE9 \xBB.",
     enabled: true,
     subject: "Merci pour votre visite ({{appointmentId}}) \u2014 Suivi Myrlan",
-    heading: "Compte-rendu de votre entretien officinal",
-    body: "Bonjour {{patientName}},\n\nVotre rendez-vous ({{serviceLabel}}) du {{appointmentDate}} \xE0 {{appointmentSlot}} est d\xE9sormais termin\xE9.\n\nNote du pharmacien : {{pharmacistNote}}\n\nNotre \xE9quipe reste disponible pour adapter votre routine si besoin.",
-    ctaLabel: "Acc\xE9der \xE0 mon dossier",
+    heading: "Compte-rendu de votre entretien conseil",
+    body: "Bonjour {{patientName}},\n\nVotre rendez-vous ({{serviceLabel}}) du {{appointmentDate}} \xE0 {{appointmentSlot}} est d\xE9sormais termin\xE9.\n\nNote du conseiller : {{pharmacistNote}}\n\nNotre \xE9quipe reste disponible pour adapter votre routine si besoin.",
+    ctaLabel: "Acc\xE9der \xE0 mes rendez-vous",
     ctaPath: "/rendez-vous",
     accentColor: "#047857",
-    footerNote: "Document informatif confidentiel \xE9mis par l\u2019\xE9quipe officinale Myrlan.",
+    footerNote: "Document informatif confidentiel \xE9mis par l\u2019\xE9quipe Myrlan Parapharmacie.",
     availableVariables: ["patientName", "appointmentId", "serviceLabel", "appointmentDate", "appointmentSlot", "pharmacistNote"],
     updatedAt: TODAY_ISO
   },
@@ -61896,7 +61890,7 @@ var DEFAULT_EMAIL_TEMPLATES = [
     name: "Rendez-vous annul\xE9",
     category: "Rendez-vous",
     statusLabel: "Annul\xE9",
-    triggerEvent: "Envoy\xE9 lorsqu\u2019un rendez-vous est annul\xE9 par le patient ou par l\u2019officine.",
+    triggerEvent: "Envoy\xE9 lorsqu\u2019un rendez-vous est annul\xE9 par le client ou par la boutique.",
     enabled: true,
     subject: "Annulation du rendez-vous {{appointmentId}} du {{appointmentDate}}",
     heading: "Votre rendez-vous du {{appointmentDate}} a \xE9t\xE9 annul\xE9",
@@ -61904,54 +61898,20 @@ var DEFAULT_EMAIL_TEMPLATES = [
     ctaLabel: "Reprendre rendez-vous",
     ctaPath: "/rendez-vous",
     accentColor: "#be123c",
-    footerNote: "Besoin d\u2019un cr\xE9neau d\u2019urgence ? Contactez directement l\u2019officine.",
+    footerNote: "Besoin d\u2019un autre cr\xE9neau ? Contactez directement notre boutique.",
     availableVariables: ["patientName", "appointmentId", "serviceLabel", "appointmentDate", "appointmentSlot", "pharmacistNote"],
-    updatedAt: TODAY_ISO
-  },
-  {
-    id: "prescription_ready",
-    name: "Ordonnance valid\xE9e / pr\xEAte",
-    category: "Ordonnances",
-    statusLabel: "Valid\xE9e / Pr\xEAte en officine",
-    triggerEvent: "Envoy\xE9 quand le pharmacien passe l\u2019ordonnance \xE0 \xAB Valid\xE9e par le pharmacien \xBB ou \xAB Pr\xEAte en officine \xBB.",
-    enabled: true,
-    subject: "Votre ordonnance {{prescriptionId}} est {{prescriptionStatus}}",
-    heading: "Mise \xE0 jour de votre ordonnance {{prescriptionId}}",
-    body: "Bonjour {{patientName}},\n\nVotre ordonnance vient de passer au statut : {{prescriptionStatus}}.\nMode choisi : {{deliveryMode}}.\n\nCommentaire du pharmacien : {{pharmacistNote}}\n\nMerci de vous munir de l\u2019original papier et de votre carte Vitale lors du retrait.",
-    ctaLabel: "Suivre mon ordonnance",
-    ctaPath: "/ordonnance",
-    accentColor: "#047857",
-    footerNote: "Traitement m\xE9dical s\xE9curis\xE9 et strictement confidentiel \u2014 Officine Myrlan.",
-    availableVariables: ["patientName", "prescriptionId", "prescriptionStatus", "deliveryMode", "pharmacistNote"],
-    updatedAt: TODAY_ISO
-  },
-  {
-    id: "prescription_refused",
-    name: "Ordonnance refus\xE9e / \xE0 corriger",
-    category: "Ordonnances",
-    statusLabel: "Refus\xE9e",
-    triggerEvent: "Envoy\xE9 quand une ordonnance est marqu\xE9e \xAB Refus\xE9e \xBB (document illisible, expir\xE9 ou incomplet).",
-    enabled: true,
-    subject: "Action requise sur votre ordonnance {{prescriptionId}}",
-    heading: "Votre ordonnance {{prescriptionId}} n\xE9cessite une v\xE9rification",
-    body: "Bonjour {{patientName}},\n\nNous n\u2019avons pas pu valider votre ordonnance transmise en ligne.\nMotif indiqu\xE9 par le pharmacien : {{pharmacistNote}}\n\nVous pouvez d\xE9poser une nouvelle photo lisible ou nous contacter sur le tchat patient.",
-    ctaLabel: "D\xE9poser un nouveau document",
-    ctaPath: "/ordonnance",
-    accentColor: "#b45309",
-    footerNote: "La s\xE9curit\xE9 de dispensation reste notre priorit\xE9 absolue.",
-    availableVariables: ["patientName", "prescriptionId", "prescriptionStatus", "pharmacistNote"],
     updatedAt: TODAY_ISO
   },
   {
     id: "back_in_stock",
     name: "Alerte Retour en Stock",
     category: "Catalogue & CRM",
-    statusLabel: "Disponible en officine",
+    statusLabel: "Disponible en boutique",
     triggerEvent: "Envoy\xE9 automatiquement aux clients en attente d\xE8s que le stock d\u2019un produit repasse au-dessus de 0.",
     enabled: true,
-    subject: "{{productName}} est de nouveau en stock \u2014 Myrlan Officine",
+    subject: "{{productName}} est de nouveau en stock \u2014 Myrlan Parapharmacie",
     heading: "Bonne nouvelle ! {{productName}} est de retour",
-    body: "Bonjour,\n\nLe soin {{productName}} ({{productBrand}}) que vous suiviez vient d\u2019\xEAtre r\xE9approvisionn\xE9 dans notre pharmacie au tarif de {{productPrice}}.\n\nQuantit\xE9 disponible actuellement : {{stockCount}} unit\xE9(s). Commandez d\xE8s maintenant avant la prochaine rupture.",
+    body: "Bonjour,\n\nLe soin {{productName}} ({{productBrand}}) que vous suiviez vient d\u2019\xEAtre r\xE9approvisionn\xE9 dans notre parapharmacie au tarif de {{productPrice}}.\n\nQuantit\xE9 disponible actuellement : {{stockCount}} unit\xE9(s). Commandez d\xE8s maintenant avant la prochaine rupture.",
     ctaLabel: "Commander le produit",
     ctaPath: "{{productPath}}",
     accentColor: "#0284c7",
@@ -61967,13 +61927,13 @@ var DEFAULT_EMAIL_TEMPLATES = [
     triggerEvent: "Envoy\xE9 automatiquement \xE0 l\u2019administrateur d\xE8s qu\u2019un nouveau client cr\xE9e un compte sur le site.",
     enabled: true,
     recipientEmail: "myrlan@myrlan.com",
-    subject: "[Nouveau client] {{customerName}} vient de s\u2019inscrire \u2014 Myrlan Officine",
+    subject: "[Nouveau client] {{customerName}} vient de s\u2019inscrire \u2014 Myrlan Parapharmacie",
     heading: "Nouvelle inscription client sur la boutique",
     body: "Bonjour,\n\nUn nouveau client vient de cr\xE9er un compte sur Myrlan Parapharmacie :\n\n\u2022 Nom complet : {{customerName}}\n\u2022 Adresse e-mail : {{customerEmail}}\n\u2022 Profil de peau : {{skinType}}\n\u2022 Date d\u2019inscription : {{registrationDate}}\n\u2022 Identifiant client : {{customerId}}\n\nTotal actuel de clients inscrits : {{totalCustomers}}.\n\nVous pouvez consulter son profil et son historique depuis le tableau de bord administrateur.",
     ctaLabel: "Ouvrir le tableau de bord Admin",
     ctaPath: "/admin",
     accentColor: "#1d4ed8",
-    footerNote: "Notification interne automatique Myrlan Officine \u2014 destin\xE9e \xE0 l\u2019\xE9quipe administrateur.",
+    footerNote: "Notification interne automatique Myrlan Parapharmacie \u2014 destin\xE9e \xE0 l\u2019\xE9quipe administrateur.",
     availableVariables: ["customerName", "customerEmail", "skinType", "registrationDate", "customerId", "totalCustomers"],
     updatedAt: TODAY_ISO
   }
@@ -61987,14 +61947,11 @@ var SAMPLE_EMAIL_VARIABLES = {
   orderDate: (/* @__PURE__ */ new Date()).toISOString().split("T")[0],
   loyaltyPoints: "64",
   appointmentId: "RDV-3092",
-  serviceLabel: "Consultation Dermo-Cosm\xE9tique Sur-Mesure",
+  serviceLabel: "Diagnostic & Routine Dermo-Cosm\xE9tique",
   appointmentDate: new Date(Date.now() + 2 * 864e5).toISOString().split("T")[0],
   appointmentSlot: "14:30",
-  appointmentFormat: "\xC0 l\u2019officine",
+  appointmentFormat: "En boutique",
   pharmacistNote: "Tout est conforme. Pensez \xE0 apporter votre routine actuelle.",
-  prescriptionId: "RX-5120",
-  prescriptionStatus: "Pr\xEAte en officine",
-  deliveryMode: "Retrait Click & Collect",
   productName: "S\xE9rum Booster Acide Hyaluronique Pur",
   productBrand: "La Roche-Glow",
   productPrice: "29.90 \u20AC",
@@ -62037,7 +61994,7 @@ function renderEmailTemplate(tpl, vars, baseUrl) {
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
     <tr>
       <td style="background:${safeColor};padding:20px 24px;color:#ffffff;">
-        <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;opacity:0.9;">Myrlan Officine \xB7 ${statusHtml}</div>
+        <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;opacity:0.9;">Myrlan Parapharmacie \xB7 ${statusHtml}</div>
         <div style="font-size:20px;font-weight:800;margin-top:6px;line-height:1.3;">${headingHtml}</div>
       </td>
     </tr>
@@ -62069,25 +62026,24 @@ ${footerText}`;
 }
 var PUBLIC_STOREFRONT_ROUTES = [
   { path: "/", label: "Accueil & Catalogue", priority: "1.0", changefreq: "daily" },
-  { path: "/diagnostic", label: "Diagnostic Peau & Sant\xE9", priority: "0.9", changefreq: "weekly" },
-  { path: "/rendez-vous", label: "Rendez-vous Officinal", priority: "0.9", changefreq: "weekly" },
+  { path: "/diagnostic", label: "Diagnostic Peau & Bien-\xEAtre", priority: "0.9", changefreq: "weekly" },
+  { path: "/rendez-vous", label: "Rendez-vous Conseil", priority: "0.9", changefreq: "weekly" },
   { path: "/marques", label: "Nos Marques", priority: "0.8", changefreq: "weekly" },
   { path: "/promotions", label: "Promotions", priority: "0.8", changefreq: "daily" },
-  { path: "/ordonnance", label: "Ordonnance en ligne", priority: "0.8", changefreq: "weekly" },
-  { path: "/conseils", label: "Conseils Sant\xE9", priority: "0.8", changefreq: "weekly" },
-  { path: "/a-propos", label: "L\u2019Officine & Agr\xE9ments", priority: "0.7", changefreq: "monthly" },
-  { path: "/contact", label: "Contact & Officine", priority: "0.7", changefreq: "monthly" },
+  { path: "/conseils", label: "Conseils Beaut\xE9 & Sant\xE9", priority: "0.8", changefreq: "weekly" },
+  { path: "/a-propos", label: "\xC0 propos & \xC9quipe", priority: "0.7", changefreq: "monthly" },
+  { path: "/contact", label: "Contact & Boutique", priority: "0.7", changefreq: "monthly" },
   { path: "/cgv", label: "CGV", priority: "0.4", changefreq: "yearly" },
   { path: "/livraison-retours", label: "Livraison & Retours", priority: "0.5", changefreq: "monthly" },
   { path: "/confidentialite", label: "Politique de confidentialit\xE9", priority: "0.4", changefreq: "yearly" },
   { path: "/mentions-legales", label: "Mentions l\xE9gales", priority: "0.4", changefreq: "yearly" }
 ];
 var APPOINTMENT_SERVICES = {
-  vaccination: { label: "Vaccination Officinale (Grippe, COVID, Rappel)", durationMinutes: 15 },
-  trod_angine: { label: "Test Rapide Angine (TROD) ou COVID", durationMinutes: 15 },
-  bilan_medication: { label: "Bilan Partag\xE9 de M\xE9dication", durationMinutes: 30 },
-  conseil_dermo: { label: "Consultation Dermo-Cosm\xE9tique Sur-Mesure", durationMinutes: 20 },
-  suivi_maternite: { label: "Accompagnement Maternit\xE9 & Nourrisson", durationMinutes: 20 }
+  conseil_dermo: { label: "Diagnostic & Routine Dermo-Cosm\xE9tique", durationMinutes: 20 },
+  bilan_micronutrition: { label: "Conseil Micronutrition & Compl\xE9ments", durationMinutes: 25 },
+  conseil_solaire: { label: "Bilan Phototype & Protection Solaire", durationMinutes: 15 },
+  suivi_maternite: { label: "Accompagnement Maternit\xE9 & B\xE9b\xE9", durationMinutes: 20 },
+  routine_capillaire: { label: "Conseil Capillaire & Cuir Chevelu", durationMinutes: 20 }
 };
 var APPOINTMENT_TIME_SLOTS = [
   "09:00",
@@ -62130,6 +62086,59 @@ function resolveBaseUrl(req, webmaster) {
   const hostHeader = String(req.headers["x-forwarded-host"] || req.get("host") || "localhost:3000").split(",")[0].trim();
   return `${protoHeader}://${hostHeader}`;
 }
+function slugifyProduct(input) {
+  return String(input || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").replace(/-{2,}/g, "-").slice(0, 80);
+}
+function ensureUniqueProductSlug(products, rawSlug, name2, brand, excludeId) {
+  let base2 = slugifyProduct(rawSlug || "");
+  if (!base2) base2 = slugifyProduct(name2 || "");
+  if (!base2) base2 = slugifyProduct(`${brand || ""} produit`) || "produit-myrlan";
+  const taken = new Set(
+    (products || []).filter((p) => p && p.id !== excludeId).map((p) => String(p.slug || "").toLowerCase()).filter(Boolean)
+  );
+  if (!taken.has(base2)) return base2;
+  let suffix = 2;
+  while (taken.has(`${base2}-${suffix}`)) {
+    suffix += 1;
+  }
+  return `${base2}-${suffix}`;
+}
+function buildDefaultProductMetaTitle(name2, brand, volume) {
+  const cleanName = String(name2 || "").trim();
+  const cleanBrand = String(brand || "").trim();
+  const cleanVol = String(volume || "").trim();
+  if (!cleanName) return "Myrlan Parapharmacie";
+  const full = `${cleanName}${cleanVol ? ` ${cleanVol}` : ""}${cleanBrand ? ` \u2013 ${cleanBrand}` : ""} | Myrlan`;
+  if (full.length <= 60) return full;
+  const medium = `${cleanName}${cleanBrand ? ` \u2013 ${cleanBrand}` : ""} | Myrlan`;
+  if (medium.length <= 60) return medium;
+  return `${cleanName.slice(0, 50).trim()} | Myrlan`.slice(0, 60);
+}
+function buildDefaultProductMetaDescription(name2, brand, description, volume) {
+  const cleanDesc = String(description || "").replace(/\s+/g, " ").trim();
+  if (cleanDesc.length >= 90) {
+    return cleanDesc.length <= 160 ? cleanDesc : `${cleanDesc.slice(0, 157).trim()}\u2026`;
+  }
+  const intro = `D\xE9couvrez ${String(name2 || "").trim()}${volume ? ` (${String(volume).trim()})` : ""}${brand ? ` de ${String(brand).trim()}` : ""} sur Myrlan Parapharmacie.`;
+  const merged = cleanDesc ? `${intro} ${cleanDesc}` : `${intro} Livraison rapide et conseils de nos experts parapharmacie.`;
+  return merged.length <= 160 ? merged : `${merged.slice(0, 157).trim()}\u2026`;
+}
+function sanitizeSeoKeywords(raw) {
+  if (Array.isArray(raw)) {
+    return raw.map((k) => String(k || "").trim()).filter(Boolean).slice(0, 15);
+  }
+  if (typeof raw === "string") {
+    return raw.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 15);
+  }
+  return [];
+}
+function sanitizeCanonicalUrl(raw) {
+  const val = String(raw || "").trim();
+  if (!val) return "";
+  if (val.startsWith("/") && !val.startsWith("//")) return val.slice(0, 240);
+  if (/^https?:\/\/[a-zA-Z0-9.-]+(:\d+)?(\/[^\s]*)?$/i.test(val)) return val.slice(0, 240);
+  return "";
+}
 function buildSitemapXml(db, baseUrl) {
   const wm = db.webmaster || DEFAULT_WEBMASTER_CONFIG;
   const today = (/* @__PURE__ */ new Date()).toISOString().split("T")[0];
@@ -62143,9 +62152,10 @@ function buildSitemapXml(db, baseUrl) {
   }));
   if (wm.sitemapIncludeProducts !== false && Array.isArray(db.products)) {
     for (const p of db.products) {
-      if (!p?.id) continue;
+      if (!p?.id || p.noIndex === true) continue;
+      const slugOrId = String(p.slug || p.id);
       urls.push({
-        loc: `${baseUrl}/produit/${encodeURIComponent(String(p.id))}`,
+        loc: `${baseUrl}/produit/${encodeURIComponent(slugOrId)}`,
         lastmod: lastMod,
         changefreq: productFreq,
         priority: "0.9"
@@ -62174,16 +62184,437 @@ function buildRobotsTxt(db, baseUrl) {
 var DEFAULT_RESTOCK_CONFIG = {
   criticalThreshold: 5,
   targetStock: 25,
-  supplierEmail: "approvisionnement@grossiste-pharma.fr",
+  supplierEmail: "approvisionnement@grossiste-parapharma.fr",
   supplierName: "Grossiste R\xE9partiteur Myrlan",
   autoNotifyOnOrder: true,
   updatedAt: TODAY_ISO
 };
 var DEFAULT_MAINTENANCE_CONFIG = {
   enabled: false,
-  message: "Notre officine fait peau neuve pour mieux vous servir. Nous serons de retour tr\xE8s prochainement.",
+  message: "Notre parapharmacie fait peau neuve pour mieux vous servir. Nous serons de retour tr\xE8s prochainement.",
   updatedAt: TODAY_ISO
 };
+var DEFAULT_DRAGUIGNAN_POSTAL_CODES = [
+  "83300",
+  "83720",
+  "83780",
+  "83510",
+  "83460",
+  "83490",
+  "83550",
+  "83920",
+  "83830",
+  "83111",
+  "83690",
+  "83630",
+  "83340",
+  "83570",
+  "83440",
+  "83520",
+  "83480",
+  "83600",
+  "83700",
+  "83120",
+  "83840"
+];
+var DEFAULT_CLICK_AND_COLLECT_SCHEDULE = {
+  slotDurationMinutes: 30,
+  preparationMinutes: 120,
+  maxAdvanceDays: 14,
+  maxOrdersPerSlot: 6,
+  closedDates: [],
+  allowedPostalCodes: [...DEFAULT_DRAGUIGNAN_POSTAL_CODES],
+  requirePresenceConfirmation: true,
+  weeklyHours: {
+    "1": { enabled: true, morningOpen: "09:00", morningClose: "12:30", hasAfternoon: true, afternoonOpen: "14:00", afternoonClose: "19:00" },
+    "2": { enabled: true, morningOpen: "09:00", morningClose: "12:30", hasAfternoon: true, afternoonOpen: "14:00", afternoonClose: "19:00" },
+    "3": { enabled: true, morningOpen: "09:00", morningClose: "12:30", hasAfternoon: true, afternoonOpen: "14:00", afternoonClose: "19:00" },
+    "4": { enabled: true, morningOpen: "09:00", morningClose: "12:30", hasAfternoon: true, afternoonOpen: "14:00", afternoonClose: "19:00" },
+    "5": { enabled: true, morningOpen: "09:00", morningClose: "12:30", hasAfternoon: true, afternoonOpen: "14:00", afternoonClose: "19:00" },
+    "6": { enabled: true, morningOpen: "09:00", morningClose: "12:30", hasAfternoon: true, afternoonOpen: "14:00", afternoonClose: "18:30" },
+    "0": { enabled: false, morningOpen: "09:30", morningClose: "12:30", hasAfternoon: false, afternoonOpen: "14:00", afternoonClose: "18:00" }
+  }
+};
+var DEFAULT_SHIPPING_CONFIG = {
+  originPostalCode: "83300",
+  packagingWeightGrams: 120,
+  defaultProductWeightGrams: 200,
+  clickAndCollectSchedule: DEFAULT_CLICK_AND_COLLECT_SCHEDULE,
+  carriers: {
+    colissimo: {
+      id: "colissimo",
+      name: "Colissimo Domicile",
+      delayLabel: "48h \u2013 72h",
+      enabled: true,
+      freeThreshold: 49,
+      maxWeightGrams: 3e4,
+      tiers: [
+        { maxGrams: 250, price: 4.95 },
+        { maxGrams: 500, price: 6.7 },
+        { maxGrams: 750, price: 7.6 },
+        { maxGrams: 1e3, price: 8.25 },
+        { maxGrams: 2e3, price: 9.55 },
+        { maxGrams: 5e3, price: 14.65 },
+        { maxGrams: 1e4, price: 21.3 },
+        { maxGrams: 3e4, price: 34.15 }
+      ]
+    },
+    chronopost: {
+      id: "chronopost",
+      name: "Chronopost Express 24h",
+      delayLabel: "24h avant 13h",
+      enabled: true,
+      freeThreshold: 0,
+      maxWeightGrams: 3e4,
+      tiers: [
+        { maxGrams: 500, price: 11.9 },
+        { maxGrams: 1e3, price: 13.9 },
+        { maxGrams: 2e3, price: 16.9 },
+        { maxGrams: 5e3, price: 22.9 },
+        { maxGrams: 1e4, price: 31.9 },
+        { maxGrams: 3e4, price: 49.9 }
+      ]
+    },
+    mondial_relay: {
+      id: "mondial_relay",
+      name: "Mondial Relay Point Relais",
+      delayLabel: "3 \u2013 4 jours ouvr\xE9s",
+      enabled: true,
+      freeThreshold: 49,
+      maxWeightGrams: 3e4,
+      tiers: [
+        { maxGrams: 500, price: 4.3 },
+        { maxGrams: 1e3, price: 5.4 },
+        { maxGrams: 2e3, price: 6.6 },
+        { maxGrams: 5e3, price: 11.4 },
+        { maxGrams: 1e4, price: 14.9 },
+        { maxGrams: 3e4, price: 28.9 }
+      ]
+    },
+    click_and_collect: {
+      id: "click_and_collect",
+      name: "Click & Collect Draguignan",
+      delayLabel: "Retrait sur cr\xE9neau en boutique",
+      enabled: true,
+      freeThreshold: 0,
+      maxWeightGrams: 3e4,
+      tiers: [{ maxGrams: 3e4, price: 0 }]
+    }
+  },
+  updatedAt: TODAY_ISO
+};
+var VALID_CARRIER_IDS = ["colissimo", "chronopost", "mondial_relay", "click_and_collect"];
+var VALID_DAY_KEYS = ["0", "1", "2", "3", "4", "5", "6"];
+function cloneDefaultShippingConfig() {
+  return JSON.parse(JSON.stringify(DEFAULT_SHIPPING_CONFIG));
+}
+function estimateWeightGramsFromVolume(volume, fallbackGrams = 200) {
+  const raw = String(volume || "").trim().toLowerCase();
+  if (!raw) return fallbackGrams;
+  const kgMatch = raw.match(/(\d+(?:[.,]\d+)?)\s*kg\b/);
+  if (kgMatch) {
+    const val = parseFloat(kgMatch[1].replace(",", "."));
+    if (!Number.isNaN(val) && val > 0) return Math.min(3e4, Math.round(val * 1e3 + 80));
+  }
+  const lMatch = raw.match(/(\d+(?:[.,]\d+)?)\s*l\b/);
+  if (lMatch) {
+    const val = parseFloat(lMatch[1].replace(",", "."));
+    if (!Number.isNaN(val) && val > 0) return Math.min(3e4, Math.round(val * 1050 + 80));
+  }
+  const mlMatch = raw.match(/(\d+(?:[.,]\d+)?)\s*ml\b/);
+  if (mlMatch) {
+    const val = parseFloat(mlMatch[1].replace(",", "."));
+    if (!Number.isNaN(val) && val > 0) {
+      const containerTare = val <= 50 ? 45 : val <= 200 ? 55 : 70;
+      return Math.min(3e4, Math.max(30, Math.round(val * 1.05 + containerTare)));
+    }
+  }
+  const gMatch = raw.match(/(\d+(?:[.,]\d+)?)\s*g(?:r|rammes?)?\b/);
+  if (gMatch) {
+    const val = parseFloat(gMatch[1].replace(",", "."));
+    if (!Number.isNaN(val) && val > 0) return Math.min(3e4, Math.max(25, Math.round(val + 40)));
+  }
+  const capsMatch = raw.match(/(\d+)\s*(?:gélules?|gelules?|comprimés?|comprimes?|capsules?|sachets?|sticks?|ampoules?)/);
+  if (capsMatch) {
+    const count = parseInt(capsMatch[1], 10);
+    if (!Number.isNaN(count) && count > 0) return Math.min(3e4, Math.max(60, Math.round(count * 1.2 + 55)));
+  }
+  return fallbackGrams;
+}
+function sanitizeHHMM(value, fallback) {
+  const str = String(value || "").trim();
+  return /^([01]\d|2[0-3]):([0-5]\d)$/.test(str) ? str : fallback;
+}
+function parseTimeToMinutesServer(hhmm) {
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(hhmm || "").trim());
+  if (!m) return null;
+  return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+}
+function formatMinutesToHHMMServer(totalMinutes) {
+  const clamped = Math.max(0, Math.min(23 * 60 + 59, Math.floor(totalMinutes)));
+  const h = Math.floor(clamped / 60);
+  const m = clamped % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+function normalizeClickAndCollectSchedule(raw) {
+  const def = JSON.parse(JSON.stringify(DEFAULT_CLICK_AND_COLLECT_SCHEDULE));
+  if (!raw || typeof raw !== "object") return def;
+  const slotDurationMinutes = Number(raw.slotDurationMinutes) === 60 ? 60 : 30;
+  const preparationMinutes = Math.min(1440, Math.max(0, Math.round(Number(raw.preparationMinutes ?? def.preparationMinutes) || 0)));
+  const maxAdvanceDays = Math.min(30, Math.max(1, Math.round(Number(raw.maxAdvanceDays ?? def.maxAdvanceDays) || 14)));
+  const maxOrdersPerSlot = Math.min(100, Math.max(0, Math.round(Number(raw.maxOrdersPerSlot ?? def.maxOrdersPerSlot) || 0)));
+  const closedDates = Array.isArray(raw.closedDates) ? Array.from(
+    new Set(
+      raw.closedDates.map((d) => String(d || "").trim()).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+    )
+  ).sort().slice(0, 60) : [];
+  const allowedPostalCodes = Array.isArray(raw.allowedPostalCodes) ? Array.from(
+    new Set(
+      raw.allowedPostalCodes.map((cp) => String(cp || "").replace(/\s+/g, "").replace(/[^0-9]/g, "").slice(0, 5)).filter((cp) => /^\d{5}$/.test(cp))
+    )
+  ).sort().slice(0, 120) : [...DEFAULT_DRAGUIGNAN_POSTAL_CODES];
+  const requirePresenceConfirmation = raw.requirePresenceConfirmation !== void 0 ? Boolean(raw.requirePresenceConfirmation) : true;
+  const weeklyHours = {};
+  for (const dayKey of VALID_DAY_KEYS) {
+    const defDay = def.weeklyHours[dayKey];
+    const inDay = raw.weeklyHours?.[dayKey] || {};
+    weeklyHours[dayKey] = {
+      enabled: inDay.enabled !== void 0 ? Boolean(inDay.enabled) : defDay.enabled,
+      morningOpen: sanitizeHHMM(inDay.morningOpen, defDay.morningOpen),
+      morningClose: sanitizeHHMM(inDay.morningClose, defDay.morningClose),
+      hasAfternoon: inDay.hasAfternoon !== void 0 ? Boolean(inDay.hasAfternoon) : defDay.hasAfternoon,
+      afternoonOpen: sanitizeHHMM(inDay.afternoonOpen, defDay.afternoonOpen),
+      afternoonClose: sanitizeHHMM(inDay.afternoonClose, defDay.afternoonClose)
+    };
+  }
+  return {
+    slotDurationMinutes,
+    preparationMinutes,
+    maxAdvanceDays,
+    maxOrdersPerSlot,
+    closedDates,
+    allowedPostalCodes: allowedPostalCodes.length > 0 ? allowedPostalCodes : [...DEFAULT_DRAGUIGNAN_POSTAL_CODES],
+    requirePresenceConfirmation,
+    weeklyHours
+  };
+}
+function getParisNowParts() {
+  const now = /* @__PURE__ */ new Date();
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Paris",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  }).formatToParts(now);
+  const get = (type) => parts.find((p) => p.type === type)?.value || "00";
+  const year = parseInt(get("year"), 10);
+  const month = parseInt(get("month"), 10);
+  const day = parseInt(get("day"), 10);
+  const hour = parseInt(get("hour"), 10) % 24;
+  const minute = parseInt(get("minute"), 10);
+  const dateStr = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  return { year, month, day, dateStr, currentMinutes: hour * 60 + minute };
+}
+function buildClickAndCollectAvailability(db) {
+  const cfg = normalizeShippingConfig(db.shippingConfig);
+  const schedule = cfg.clickAndCollectSchedule;
+  const parisNow = getParisNowParts();
+  const closedSet = new Set(schedule.closedDates || []);
+  const step = schedule.slotDurationMinutes === 60 ? 60 : 30;
+  const bookingsMap = /* @__PURE__ */ new Map();
+  for (const ord of db.orders || []) {
+    if (ord?.carrier === "click_and_collect" && ord?.pickupSlot?.date && ord?.pickupSlot?.timeSlot) {
+      const k = `${ord.pickupSlot.date}|${ord.pickupSlot.timeSlot}`;
+      bookingsMap.set(k, (bookingsMap.get(k) || 0) + 1);
+    }
+  }
+  const days = [];
+  const baseUtcNoon = Date.UTC(parisNow.year, parisNow.month - 1, parisNow.day, 12, 0, 0);
+  for (let offset = 0; offset < schedule.maxAdvanceDays; offset++) {
+    const dt = new Date(baseUtcNoon + offset * 864e5);
+    const y = dt.getUTCFullYear();
+    const m = dt.getUTCMonth() + 1;
+    const d = dt.getUTCDate();
+    const dateStr = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    const dayOfWeek = String(dt.getUTCDay());
+    const dayHours = schedule.weeklyHours[dayOfWeek];
+    const isClosedDate = closedSet.has(dateStr);
+    const isOpen = Boolean(dayHours?.enabled && !isClosedDate);
+    const rawLong = new Intl.DateTimeFormat("fr-FR", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      timeZone: "UTC"
+    }).format(dt);
+    const dayLabel = offset === 0 ? `Aujourd'hui (${rawLong.split(" ").slice(1, 3).join(" ")})` : offset === 1 ? `Demain (${rawLong.split(" ").slice(1, 3).join(" ")})` : rawLong.charAt(0).toUpperCase() + rawLong.slice(1);
+    const rawShort = new Intl.DateTimeFormat("fr-FR", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      timeZone: "UTC"
+    }).format(dt);
+    const shortLabel = rawShort.charAt(0).toUpperCase() + rawShort.slice(1);
+    const hoursSummary = !isOpen ? isClosedDate ? "Fermeture exceptionnelle" : "Ferm\xE9" : dayHours.hasAfternoon ? `${dayHours.morningOpen}\u2013${dayHours.morningClose} / ${dayHours.afternoonOpen}\u2013${dayHours.afternoonClose}` : `${dayHours.morningOpen}\u2013${dayHours.morningClose}`;
+    const slots = [];
+    if (isOpen) {
+      const addWindow = (openStr, closeStr, period) => {
+        const start = parseTimeToMinutesServer(openStr);
+        const end = parseTimeToMinutesServer(closeStr);
+        if (start === null || end === null || end - start < step) return;
+        for (let t = start; t + step <= end; t += step) {
+          const timeSlot = `${formatMinutesToHHMMServer(t)} - ${formatMinutesToHHMMServer(t + step)}`;
+          const bookedCount = bookingsMap.get(`${dateStr}|${timeSlot}`) || 0;
+          const isPastToday = offset === 0 && t < parisNow.currentMinutes + schedule.preparationMinutes;
+          const isFull = schedule.maxOrdersPerSlot > 0 && bookedCount >= schedule.maxOrdersPerSlot;
+          const available = !isPastToday && !isFull;
+          slots.push({
+            timeSlot,
+            period,
+            available,
+            reason: isPastToday ? "past" : isFull ? "full" : void 0,
+            bookedCount,
+            maxOrders: schedule.maxOrdersPerSlot
+          });
+        }
+      };
+      addWindow(dayHours.morningOpen, dayHours.morningClose, "morning");
+      if (dayHours.hasAfternoon) {
+        addWindow(dayHours.afternoonOpen, dayHours.afternoonClose, "afternoon");
+      }
+    }
+    days.push({
+      date: dateStr,
+      dayOfWeek,
+      dayLabel,
+      shortLabel,
+      isOpen,
+      isClosedDate,
+      hoursSummary,
+      slots
+    });
+  }
+  return {
+    schedule,
+    storeAddress: "6 boulevard G\xE9n\xE9ral Leclerc, 83300 Draguignan",
+    days
+  };
+}
+function normalizeShippingConfig(raw) {
+  const base2 = cloneDefaultShippingConfig();
+  if (!raw || typeof raw !== "object") return base2;
+  const originPostalCode = String(raw.originPostalCode || base2.originPostalCode).replace(/[^A-Za-z0-9 -]/g, "").trim().slice(0, 10) || base2.originPostalCode;
+  const packagingWeightGrams = Math.min(5e3, Math.max(0, Math.round(Number(raw.packagingWeightGrams ?? base2.packagingWeightGrams) || 0)));
+  const defaultProductWeightGrams = Math.min(3e4, Math.max(10, Math.round(Number(raw.defaultProductWeightGrams ?? base2.defaultProductWeightGrams) || 200)));
+  const carriers = {};
+  for (const cid of VALID_CARRIER_IDS) {
+    const defC = base2.carriers[cid];
+    const inC = raw.carriers?.[cid] || {};
+    const sanitizedTiers = Array.isArray(inC.tiers) ? inC.tiers.map((t) => ({
+      maxGrams: Math.min(3e4, Math.max(1, Math.round(Number(t?.maxGrams) || 0))),
+      price: Math.min(500, Math.max(0, Number(Number(t?.price ?? 0).toFixed(2))))
+    })).filter((t) => !Number.isNaN(t.maxGrams) && t.maxGrams > 0 && !Number.isNaN(t.price)).sort((a, b) => a.maxGrams - b.maxGrams) : defC.tiers;
+    carriers[cid] = {
+      id: cid,
+      name: String(inC.name || defC.name).trim().slice(0, 60) || defC.name,
+      delayLabel: String(inC.delayLabel || defC.delayLabel).trim().slice(0, 60) || defC.delayLabel,
+      enabled: inC.enabled !== void 0 ? Boolean(inC.enabled) : defC.enabled,
+      freeThreshold: cid === "click_and_collect" ? 0 : Math.min(1e4, Math.max(0, Number(Number(inC.freeThreshold ?? defC.freeThreshold).toFixed(2)) || 0)),
+      maxWeightGrams: Math.min(3e4, Math.max(250, Math.round(Number(inC.maxWeightGrams ?? defC.maxWeightGrams) || 3e4))),
+      tiers: cid === "click_and_collect" ? [{ maxGrams: 3e4, price: 0 }] : sanitizedTiers.length > 0 ? sanitizedTiers : defC.tiers
+    };
+  }
+  return {
+    originPostalCode,
+    packagingWeightGrams,
+    defaultProductWeightGrams,
+    clickAndCollectSchedule: normalizeClickAndCollectSchedule(raw.clickAndCollectSchedule),
+    carriers,
+    updatedAt: String(raw.updatedAt || TODAY_ISO)
+  };
+}
+function formatWeightServer(grams) {
+  const safe = Math.max(0, Math.round(Number(grams) || 0));
+  if (safe >= 1e3) return `${(safe / 1e3).toFixed(2).replace(".", ",")} kg`;
+  return `${safe} g`;
+}
+function calculateShippingQuotesServer(db, items, subtotal) {
+  const cfg = normalizeShippingConfig(db.shippingConfig);
+  const defaultUnit = cfg.defaultProductWeightGrams || 200;
+  const missingWeightProducts = [];
+  const itemsWeightGrams = items.reduce((sum, item) => {
+    const qty = Math.max(0, Number(item.quantity) || 0);
+    if (qty <= 0) return sum;
+    const prodWeight = Number(item.product?.weightGrams);
+    const unitWeight = !Number.isNaN(prodWeight) && prodWeight > 0 ? Math.round(prodWeight) : estimateWeightGramsFromVolume(item.product?.volume, defaultUnit);
+    if (!unitWeight || unitWeight <= 0) {
+      missingWeightProducts.push(String(item.product?.name || item.product?.id || "Produit"));
+      return sum;
+    }
+    return sum + unitWeight * qty;
+  }, 0);
+  const packagingWeightGrams = itemsWeightGrams > 0 ? cfg.packagingWeightGrams : 0;
+  const totalWeightGrams = itemsWeightGrams + packagingWeightGrams;
+  const weightValid = items.length > 0 && missingWeightProducts.length === 0 && totalWeightGrams > 0;
+  const order = [
+    "click_and_collect",
+    "colissimo",
+    "chronopost",
+    "mondial_relay"
+  ];
+  const quotes = order.map((cid) => {
+    const c = cfg.carriers[cid];
+    if (cid === "click_and_collect") {
+      return {
+        carrier: cid,
+        name: c.name,
+        delayLabel: c.delayLabel,
+        enabled: c.enabled,
+        price: 0,
+        basePrice: 0,
+        isFree: true,
+        freeThreshold: 0,
+        totalWeightGrams,
+        source: "pickup",
+        tierLabel: "Retrait gratuit en boutique"
+      };
+    }
+    const sortedTiers = [...c.tiers || []].sort((a, b) => a.maxGrams - b.maxGrams);
+    const effWeight = Math.max(1, totalWeightGrams);
+    const matchedTier = sortedTiers.find((t) => effWeight <= t.maxGrams) || sortedTiers[sortedTiers.length - 1];
+    const exceedsMaxWeight = totalWeightGrams > (c.maxWeightGrams || 3e4);
+    const basePrice = Number(matchedTier?.price ?? 4.95);
+    const tierLabel = `Tranche \u2264 ${formatWeightServer(matchedTier?.maxGrams || 3e4)}`;
+    const freeThreshold = Number(c.freeThreshold || 0);
+    const isFree = totalWeightGrams === 0 || freeThreshold > 0 && subtotal >= freeThreshold;
+    const price = isFree ? 0 : Number(basePrice.toFixed(2));
+    return {
+      carrier: cid,
+      name: c.name,
+      delayLabel: c.delayLabel,
+      enabled: c.enabled,
+      price,
+      basePrice: Number(basePrice.toFixed(2)),
+      isFree,
+      freeThreshold,
+      totalWeightGrams,
+      source: "grid",
+      tierLabel,
+      exceedsMaxWeight
+    };
+  });
+  return {
+    itemsWeightGrams,
+    packagingWeightGrams,
+    totalWeightGrams,
+    subtotal: Number(subtotal.toFixed(2)),
+    weightValid,
+    missingWeightProducts,
+    quotes
+  };
+}
 var cachedDb = null;
 var cachedDbMtimeMs = -1;
 function getDatabase() {
@@ -62193,7 +62624,6 @@ function getDatabase() {
       orders: INITIAL_ORDERS,
       users: INITIAL_USERS,
       promoCodes: INITIAL_PROMOS,
-      prescriptions: [],
       contactMessages: [],
       chatSessions: [],
       appointments: [],
@@ -62218,7 +62648,9 @@ function getDatabase() {
       restockConfig: { ...DEFAULT_RESTOCK_CONFIG },
       restockNotifications: [],
       restockEmails: [],
-      maintenanceConfig: { ...DEFAULT_MAINTENANCE_CONFIG }
+      maintenanceConfig: { ...DEFAULT_MAINTENANCE_CONFIG },
+      shippingConfig: cloneDefaultShippingConfig(),
+      _sessionSecret: runtimeSessionSecret || (runtimeSessionSecret = import_crypto.default.randomBytes(32).toString("hex"))
     };
     saveDatabase(initialDb);
     return initialDb;
@@ -62247,10 +62679,6 @@ function getDatabase() {
       parsed.promoCodes = INITIAL_PROMOS;
       dirty = true;
     }
-    if (!Array.isArray(parsed.prescriptions)) {
-      parsed.prescriptions = [];
-      dirty = true;
-    }
     if (!Array.isArray(parsed.contactMessages)) {
       parsed.contactMessages = [];
       dirty = true;
@@ -62276,6 +62704,13 @@ function getDatabase() {
         officialDomain: ""
       };
       dirty = true;
+    }
+    if (!process.env.SESSION_SECRET) {
+      if (typeof parsed._sessionSecret !== "string" || parsed._sessionSecret.length < 32) {
+        parsed._sessionSecret = runtimeSessionSecret || import_crypto.default.randomBytes(32).toString("hex");
+        dirty = true;
+      }
+      runtimeSessionSecret = parsed._sessionSecret;
     }
     if (!parsed.webmaster || typeof parsed.webmaster !== "object") {
       parsed.webmaster = { ...DEFAULT_WEBMASTER_CONFIG, redirects: [] };
@@ -62303,6 +62738,10 @@ function getDatabase() {
       parsed.emailTemplates = DEFAULT_EMAIL_TEMPLATES.map((t) => ({ ...t }));
       dirty = true;
     } else {
+      const removedRxIds = /* @__PURE__ */ new Set(["prescription_ready", "prescription_refused"]);
+      const beforeTplLen = parsed.emailTemplates.length;
+      parsed.emailTemplates = parsed.emailTemplates.filter((t) => !removedRxIds.has(t.id));
+      if (parsed.emailTemplates.length !== beforeTplLen) dirty = true;
       const existingIds = new Set(parsed.emailTemplates.map((t) => t.id));
       for (const defTpl of DEFAULT_EMAIL_TEMPLATES) {
         if (!existingIds.has(defTpl.id)) {
@@ -62356,6 +62795,16 @@ function getDatabase() {
         ...DEFAULT_MAINTENANCE_CONFIG,
         ...parsed.maintenanceConfig
       };
+      if (parsed.maintenanceConfig.message === "Notre officine fait peau neuve pour mieux vous servir. Nous serons de retour tr\xE8s prochainement.") {
+        parsed.maintenanceConfig.message = DEFAULT_MAINTENANCE_CONFIG.message;
+        dirty = true;
+      }
+    }
+    if (!parsed.shippingConfig || typeof parsed.shippingConfig !== "object") {
+      parsed.shippingConfig = cloneDefaultShippingConfig();
+      dirty = true;
+    } else {
+      parsed.shippingConfig = normalizeShippingConfig(parsed.shippingConfig);
     }
     if (!Array.isArray(parsed.restockNotifications)) {
       parsed.restockNotifications = [];
@@ -62414,6 +62863,30 @@ function getDatabase() {
         }
       }
     }
+    if (Array.isArray(parsed.products)) {
+      for (const p of parsed.products) {
+        if (!p.slug) {
+          p.slug = ensureUniqueProductSlug(parsed.products, "", p.name, p.brand, p.id);
+          dirty = true;
+        }
+        if (!p.metaTitle) {
+          p.metaTitle = buildDefaultProductMetaTitle(p.name, p.brand, p.volume);
+          dirty = true;
+        }
+        if (!p.metaDescription) {
+          p.metaDescription = buildDefaultProductMetaDescription(p.name, p.brand, p.description, p.volume);
+          dirty = true;
+        }
+        if (!p.imageAlt) {
+          p.imageAlt = [p.name, p.brand, p.volume].filter(Boolean).join(" \u2013 ");
+          dirty = true;
+        }
+        if (!p.weightGrams || Number.isNaN(Number(p.weightGrams)) || Number(p.weightGrams) <= 0) {
+          p.weightGrams = estimateWeightGramsFromVolume(p.volume || p.contenance, parsed.shippingConfig?.defaultProductWeightGrams || 200);
+          dirty = true;
+        }
+      }
+    }
     if (dirty) {
       saveDatabase(parsed);
     } else {
@@ -62431,7 +62904,6 @@ function getDatabase() {
       restockNotifications: [],
       restockEmails: [],
       maintenanceConfig: { ...DEFAULT_MAINTENANCE_CONFIG },
-      prescriptions: [],
       contactMessages: [],
       chatSessions: [],
       appointments: [],
@@ -62536,11 +63008,15 @@ function extractAuth(req) {
   const cookies = parseCookies(req.headers.cookie);
   const authHeader = req.headers.authorization;
   const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
-  const token = bearerToken || cookies[SESSION_COOKIE_NAME];
-  if (!token) return null;
   const db = getDatabase();
   const epoch = Number(db.securityConfig?.tokenEpoch || 1);
-  return verifySessionToken(token, epoch);
+  if (bearerToken) {
+    const bearerPayload = verifySessionToken(bearerToken, epoch);
+    if (bearerPayload) return bearerPayload;
+  }
+  const cookieToken = cookies[SESSION_COOKIE_NAME];
+  if (!cookieToken) return null;
+  return verifySessionToken(cookieToken, epoch);
 }
 function attachAuth(req, _res, next) {
   const payload = extractAuth(req);
@@ -62604,20 +63080,7 @@ async function startServer() {
     },
     destroyUpgrade: false
   });
-  app.use("/uploads", (req, res, next) => {
-    const requestedFile = import_path.default.basename(req.path || "");
-    if (requestedFile.startsWith("rx-")) {
-      return res.status(403).json({ success: false, error: "Acc\xE8s direct interdit aux ordonnances m\xE9dicales." });
-    }
-    const db = getDatabase();
-    const isPrescriptionAsset = (db.prescriptions || []).some(
-      (rx) => typeof rx.fileUrl === "string" && rx.fileUrl.endsWith(`/${requestedFile}`)
-    );
-    if (isPrescriptionAsset) {
-      return res.status(403).json({ success: false, error: "Acc\xE8s authentifi\xE9 requis pour consulter une ordonnance." });
-    }
-    next();
-  }, import_express.default.static(uploadsDir, { dotfiles: "deny", maxAge: "7d" }));
+  app.use("/uploads", import_express.default.static(uploadsDir, { dotfiles: "deny", maxAge: "7d" }));
   const PORT = process.env.PORT || 3e3;
   const hasAuth = Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
   const smtpPort = parseInt(process.env.SMTP_PORT || "587", 10);
@@ -62711,7 +63174,7 @@ async function startServer() {
           productBrand: String(product.brand || ""),
           productPrice: `${Number(product.price || 0).toFixed(2)} \u20AC`,
           stockCount: String(product.stock),
-          productPath: `/produit/${encodeURIComponent(String(product.id))}`
+          productPath: `/produit/${encodeURIComponent(String(product.slug || product.id))}`
         },
         req
       );
@@ -62789,26 +63252,85 @@ async function startServer() {
     res.json(db.products);
   });
   app.post("/api/products", requireAdmin, (req, res) => {
-    const { name: name2, brand, category, price, stock, description } = req.body;
-    if (!name2 || !brand || typeof price !== "number" || Number.isNaN(price)) {
-      return res.status(400).json({ success: false, error: "Champs produit invalides." });
+    const body = req.body || {};
+    const name2 = String(body.name || "").trim();
+    const brand = String(body.brand || "").trim();
+    const category = String(body.category || "").trim();
+    const price = Number(body.price);
+    const stock = Number(body.stock ?? 0);
+    const description = String(body.description || "").trim();
+    const usage = String(body.usage || "").trim();
+    const volume = String(body.volume || body.contenance || "").trim();
+    const weightGrams = Math.round(Number(body.weightGrams));
+    const ean = String(body.ean || "").replace(/\s+/g, "").trim();
+    const image = String(body.image || "").trim();
+    if (!name2 || !brand || !category) {
+      return res.status(400).json({ success: false, error: "Le nom, la marque et la cat\xE9gorie sont obligatoires." });
+    }
+    if (Number.isNaN(price) || price <= 0) {
+      return res.status(400).json({ success: false, error: "Le prix TTC doit \xEAtre sup\xE9rieur \xE0 0 \u20AC." });
+    }
+    if (Number.isNaN(stock) || stock < 0) {
+      return res.status(400).json({ success: false, error: "Le stock initial doit \xEAtre sup\xE9rieur ou \xE9gal \xE0 0." });
+    }
+    if (!volume) {
+      return res.status(400).json({ success: false, error: "Le volume / contenance est obligatoire." });
+    }
+    if (Number.isNaN(weightGrams) || weightGrams < 1 || weightGrams > 3e4) {
+      return res.status(400).json({ success: false, error: "Le poids brut du produit est obligatoire (entre 1 g et 30 000 g)." });
+    }
+    if (!/^\d{8,14}$/.test(ean)) {
+      return res.status(400).json({ success: false, error: "Le code EAN / GTIN doit contenir entre 8 et 14 chiffres." });
+    }
+    if (description.length < 20) {
+      return res.status(400).json({ success: false, error: "La description clinique doit contenir au moins 20 caract\xE8res." });
+    }
+    if (!usage) {
+      return res.status(400).json({ success: false, error: "Les conseils d\u2019utilisation sont obligatoires." });
+    }
+    if (!image) {
+      return res.status(400).json({ success: false, error: "Une image produit est obligatoire." });
     }
     const db = getDatabase();
+    const id = `p-${Date.now()}`;
+    const slug = ensureUniqueProductSlug(db.products, body.slug, name2, brand);
+    const metaTitle = String(body.metaTitle || "").trim().slice(0, 70) || buildDefaultProductMetaTitle(name2, brand, volume);
+    const metaDescription = String(body.metaDescription || "").trim().slice(0, 170) || buildDefaultProductMetaDescription(name2, brand, description, volume);
+    const imageAlt = String(body.imageAlt || "").trim().slice(0, 160) || [name2, brand, volume].filter(Boolean).join(" \u2013 ");
+    const seoKeywords = sanitizeSeoKeywords(body.seoKeywords);
+    const canonicalUrl = sanitizeCanonicalUrl(body.canonicalUrl);
+    const parsedOldPrice = body.oldPrice !== void 0 && body.oldPrice !== null && body.oldPrice !== "" ? Number(body.oldPrice) : void 0;
     const newProduct = {
-      ...req.body,
-      name: String(name2).trim(),
-      brand: String(brand).trim(),
-      category: String(category || "Soin Visage"),
-      price: Math.max(0.1, Number(price)),
-      stock: Math.max(0, Number(stock ?? 0)),
-      description: String(description || ""),
-      ingredients: Array.isArray(req.body.ingredients) ? req.body.ingredients : [],
-      tags: Array.isArray(req.body.tags) ? req.body.tags : [],
-      id: `p-${Date.now()}`,
+      id,
+      name: name2,
+      brand,
+      category,
+      price: Math.max(0.1, price),
+      ...parsedOldPrice && !Number.isNaN(parsedOldPrice) && parsedOldPrice > price ? { oldPrice: parsedOldPrice } : {},
+      image,
+      stock: Math.max(0, Math.floor(stock)),
+      description,
+      ingredients: Array.isArray(body.ingredients) ? body.ingredients.map((s) => String(s || "").trim()).filter(Boolean) : [],
+      usage,
+      tags: Array.isArray(body.tags) ? body.tags.filter(Boolean) : [],
+      volume,
+      weightGrams,
+      ean,
+      form: String(body.form || "Soin parapharmaceutique").trim(),
+      presentation: String(body.presentation || volume).trim(),
+      contenance: String(body.contenance || volume).trim(),
+      slug,
+      metaTitle,
+      metaDescription,
+      seoKeywords,
+      imageAlt,
+      noIndex: Boolean(body.noIndex),
+      ...canonicalUrl ? { canonicalUrl } : {},
       rating: 5,
       reviewsCount: 1
     };
     db.products.unshift(newProduct);
+    syncCriticalStockNotifications(db, [newProduct]);
     saveDatabase(db);
     io2.emit("product-added", newProduct);
     io2.emit("products-updated", db.products);
@@ -62836,10 +63358,18 @@ async function startServer() {
       "usage",
       "tags",
       "volume",
+      "weightGrams",
       "ean",
       "form",
       "presentation",
-      "contenance"
+      "contenance",
+      "slug",
+      "metaTitle",
+      "metaDescription",
+      "seoKeywords",
+      "imageAlt",
+      "noIndex",
+      "canonicalUrl"
     ];
     const updated = { ...current };
     for (const key of allowedFields) {
@@ -62847,13 +63377,45 @@ async function startServer() {
         updated[key] = req.body[key];
       }
     }
+    updated.name = String(updated.name || "").trim();
+    updated.brand = String(updated.brand || "").trim();
+    updated.category = String(updated.category || "Soin Visage").trim();
+    updated.volume = String(updated.volume || updated.contenance || "").trim();
+    updated.contenance = String(updated.contenance || updated.volume || "").trim();
+    updated.ean = String(updated.ean || "").replace(/\s+/g, "").trim();
+    updated.description = String(updated.description || "").trim();
+    updated.usage = String(updated.usage || "").trim();
+    if (!updated.name || !updated.brand) {
+      return res.status(400).json({ success: false, error: "Le nom et la marque sont obligatoires." });
+    }
+    if (updated.ean && !/^\d{8,14}$/.test(updated.ean)) {
+      return res.status(400).json({ success: false, error: "Le code EAN / GTIN doit contenir entre 8 et 14 chiffres." });
+    }
+    if (req.body.weightGrams !== void 0) {
+      const parsedWeight = Math.round(Number(req.body.weightGrams));
+      if (Number.isNaN(parsedWeight) || parsedWeight < 1 || parsedWeight > 3e4) {
+        return res.status(400).json({ success: false, error: "Le poids brut doit \xEAtre compris entre 1 g et 30 000 g." });
+      }
+      updated.weightGrams = parsedWeight;
+    } else if (!updated.weightGrams || Number(updated.weightGrams) <= 0) {
+      updated.weightGrams = estimateWeightGramsFromVolume(updated.volume, db.shippingConfig?.defaultProductWeightGrams || 200);
+    }
     updated.price = Math.max(0.1, Number(updated.price));
-    updated.stock = Math.max(0, Number(updated.stock));
-    if (updated.oldPrice !== void 0 && updated.oldPrice !== null && updated.oldPrice !== "") {
+    updated.stock = Math.max(0, Math.floor(Number(updated.stock)));
+    if (updated.oldPrice !== void 0 && updated.oldPrice !== null && updated.oldPrice !== "" && Number(updated.oldPrice) > updated.price) {
       updated.oldPrice = Number(updated.oldPrice);
     } else {
       delete updated.oldPrice;
     }
+    updated.slug = ensureUniqueProductSlug(db.products, updated.slug, updated.name, updated.brand, id);
+    updated.metaTitle = String(updated.metaTitle || "").trim().slice(0, 70) || buildDefaultProductMetaTitle(updated.name, updated.brand, updated.volume);
+    updated.metaDescription = String(updated.metaDescription || "").trim().slice(0, 170) || buildDefaultProductMetaDescription(updated.name, updated.brand, updated.description, updated.volume);
+    updated.imageAlt = String(updated.imageAlt || "").trim().slice(0, 160) || [updated.name, updated.brand, updated.volume].filter(Boolean).join(" \u2013 ");
+    updated.seoKeywords = sanitizeSeoKeywords(updated.seoKeywords);
+    updated.noIndex = Boolean(updated.noIndex);
+    const safeCanonical = sanitizeCanonicalUrl(updated.canonicalUrl);
+    if (safeCanonical) updated.canonicalUrl = safeCanonical;
+    else delete updated.canonicalUrl;
     db.products[idx] = updated;
     let notifiedCount = 0;
     if (prevStock <= 0 && updated.stock > 0) {
@@ -62898,6 +63460,65 @@ async function startServer() {
     } else {
       res.status(404).json({ success: false, error: "Produit non trouv\xE9" });
     }
+  });
+  app.get("/api/shipping/public", (_req, res) => {
+    const db = getDatabase();
+    res.json(normalizeShippingConfig(db.shippingConfig));
+  });
+  app.get("/api/shipping/click-and-collect/slots", (_req, res) => {
+    const db = getDatabase();
+    const availability = buildClickAndCollectAvailability(db);
+    res.json({
+      success: true,
+      ...availability
+    });
+  });
+  app.post("/api/shipping/quote", (req, res) => {
+    const db = getDatabase();
+    const rawItems = Array.isArray(req.body?.items) ? req.body.items.slice(0, 60) : [];
+    const resolvedItems = [];
+    let subtotal = 0;
+    for (const entry of rawItems) {
+      const productId = String(entry?.productId || entry?.product?.id || "").trim();
+      const qty = Math.min(50, Math.max(0, Math.floor(Number(entry?.quantity) || 0)));
+      if (!productId || qty <= 0) continue;
+      const prod = db.products.find((p) => p.id === productId);
+      if (!prod) continue;
+      resolvedItems.push({ product: prod, quantity: qty });
+      subtotal += Number(prod.price || 0) * qty;
+    }
+    const quote = calculateShippingQuotesServer(db, resolvedItems, subtotal);
+    res.json({ success: true, ...quote });
+  });
+  app.get("/api/admin/shipping", requireAdmin, (_req, res) => {
+    const db = getDatabase();
+    res.json({
+      success: true,
+      config: normalizeShippingConfig(db.shippingConfig)
+    });
+  });
+  app.put("/api/admin/shipping", requireAdmin, (req, res) => {
+    const db = getDatabase();
+    const body = req.body || {};
+    const nextConfig = normalizeShippingConfig({
+      ...db.shippingConfig,
+      ...body,
+      updatedAt: (/* @__PURE__ */ new Date()).toISOString().split("T")[0]
+    });
+    const anyEnabled = Object.values(nextConfig.carriers).some((c) => c.enabled);
+    if (!anyEnabled) {
+      return res.status(400).json({
+        success: false,
+        error: "Au moins un mode de livraison ou de retrait doit rester actif."
+      });
+    }
+    db.shippingConfig = nextConfig;
+    saveDatabase(db);
+    io2.emit("shipping-config-updated", nextConfig);
+    res.json({
+      success: true,
+      config: nextConfig
+    });
   });
   app.post("/api/upload", requireAdmin, (req, res) => {
     uploadImage.single("image")(req, res, (err) => {
@@ -63011,7 +63632,7 @@ async function startServer() {
   app.get("/api/orders", (req, res) => {
     const db = getDatabase();
     if (!req.authUser) {
-      return res.json([]);
+      return res.status(401).json({ success: false, error: "Authentification requise pour consulter les commandes." });
     }
     if (req.authUser.role === "admin") {
       return res.json(db.orders);
@@ -63081,7 +63702,8 @@ async function startServer() {
     let serverSubtotal = 0;
     const normalizedItems = [];
     for (const cartItem of incoming.items) {
-      const prod = db.products.find((p) => p.id === cartItem.product?.id);
+      const targetProdId = cartItem.product?.id || cartItem.productId;
+      const prod = db.products.find((p) => p.id === targetProdId);
       if (!prod || prod.stock <= 0) continue;
       const requestedQty = Math.max(1, Number(cartItem.quantity) || 1);
       if (requestedQty > maxPerItem) {
@@ -63106,22 +63728,127 @@ async function startServer() {
     if (normalizedItems.length === 0) {
       return res.status(400).json({ success: false, error: "Aucun produit valide ou en stock dans la commande." });
     }
+    const carrier = VALID_CARRIER_IDS.includes(incoming.carrier) ? incoming.carrier : "colissimo";
+    const rawPayMethod = String(incoming.paymentMethod || "card");
+    const validPaymentMethods = ["card", "store_card", "store_cash", "cod"];
+    let normalizedPaymentMethod = validPaymentMethods.includes(rawPayMethod) ? rawPayMethod : "card";
+    if (carrier !== "click_and_collect" && normalizedPaymentMethod !== "card") {
+      return res.status(400).json({
+        success: false,
+        error: "Le paiement en magasin (carte ou esp\xE8ces) est r\xE9serv\xE9 uniquement au Click & Collect. Pour une livraison, veuillez r\xE9gler par carte bancaire en ligne."
+      });
+    }
     const maxCodGuest = Number(secCfg.maxCodGuestAmount) || 250;
-    if ((incoming.paymentMethod || "card") === "cod" && !req.authUser && serverSubtotal > maxCodGuest) {
+    if (normalizedPaymentMethod !== "card" && !req.authUser && serverSubtotal > maxCodGuest) {
       recordSecurityEvent(db, {
         category: "anti_sabotage",
         severity: "warning",
         event: "COD_GUEST_LIMIT",
-        detail: `Commande COD invit\xE9 bloqu\xE9e (${serverSubtotal.toFixed(2)} \u20AC > ${maxCodGuest} \u20AC).`,
+        detail: `Commande non pr\xE9pay\xE9e invit\xE9 bloqu\xE9e (${serverSubtotal.toFixed(2)} \u20AC > ${maxCodGuest} \u20AC).`,
         actor: String(incoming.shippingAddress?.email || "Visiteur"),
         ip
       });
       saveDatabase(db);
       return res.status(400).json({
         success: false,
-        error: `Pour pr\xE9venir les fausses commandes, le paiement \xE0 la livraison invit\xE9 est plafonn\xE9 \xE0 ${maxCodGuest} \u20AC. Connectez-vous ou choisissez le paiement par carte.`
+        error: `Pour pr\xE9venir les fausses commandes, le paiement au magasin sans compte est plafonn\xE9 \xE0 ${maxCodGuest} \u20AC. Connectez-vous ou choisissez le paiement par carte bancaire en ligne.`
       });
     }
+    const shippingQuote = calculateShippingQuotesServer(
+      db,
+      normalizedItems,
+      serverSubtotal
+    );
+    if (!shippingQuote.weightValid || shippingQuote.totalWeightGrams <= 0) {
+      return res.status(400).json({
+        success: false,
+        error: "Le calcul du poids du colis est obligatoire avant validation de la commande."
+      });
+    }
+    const chosenQuote = shippingQuote.quotes.find((q) => q.carrier === carrier);
+    if (!chosenQuote || !chosenQuote.enabled) {
+      return res.status(400).json({
+        success: false,
+        error: "Ce mode de livraison n\u2019est actuellement pas disponible. Veuillez en s\xE9lectionner un autre."
+      });
+    }
+    if (carrier !== "click_and_collect" && chosenQuote.exceedsMaxWeight) {
+      return res.status(400).json({
+        success: false,
+        error: `Le poids total du colis (${formatWeightServer(shippingQuote.totalWeightGrams)}) d\xE9passe la limite autoris\xE9e pour ${chosenQuote.name}. Veuillez scinder votre commande ou choisir le retrait Click & Collect.`
+      });
+    }
+    let validatedPickupSlot;
+    let validatedPresenceConfirmed = false;
+    if (carrier === "click_and_collect") {
+      const availability = buildClickAndCollectAvailability(db);
+      const allowedCps = Array.isArray(availability.schedule?.allowedPostalCodes) && availability.schedule.allowedPostalCodes.length > 0 ? availability.schedule.allowedPostalCodes : DEFAULT_DRAGUIGNAN_POSTAL_CODES;
+      const cleanCountry = String(incoming.shippingAddress?.country || "France").trim().toLowerCase();
+      const cleanPostal = String(incoming.shippingAddress?.postalCode || "").replace(/\s+/g, "").replace(/[^0-9]/g, "").slice(0, 5);
+      if (cleanCountry && cleanCountry !== "france" && cleanCountry !== "fr") {
+        return res.status(400).json({
+          success: false,
+          error: "Le Click & Collect est r\xE9serv\xE9 uniquement aux clients pr\xE9sents \xE0 Draguignan et ses alentours (France)."
+        });
+      }
+      if (cleanPostal.length !== 5 || !allowedCps.includes(cleanPostal)) {
+        return res.status(400).json({
+          success: false,
+          error: `Le Click & Collect est r\xE9serv\xE9 uniquement \xE0 Draguignan et ses alentours (le code postal ${cleanPostal || "renseign\xE9"} est hors zone). Veuillez choisir la livraison Colissimo, Chronopost ou Mondial Relay.`
+        });
+      }
+      if (availability.schedule?.requirePresenceConfirmation !== false && incoming.clickCollectPresenceConfirmed !== true) {
+        return res.status(400).json({
+          success: false,
+          error: "Vous devez confirmer votre pr\xE9sence \xE0 Draguignan ou dans ses alentours pour commander en Click & Collect."
+        });
+      }
+      validatedPresenceConfirmed = true;
+      const reqDate = String(incoming.pickupSlot?.date || "").trim();
+      const reqTimeSlot = String(incoming.pickupSlot?.timeSlot || "").trim();
+      if (!reqDate || !reqTimeSlot) {
+        return res.status(400).json({
+          success: false,
+          error: "Veuillez s\xE9lectionner un jour et un cr\xE9neau horaire dans le planning Click & Collect."
+        });
+      }
+      const matchedDay = availability.days.find((d) => d.date === reqDate);
+      if (!matchedDay || !matchedDay.isOpen) {
+        return res.status(400).json({
+          success: false,
+          error: "La boutique est ferm\xE9e \xE0 la date de retrait s\xE9lectionn\xE9e. Veuillez choisir un autre jour."
+        });
+      }
+      const matchedSlot = matchedDay.slots.find((s) => s.timeSlot === reqTimeSlot);
+      if (!matchedSlot) {
+        return res.status(400).json({
+          success: false,
+          error: "Ce cr\xE9neau ne correspond pas aux horaires d\u2019ouverture de la boutique."
+        });
+      }
+      if (!matchedSlot.available) {
+        const slotStartMin = parseTimeToMinutesServer(String(matchedSlot.timeSlot || "").split("-")[0]);
+        const parisNow = getParisNowParts();
+        const isToday = matchedDay.date === parisNow.dateStr;
+        const graceCutoff = parisNow.currentMinutes + Math.max(0, (availability.schedule?.preparationMinutes ?? 120) - 5);
+        const withinGrace = matchedSlot.reason === "past" && isToday && slotStartMin !== null && slotStartMin >= graceCutoff;
+        if (!withinGrace) {
+          return res.status(400).json({
+            success: false,
+            error: matchedSlot.reason === "full" ? "Ce cr\xE9neau Click & Collect est complet. Veuillez en choisir un autre." : "Ce cr\xE9neau est trop proche pour le d\xE9lai de pr\xE9paration. Veuillez choisir un cr\xE9neau ult\xE9rieur."
+          });
+        }
+      }
+      validatedPickupSlot = {
+        date: matchedDay.date,
+        timeSlot: matchedSlot.timeSlot,
+        label: `${matchedDay.shortLabel} \u2022 ${matchedSlot.timeSlot}`
+      };
+    }
+    const shippingFee = Number(chosenQuote.price || 0);
+    const itemsWeightGrams = shippingQuote.itemsWeightGrams;
+    const packagingWeightGrams = shippingQuote.packagingWeightGrams;
+    const totalWeightGrams = shippingQuote.totalWeightGrams;
     for (const item of normalizedItems) {
       item.product.stock = Math.max(0, item.product.stock - item.quantity);
     }
@@ -63147,22 +63874,35 @@ async function startServer() {
         }
       }
     }
-    const carrier = incoming.carrier || "colissimo";
-    const shippingFee = carrier === "click_and_collect" || serverSubtotal >= 49 ? 0 : carrier === "chronopost" ? 9.9 : carrier === "mondial_relay" ? 3.9 : 4.9;
     const totalAmount = Number(Math.max(0, serverSubtotal - discountAmount + shippingFee).toFixed(2));
     const loyaltyPointsEarned = Math.floor(totalAmount);
+    let orderId = String(incoming.id || `ORD-${Math.floor(1e3 + Math.random() * 9e3)}`).trim();
+    while (db.orders.some((o) => o.id === orderId)) {
+      orderId = `ORD-${Math.floor(1e4 + Math.random() * 9e4)}`;
+    }
+    const orderDate = incoming.date || (/* @__PURE__ */ new Date()).toISOString().replace("T", " ").substring(0, 16);
+    const isClickAndCollectOrder = carrier === "click_and_collect";
+    const paymentStatus = normalizedPaymentMethod === "card" ? "paid" : "pending_store";
     const newOrder = {
-      id: incoming.id || `ORD-${Math.floor(1e3 + Math.random() * 9e3)}`,
-      date: incoming.date || (/* @__PURE__ */ new Date()).toISOString().replace("T", " ").substring(0, 16),
+      id: orderId,
+      date: orderDate,
       items: normalizedItems,
       subtotal: Number(serverSubtotal.toFixed(2)),
       discountAmount,
       shippingFee,
+      itemsWeightGrams,
+      packagingWeightGrams,
+      totalWeightGrams,
       promoCode: appliedPromoCode,
       totalAmount,
       shippingAddress: incoming.shippingAddress,
-      paymentMethod: incoming.paymentMethod || "card",
+      paymentMethod: normalizedPaymentMethod,
+      paymentStatus,
       carrier,
+      ...validatedPickupSlot ? { pickupSlot: validatedPickupSlot } : {},
+      ...validatedPresenceConfirmed ? { clickCollectPresenceConfirmed: true } : {},
+      invoiceGenerated: !isClickAndCollectOrder,
+      ...!isClickAndCollectOrder ? { invoiceNumber: `FAC-${orderId}`, invoiceGeneratedAt: orderDate } : {},
       status: "En pr\xE9paration",
       trackingNumber: incoming.trackingNumber || `FR${Math.floor(1e8 + Math.random() * 9e8)}`,
       loyaltyPointsEarned,
@@ -63198,7 +63938,7 @@ async function startServer() {
         patientName: String(incoming.shippingAddress?.fullName || "Client"),
         orderId: newOrder.id,
         totalAmount: `${newOrder.totalAmount.toFixed(2)} \u20AC`,
-        carrier: newOrder.carrier,
+        carrier: validatedPickupSlot ? `Click & Collect Draguignan (${validatedPickupSlot.label})` : newOrder.carrier,
         trackingNumber: newOrder.trackingNumber,
         orderDate: newOrder.date
       },
@@ -63239,11 +63979,59 @@ async function startServer() {
       }
       saveDatabase(db);
       io2.emit("order-status-updated", { orderId: id, status });
+      io2.emit("order-updated", order);
       io2.emit("orders-updated", db.orders);
       res.json({ success: true, order });
     } else {
       res.status(404).json({ success: false, error: "Commande non trouv\xE9e" });
     }
+  });
+  app.post("/api/admin/orders/:id/validate-pickup", requireAdmin, async (req, res) => {
+    const { id } = req.params;
+    const db = getDatabase();
+    const order = db.orders.find((o) => o.id === id);
+    if (!order) {
+      return res.status(404).json({ success: false, error: "Commande non trouv\xE9e." });
+    }
+    if (order.carrier !== "click_and_collect") {
+      return res.status(400).json({
+        success: false,
+        error: "Cette action est r\xE9serv\xE9e aux commandes Click & Collect."
+      });
+    }
+    const requestedPay = String(req.body?.actualPaymentMethod || "").trim();
+    if (order.paymentMethod !== "card") {
+      if (requestedPay === "store_card" || requestedPay === "store_cash") {
+        order.paymentMethod = requestedPay;
+      } else if (order.paymentMethod === "cod") {
+        order.paymentMethod = "store_card";
+      }
+    }
+    const nowStr = (/* @__PURE__ */ new Date()).toISOString().replace("T", " ").substring(0, 16);
+    const prevStatus = order.status;
+    order.paymentStatus = "paid";
+    order.status = "Livr\xE9";
+    order.invoiceGenerated = true;
+    order.invoiceNumber = order.invoiceNumber || `FAC-${order.id}`;
+    order.invoiceGeneratedAt = order.invoiceGeneratedAt || nowStr;
+    order.pickupValidatedAt = order.pickupValidatedAt || nowStr;
+    order.pickupValidatedBy = req.authUser?.email || "Admin";
+    if (prevStatus !== "Livr\xE9") {
+      const orderVars = {
+        patientName: String(order.shippingAddress?.fullName || "Client"),
+        orderId: order.id,
+        totalAmount: `${Number(order.totalAmount || 0).toFixed(2)} \u20AC`,
+        carrier: order.pickupSlot ? `Click & Collect Draguignan (${order.pickupSlot.label || `${order.pickupSlot.date} ${order.pickupSlot.timeSlot}`})` : "Click & Collect Draguignan",
+        trackingNumber: String(order.trackingNumber || ""),
+        loyaltyPoints: String(order.loyaltyPointsEarned || 0)
+      };
+      await sendTemplatedEmail(db, "order_delivered", String(order.shippingAddress?.email || ""), orderVars, req);
+    }
+    saveDatabase(db);
+    io2.emit("order-status-updated", { orderId: id, status: order.status });
+    io2.emit("order-updated", order);
+    io2.emit("orders-updated", db.orders);
+    res.json({ success: true, order });
   });
   app.post("/api/orders/:id/return", requireAuth, (req, res) => {
     const { id } = req.params;
@@ -63271,159 +64059,6 @@ async function startServer() {
     saveDatabase(db);
     io2.emit("orders-updated", db.orders);
     res.json({ success: true, order });
-  });
-  app.post("/api/prescriptions", (req, res) => {
-    const ip = getClientIp(req);
-    const rl = checkRateLimit(`rx:${ip}`, "prescriptions", ip, 6, 30 * 60 * 1e3, 30 * 60 * 1e3);
-    if (!rl.allowed) {
-      return res.status(429).json({
-        success: false,
-        error: "Trop d\u2019envois d\u2019ordonnances sur une courte p\xE9riode. R\xE9essayez plus tard."
-      });
-    }
-    uploadPrescription.single("file")(req, res, (err) => {
-      if (err) {
-        return res.status(400).json({ success: false, error: err.message || "Erreur lors de l\u2019envoi du fichier." });
-      }
-      if (!req.file) {
-        return res.status(400).json({ success: false, error: "Veuillez joindre votre ordonnance (image ou PDF)." });
-      }
-      const resolved = import_path.default.resolve(req.file.path);
-      if (!resolved.startsWith(prescriptionsDir + import_path.default.sep)) {
-        return res.status(400).json({ success: false, error: "Chemin de fichier invalide." });
-      }
-      const { patientName, email, phone, deliveryMode = "click_and_collect", notes = "" } = req.body;
-      if (!patientName || !email || !phone) {
-        return res.status(400).json({ success: false, error: "Veuillez renseigner votre nom, email et t\xE9l\xE9phone." });
-      }
-      const db = getDatabase();
-      const rxId = `ORD-RX-${Math.floor(1e3 + Math.random() * 9e3)}`;
-      const newPrescription = {
-        id: rxId,
-        patientName: String(patientName).trim().slice(0, 100),
-        email: String(email).trim().slice(0, 120),
-        phone: String(phone).trim().slice(0, 30),
-        deliveryMode: deliveryMode === "delivery" ? "delivery" : "click_and_collect",
-        notes: String(notes).trim().slice(0, 800),
-        storedFileName: req.file.filename,
-        fileUrl: `/api/prescriptions/${rxId}/file`,
-        fileName: req.file.originalname,
-        status: "En attente",
-        createdAt: (/* @__PURE__ */ new Date()).toISOString().replace("T", " ").substring(0, 16),
-        userId: req.authUser?.id
-      };
-      db.prescriptions.unshift(newPrescription);
-      recordSecurityEvent(db, {
-        category: "medical_privacy",
-        severity: "info",
-        event: "PRESCRIPTION_STORED_VAULT",
-        detail: `Ordonnance ${rxId} chiffr\xE9e/isol\xE9e dans le coffre priv\xE9 officinal.`,
-        actor: newPrescription.email,
-        ip
-      });
-      saveDatabase(db);
-      io2.emit("prescriptions-updated", db.prescriptions);
-      res.json({ success: true, prescription: newPrescription });
-    });
-  });
-  app.get("/api/prescriptions", requireAuth, (req, res) => {
-    const db = getDatabase();
-    if (req.authUser.role === "admin") {
-      return res.json(db.prescriptions);
-    }
-    const emailLower = req.authUser.email.toLowerCase();
-    const mine = db.prescriptions.filter(
-      (p) => p.userId === req.authUser.id || p.email?.toLowerCase() === emailLower
-    );
-    res.json(mine);
-  });
-  app.get("/api/prescriptions/:id/file", requireAuth, (req, res) => {
-    const { id } = req.params;
-    const ip = getClientIp(req);
-    const db = getDatabase();
-    const rx = (db.prescriptions || []).find((p) => p.id === id);
-    if (!rx) {
-      return res.status(404).json({ success: false, error: "Ordonnance introuvable." });
-    }
-    const isOwnerOrAdmin = req.authUser.role === "admin" || rx.userId === req.authUser.id || String(rx.email || "").toLowerCase() === req.authUser.email.toLowerCase();
-    if (!isOwnerOrAdmin) {
-      recordSecurityEvent(db, {
-        category: "medical_privacy",
-        severity: "critical",
-        event: "PRESCRIPTION_UNAUTHORIZED_ACCESS",
-        detail: `Tentative d\u2019acc\xE8s non autoris\xE9e \xE0 l\u2019ordonnance ${id}.`,
-        actor: req.authUser.email,
-        ip
-      });
-      saveDatabase(db);
-      return res.status(403).json({ success: false, error: "Acc\xE8s strictement interdit \xE0 cette ordonnance." });
-    }
-    const rawStored = rx.storedFileName || import_path.default.basename(String(rx.fileUrl || ""));
-    const safeName = import_path.default.basename(rawStored);
-    if (!safeName) {
-      return res.status(404).json({ success: false, error: "Fichier introuvable." });
-    }
-    let resolvedPath = import_path.default.resolve(prescriptionsDir, safeName);
-    if (!resolvedPath.startsWith(prescriptionsDir + import_path.default.sep) || !import_fs.default.existsSync(resolvedPath)) {
-      const legacyPath = import_path.default.resolve(uploadsDir, safeName);
-      if (legacyPath.startsWith(uploadsDir + import_path.default.sep) && import_fs.default.existsSync(legacyPath)) {
-        resolvedPath = legacyPath;
-      } else {
-        return res.status(404).json({ success: false, error: "Fichier d\u2019ordonnance introuvable." });
-      }
-    }
-    recordSecurityEvent(db, {
-      category: "medical_privacy",
-      severity: "info",
-      event: "PRESCRIPTION_ACCESSED",
-      detail: `Consultation s\xE9curis\xE9e du document m\xE9dical ${id}.`,
-      actor: req.authUser.email,
-      ip
-    });
-    saveDatabase(db);
-    res.setHeader("Cache-Control", "no-store");
-    res.sendFile(resolvedPath);
-  });
-  app.patch("/api/prescriptions/:id", requireAdmin, async (req, res) => {
-    const { id } = req.params;
-    const { status, pharmacistNote } = req.body;
-    const allowed = ["En attente", "Valid\xE9e par le pharmacien", "Pr\xEAte en officine", "Refus\xE9e"];
-    if (status && !allowed.includes(status)) {
-      return res.status(400).json({ success: false, error: "Statut d\u2019ordonnance invalide." });
-    }
-    const db = getDatabase();
-    const rx = db.prescriptions.find((p) => p.id === id);
-    if (!rx) {
-      return res.status(404).json({ success: false, error: "Ordonnance non trouv\xE9e." });
-    }
-    const prevStatus = rx.status;
-    if (status) rx.status = status;
-    if (pharmacistNote !== void 0) rx.pharmacistNote = String(pharmacistNote);
-    if (status && status !== prevStatus) {
-      const rxVars = {
-        patientName: String(rx.patientName || "Patient"),
-        prescriptionId: rx.id,
-        prescriptionStatus: rx.status,
-        deliveryMode: rx.deliveryMode === "click_and_collect" ? "Retrait Click & Collect" : "Livraison s\xE9curis\xE9e",
-        pharmacistNote: String(rx.pharmacistNote || "Aucune remarque particuli\xE8re.")
-      };
-      if (status === "Valid\xE9e par le pharmacien" || status === "Pr\xEAte en officine") {
-        await sendTemplatedEmail(db, "prescription_ready", String(rx.email || ""), rxVars, req);
-      } else if (status === "Refus\xE9e") {
-        await sendTemplatedEmail(db, "prescription_refused", String(rx.email || ""), rxVars, req);
-      }
-    }
-    recordSecurityEvent(db, {
-      category: "admin",
-      severity: "info",
-      event: "PRESCRIPTION_STATUS_UPDATED",
-      detail: `Ordonnance ${id} pass\xE9e au statut "${rx.status}".`,
-      actor: req.authUser?.email || "Admin",
-      ip: getClientIp(req)
-    });
-    saveDatabase(db);
-    io2.emit("prescriptions-updated", db.prescriptions);
-    res.json({ success: true, prescription: rx });
   });
   app.post("/api/contact", async (req, res) => {
     const ip = getClientIp(req);
@@ -63526,7 +64161,7 @@ ${entry.message}`
         category: "anti_sabotage",
         severity: "warning",
         event: "CHAT_RATE_LIMIT_BLOCKED",
-        detail: "Rafale excessive de messages sur le tchat patient.",
+        detail: "Rafale excessive de messages sur le tchat client.",
         actor: String(visitorEmail || "anonyme"),
         ip
       });
@@ -63583,7 +64218,7 @@ ${entry.message}`
         id: `chat-ack-${Date.now()}`,
         sender: "bot",
         senderName: "Assistant Myrlan",
-        text: "Merci pour votre message. Il vient d'\xEAtre transmis \xE0 notre \xE9quipe officinale ; un pharmacien vous r\xE9pondra ici m\xEAme dans les plus brefs d\xE9lais.",
+        text: "Merci pour votre message. Il vient d'\xEAtre transmis \xE0 notre \xE9quipe parapharmacie ; un conseiller vous r\xE9pondra ici m\xEAme dans les plus brefs d\xE9lais.",
         timestamp: nowDisplay,
         createdAt: nowIso
       });
@@ -63616,7 +64251,7 @@ ${entry.message}`
     const replyMsg = {
       id: `chat-rx-${Date.now()}-${import_crypto.default.randomBytes(3).toString("hex")}`,
       sender: "pharmacist",
-      senderName: adminUser?.name ? `${adminUser.name} (Pharmacien)` : "Claire (Pharmacienne)",
+      senderName: adminUser?.name ? `${adminUser.name} (Conseiller Myrlan)` : "Claire (Conseill\xE8re Myrlan)",
       text: cleanText,
       timestamp: nowDisplay,
       createdAt: nowIso
@@ -63705,7 +64340,7 @@ ${entry.message}`
         category: "admin",
         severity: "info",
         event: "ADMIN_LOGIN",
-        detail: "Connexion valid\xE9e au back-office pharmacien.",
+        detail: "Connexion valid\xE9e au back-office administrateur.",
         actor: user.email,
         ip
       });
@@ -64323,13 +64958,16 @@ ${resetUrl}`
     for (const p of db.products) {
       const hasDesc = Boolean(p.description && String(p.description).trim().length >= 30);
       const hasValidEan = /^\d{8,14}$/.test(String(p.ean || "").trim());
+      const hasMetaTitle = Boolean(p.metaTitle && String(p.metaTitle).trim().length >= 20);
+      const hasMetaDesc = Boolean(p.metaDescription && String(p.metaDescription).trim().length >= 60);
+      const allOk = hasDesc && hasValidEan && hasMetaTitle && hasMetaDesc;
       checks.push({
-        url: `/produit/${p.id}`,
+        url: `/produit/${p.slug || p.id}`,
         label: p.name,
         category: "Produit",
-        status: hasDesc && hasValidEan ? 200 : "OK",
-        ok: hasDesc && hasValidEan,
-        note: !hasDesc ? "Description courte \xE0 enrichir" : !hasValidEan ? "Code EAN manquant ou invalide" : `EAN ${p.ean} \xB7 Stock ${p.stock}`
+        status: allOk ? 200 : "OK",
+        ok: allOk,
+        note: p.noIndex ? "Masqu\xE9 de Google (noindex actif)" : !hasDesc ? "Description courte \xE0 enrichir" : !hasValidEan ? "Code EAN manquant ou invalide" : !hasMetaTitle || !hasMetaDesc ? "Meta Title ou Meta Description \xE0 compl\xE9ter" : `SEO OK \xB7 EAN ${p.ean} \xB7 Stock ${p.stock}`
       });
       const img = String(p.image || "").trim();
       if (img.startsWith("/uploads/")) {
@@ -64364,7 +65002,6 @@ ${resetUrl}`
       products: db.products,
       orders: db.orders,
       promoCodes: db.promoCodes,
-      prescriptions: db.prescriptions,
       contactMessages: db.contactMessages,
       appointments: db.appointments,
       webmaster: db.webmaster,
@@ -64421,7 +65058,7 @@ ${resetUrl}`
         category: "anti_sabotage",
         severity: "warning",
         event: "APPOINTMENT_FLOOD_BLOCKED",
-        detail: "Tentative de saturation des cr\xE9neaux de rendez-vous officinaux bloqu\xE9e.",
+        detail: "Tentative de saturation des cr\xE9neaux de rendez-vous bloqu\xE9e.",
         actor: String(patientEmail || "anonyme"),
         ip
       });
@@ -64435,7 +65072,7 @@ ${resetUrl}`
     if (!service) {
       return res.status(400).json({ success: false, error: "Motif de rendez-vous invalide." });
     }
-    const cleanFormat = format === "visio" ? "visio" : "officine";
+    const cleanFormat = format === "visio" ? "visio" : "boutique";
     const cleanDate = String(date || "").trim();
     const cleanSlot = String(timeSlot || "").trim();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) {
@@ -64488,7 +65125,7 @@ ${resetUrl}`
         serviceLabel: appointment.serviceLabel,
         appointmentDate: appointment.date,
         appointmentSlot: appointment.timeSlot,
-        appointmentFormat: appointment.format === "visio" ? "T\xE9l\xE9conseil visio" : "\xC0 l\u2019officine"
+        appointmentFormat: appointment.format === "visio" ? "Visio / T\xE9l\xE9phone" : "En boutique"
       },
       req
     );
@@ -64515,13 +65152,13 @@ ${resetUrl}`
         "appointment_cancelled",
         String(appt.patientEmail || ""),
         {
-          patientName: String(appt.patientName || "Patient"),
+          patientName: String(appt.patientName || "Client"),
           appointmentId: appt.id,
           serviceLabel: String(appt.serviceLabel || ""),
           appointmentDate: String(appt.date || ""),
           appointmentSlot: String(appt.timeSlot || ""),
-          appointmentFormat: appt.format === "visio" ? "T\xE9l\xE9conseil visio" : "\xC0 l\u2019officine",
-          pharmacistNote: String(appt.pharmacistNote || "Annul\xE9 depuis l\u2019espace patient.")
+          appointmentFormat: appt.format === "visio" ? "Visio / T\xE9l\xE9phone" : "En boutique",
+          pharmacistNote: String(appt.pharmacistNote || "Annul\xE9 depuis l\u2019espace client.")
         },
         req
       );
@@ -64555,12 +65192,12 @@ ${resetUrl}`
     }
     if (status !== void 0 && status !== prevStatus) {
       const apptVars = {
-        patientName: String(appt.patientName || "Patient"),
+        patientName: String(appt.patientName || "Client"),
         appointmentId: appt.id,
         serviceLabel: String(appt.serviceLabel || ""),
         appointmentDate: String(appt.date || ""),
         appointmentSlot: String(appt.timeSlot || ""),
-        appointmentFormat: appt.format === "visio" ? "T\xE9l\xE9conseil visio" : "\xC0 l\u2019officine",
+        appointmentFormat: appt.format === "visio" ? "Visio / T\xE9l\xE9phone" : "En boutique",
         pharmacistNote: String(appt.pharmacistNote || "Aucune remarque compl\xE9mentaire.")
       };
       if (status === "Confirm\xE9") {
@@ -64592,7 +65229,7 @@ Policy: ${baseUrl}/confidentialite
     const db = getDatabase();
     const baseUrl = resolveBaseUrl(req, db.webmaster);
     res.json({
-      officialBrand: "Myrlan Parapharmacie & Pharmacie",
+      officialBrand: "Myrlan Parapharmacie",
       canonicalBaseUrl: db.webmaster?.canonicalBaseUrl || baseUrl,
       maxCodGuestAmount: Number(db.securityConfig?.maxCodGuestAmount || 250),
       antiPhishingNotice: "Myrlan ne vous demandera jamais votre mot de passe, code SMS ou num\xE9ro de carte bancaire par email, t\xE9l\xE9phone ou lien externe."
@@ -64637,7 +65274,6 @@ Policy: ${baseUrl}/confidentialite`;
         activeBlocksCount: activeBlocks.length,
         failedLogins24h,
         blockedBotsOrFlood24h,
-        protectedPrescriptionsCount: (db.prescriptions || []).length,
         weakAdminAccountsCount: weakAdminEmails.length
       },
       weakAdminEmails,
@@ -64645,7 +65281,7 @@ Policy: ${baseUrl}/confidentialite`;
       logs: logs.slice(0, 80),
       securityTxtPreview,
       headersEnabled: [
-        { name: "Coffre Ordonnances Priv\xE9", value: "Acc\xE8s authentifi\xE9 strict (/api/prescriptions/:id/file)" },
+        { name: "Sessions Sign\xE9es HMAC", value: "Cookies HttpOnly + r\xE9vocation globale instantan\xE9e" },
         { name: "Anti-Brute Force Auth", value: "Blocage 15 min apr\xE8s 5 \xE9checs de connexion" },
         { name: "Content-Security-Policy", value: "Strict self + Google Analytics autoris\xE9" },
         { name: "X-Content-Type-Options", value: "nosniff" },
@@ -64922,7 +65558,7 @@ Policy: ${baseUrl}/confidentialite`;
     const campaignTpl = {
       id: "newsletter_campaign",
       name: `Campagne : ${cleanSubject.slice(0, 42)}`,
-      statusLabel: "Newsletter Officinale",
+      statusLabel: "Newsletter Parapharmacie",
       subject: cleanSubject,
       heading: cleanHeading,
       body: cleanBody,
@@ -65068,7 +65704,7 @@ Policy: ${baseUrl}/confidentialite`;
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">
     <tr>
       <td style="background:#0f172a;padding:18px 24px;color:#ffffff;">
-        <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#93c5fd;">Myrlan Officine \xB7 Bon de R\xE9approvisionnement</div>
+        <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#93c5fd;">Myrlan Parapharmacie \xB7 Bon de R\xE9approvisionnement</div>
         <div style="font-size:18px;font-weight:800;margin-top:4px;">${escapeHtmlForEmail(cleanSubject)}</div>
       </td>
     </tr>
@@ -65089,7 +65725,7 @@ Policy: ${baseUrl}/confidentialite`;
     </tr>
     <tr>
       <td style="padding:14px 24px;background:#f8fafc;border-top:1px solid #e2e8f0;color:#64748b;font-size:11px;">
-        Myrlan Parapharmacie \u2014 15 rue de la R\xE9publique, 69002 Lyon \xB7 \xC9mis par ${escapeHtmlForEmail(req.authUser?.email || "Pharmacien")}
+        Myrlan Parapharmacie \u2014 6 boulevard G\xE9n\xE9ral Leclerc, 83300 Draguignan \xB7 \xC9mis par ${escapeHtmlForEmail(req.authUser?.email || "Administrateur")}
       </td>
     </tr>
   </table>
