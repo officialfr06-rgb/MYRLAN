@@ -1,15 +1,17 @@
-import React, { useState } from 'react';
-import { X, User, Lock, Mail, KeyRound, UserPlus, LogIn, LogOut, ShieldCheck, Package, MapPin } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, User, Lock, Mail, KeyRound, UserPlus, LogIn, LogOut, ShieldCheck, Package, MapPin, ShoppingBag } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { setAuthToken } from '../utils/authToken';
 
 export const AccountModal: React.FC = () => {
   const {
     userProfile, updateUserProfile, isAccountOpen, setIsAccountOpen,
+    accountAuthMode, pendingCheckoutAfterAuth, setPendingCheckoutAfterAuth,
+    setIsCheckoutOpen, cart,
     showToast, setIsAdminMode, currentUser, setCurrentUser, logoutUser, navigate
   } = useShop();
 
-  const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgot'>('login');
+  const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgot'>(accountAuthMode || 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -17,7 +19,25 @@ export const AccountModal: React.FC = () => {
   const [editName, setEditName] = useState(currentUser?.name || '');
   const [authError, setAuthError] = useState('');
 
+  useEffect(() => {
+    if (isAccountOpen) {
+      setAuthMode(accountAuthMode);
+      setAuthError('');
+    }
+  }, [isAccountOpen, accountAuthMode]);
+
+  useEffect(() => {
+    if (currentUser?.name) {
+      setEditName(currentUser.name);
+    }
+  }, [currentUser?.name]);
+
   if (!isAccountOpen) return null;
+
+  const handleCloseModal = () => {
+    setPendingCheckoutAfterAuth(false);
+    setIsAccountOpen(false);
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,14 +53,23 @@ export const AccountModal: React.FC = () => {
       if (data.success && data.user) {
         if (data.token) setAuthToken(data.token);
         setCurrentUser(data.user);
+        const shouldContinueToCheckout = pendingCheckoutAfterAuth && data.user.role !== 'admin' && cart.length > 0;
+        setPendingCheckoutAfterAuth(false);
+
         if (data.user.role === 'admin') {
           setIsAdminMode(true);
           showToast(`Connexion Administrateur réussie ! Bienvenue ${data.user.name}.`);
+          setIsAccountOpen(false);
+        } else if (shouldContinueToCheckout) {
+          setIsAdminMode(false);
+          setIsAccountOpen(false);
+          setIsCheckoutOpen(true);
+          showToast(`Connexion réussie ! Vous pouvez finaliser votre commande, ${data.user.name}.`);
         } else {
           setIsAdminMode(false);
           showToast(`Connexion réussie ! Bienvenue ${data.user.name}.`);
+          setIsAccountOpen(false);
         }
-        setIsAccountOpen(false);
       } else {
         const msg = data.error || 'Email ou mot de passe incorrect.';
         setAuthError(msg);
@@ -55,6 +84,7 @@ export const AccountModal: React.FC = () => {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    setAuthError('');
     try {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
@@ -67,13 +97,24 @@ export const AccountModal: React.FC = () => {
         if (data.token) setAuthToken(data.token);
         setCurrentUser(data.user);
         setIsAdminMode(false);
-        showToast('Compte client créé avec succès !');
+        const shouldContinueToCheckout = pendingCheckoutAfterAuth && cart.length > 0;
+        setPendingCheckoutAfterAuth(false);
         setIsAccountOpen(false);
+        if (shouldContinueToCheckout) {
+          setIsCheckoutOpen(true);
+          showToast('Espace client créé ! Vous pouvez maintenant finaliser votre commande.');
+        } else {
+          showToast('Compte client créé avec succès !');
+        }
       } else {
-        showToast(data.error || "Erreur lors de la création du compte.");
+        const msg = data.error || "Erreur lors de la création du compte.";
+        setAuthError(msg);
+        showToast(msg);
       }
     } catch {
-      showToast('Erreur de connexion au serveur.');
+      const msg = 'Erreur de connexion au serveur.';
+      setAuthError(msg);
+      showToast(msg);
     }
   };
 
@@ -118,7 +159,7 @@ export const AccountModal: React.FC = () => {
             </h2>
           </div>
           <button
-            onClick={() => setIsAccountOpen(false)}
+            onClick={handleCloseModal}
             className="p-2 text-blue-200 hover:text-white rounded-full transition-colors"
           >
             <X className="w-5 h-5" />
@@ -215,19 +256,31 @@ export const AccountModal: React.FC = () => {
             </form>
           </div>
         ) : (
-          <div className="p-6 sm:p-8 space-y-6">
+          <div className="p-6 sm:p-8 space-y-5">
+
+            {pendingCheckoutAfterAuth && (
+              <div className="p-3.5 rounded-2xl bg-blue-50 border border-blue-200 text-xs text-blue-950 flex items-start gap-2.5">
+                <ShoppingBag className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-bold text-blue-900">Espace client obligatoire avant commande</div>
+                  <p className="text-blue-800 mt-0.5 leading-relaxed">
+                    Créez votre espace client ci-dessous (ou connectez-vous) pour passer votre commande, suivre votre livraison et retrouver vos factures.
+                  </p>
+                </div>
+              </div>
+            )}
 
             <div className="flex bg-gray-100 p-1 rounded-2xl">
               <button
                 type="button"
-                onClick={() => setAuthMode('login')}
+                onClick={() => { setAuthMode('login'); setAuthError(''); }}
                 className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all ${authMode === 'login' ? 'bg-white text-blue-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
               >
                 Connexion
               </button>
               <button
                 type="button"
-                onClick={() => setAuthMode('register')}
+                onClick={() => { setAuthMode('register'); setAuthError(''); }}
                 className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all ${authMode === 'register' ? 'bg-white text-blue-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
               >
                 Créer un compte client
@@ -363,11 +416,18 @@ export const AccountModal: React.FC = () => {
                   </select>
                 </div>
 
+                {authError && (
+                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
+                    {authError}
+                  </div>
+                )}
+
                 <button
                   type="submit"
                   className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md flex items-center justify-center gap-2"
                 >
-                  <UserPlus className="w-4 h-4" /> Créer mon compte client
+                  <UserPlus className="w-4 h-4" />
+                  {pendingCheckoutAfterAuth ? 'Créer mon compte et continuer' : 'Créer mon compte client'}
                 </button>
               </form>
             )}

@@ -21,6 +21,14 @@ const ROUTE_SEO_META: Record<string, { title: string; description: string }> = {
     title: 'Diagnostic Routine Peau & Bien-être Sur-Mesure | Myrlan',
     description: 'Répondez à 4 questions simples et obtenez votre routine dermo-cosmétique et bien-être recommandée par nos conseillers parapharmacie.'
   },
+  '/routine': {
+    title: 'Créateur de Routine Matin & Soir (-10% Pack) | Myrlan Parapharmacie',
+    description: 'Composez votre routine visage ou bien-être étape par étape (3 produits ou plus) avec ordre d’application imprimable et remise automatique de -10%.'
+  },
+  '/click-collect-express': {
+    title: 'Click & Collect Express sur Photo ou Liste à Draguignan | Myrlan',
+    description: 'Prenez une photo de votre produit ou déposez votre liste : notre équipe à Draguignan prépare votre panier au comptoir en retrait express.'
+  },
   '/rendez-vous': {
     title: 'Prendre Rendez-vous Conseil en Boutique ou Visio | Myrlan Parapharmacie',
     description: 'Réservez votre créneau en ligne pour un bilan dermo-cosmétique, conseil micronutrition, protection solaire ou maternité.'

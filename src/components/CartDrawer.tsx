@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   X, Trash2, ShoppingBag, ArrowRight, ShieldCheck, Tag,
-  CheckCircle, AlertTriangle, MessageCircle, Scale
+  CheckCircle, AlertTriangle, MessageCircle, Scale, UserPlus
 } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { SafetySensitivityProfile } from '../types';
@@ -31,7 +31,10 @@ export const CartDrawer: React.FC = () => {
     appliedPromo,
     setAppliedPromo,
     validatePromoCode,
-    shippingConfig
+    shippingConfig,
+    currentUser,
+    openAccountModal,
+    showToast
   } = useShop();
 
   const [promoCodeInput, setPromoCodeInput] = useState('');
@@ -329,14 +332,33 @@ export const CartDrawer: React.FC = () => {
               </div>
             </div>
 
+            {!currentUser && (
+              <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-950 flex items-start gap-2">
+                <UserPlus className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
+                <span>
+                  <strong>Espace client requis :</strong> vous devez créer votre compte client (ou vous connecter) avant de passer votre commande.
+                </span>
+              </div>
+            )}
+
             <button
               onClick={() => {
+                if (!currentUser) {
+                  setIsCartOpen(false);
+                  openAccountModal({ mode: 'register', continueToCheckout: true });
+                  showToast('Veuillez créer votre espace client ou vous connecter avant de passer votre commande.');
+                  return;
+                }
                 setIsCartOpen(false);
                 setIsCheckoutOpen(true);
               }}
               className="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-lg shadow-blue-600/30 transition-all flex items-center justify-center gap-2 text-sm"
             >
-              <span>Passer la commande sécurisée</span>
+              <span>
+                {currentUser
+                  ? 'Passer la commande sécurisée'
+                  : 'Créer mon espace client pour commander'}
+              </span>
               <ArrowRight className="w-4 h-4" />
             </button>
 

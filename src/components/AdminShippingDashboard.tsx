@@ -14,7 +14,10 @@ import {
   Clock,
   Calendar,
   Copy,
-  X
+  X,
+  CreditCard,
+  Store,
+  Banknote
 } from 'lucide-react';
 import {
   ClickAndCollectScheduleConfig,
@@ -79,6 +82,19 @@ export const AdminShippingDashboard: React.FC<AdminShippingDashboardProps> = ({ 
   const activeCarrierCfg = config.carriers[selectedCarrier];
   const schedule: ClickAndCollectScheduleConfig =
     config.clickAndCollectSchedule || DEFAULT_CLICK_AND_COLLECT_SCHEDULE;
+  const paymentMethods = config.paymentMethods || { card: true, store_card: true, store_cash: true };
+
+  const togglePaymentMethod = (key: 'card' | 'store_card' | 'store_cash', enabled: boolean) => {
+    const next = { ...paymentMethods, [key]: enabled };
+    if (!next.card && !next.store_card && !next.store_cash) {
+      showToast('Au moins un moyen de paiement doit rester activé.');
+      return;
+    }
+    setConfig(prev => ({
+      ...prev,
+      paymentMethods: next
+    }));
+  };
 
   const updateSchedule = (patch: Partial<ClickAndCollectScheduleConfig>) => {
     setConfig(prev => ({
@@ -283,11 +299,11 @@ export const AdminShippingDashboard: React.FC<AdminShippingDashboardProps> = ({ 
           <div className="flex items-center gap-2">
             <Truck className="w-5 h-5 text-blue-700" />
             <h2 className="text-base font-bold text-slate-900">
-              Livraison par poids &amp; Planning Click &amp; Collect
+              Livraison par poids, Paiements &amp; Planning Click &amp; Collect
             </h2>
           </div>
           <p className="text-xs text-slate-500">
-            Fixez librement vos prix par tranche de poids pour chaque transporteur et définissez vos horaires d’ouverture pour les créneaux de retrait Click &amp; Collect.
+            Activez ou désactivez vos moyens de paiement, fixez vos prix par tranche de poids et définissez vos horaires Click &amp; Collect.
           </p>
         </div>
         <button
@@ -346,6 +362,92 @@ export const AdminShippingDashboard: React.FC<AdminShippingDashboardProps> = ({ 
           <div className="text-xl font-black text-slate-900">{enabledCarriersCount} / 4 actifs</div>
           <div className="text-[11px] text-slate-400">Départ CP {config.originPostalCode} (Draguignan)</div>
         </div>
+      </div>
+
+      {/* Payment Methods Activation / Deactivation */}
+      <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div className="flex items-center gap-2">
+            <CreditCard className="w-4 h-4 text-blue-700" />
+            <h3 className="text-sm font-bold text-slate-900">Moyens de paiement acceptés au passage en caisse</h3>
+          </div>
+          <span className="text-[11px] font-semibold text-slate-500">
+            {[paymentMethods.card, paymentMethods.store_card, paymentMethods.store_cash].filter(Boolean).length} / 3 actifs
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+          {[
+            {
+              key: 'card' as const,
+              title: 'Carte bancaire en ligne',
+              desc: 'Paiement immédiat sécurisé sur le site (livraison et Click & Collect).',
+              icon: CreditCard,
+              badge: 'En ligne'
+            },
+            {
+              key: 'store_card' as const,
+              title: 'Carte bancaire au magasin',
+              desc: 'Règlement sur terminal TPE lors du retrait Click & Collect en boutique.',
+              icon: Store,
+              badge: 'Click & Collect'
+            },
+            {
+              key: 'store_cash' as const,
+              title: 'Espèces au magasin',
+              desc: 'Règlement en espèces au comptoir lors du retrait Click & Collect.',
+              icon: Banknote,
+              badge: 'Click & Collect'
+            }
+          ].map(item => {
+            const Icon = item.icon;
+            const active = paymentMethods[item.key];
+            return (
+              <div
+                key={item.key}
+                className={`p-4 rounded-xl border transition-all flex flex-col justify-between gap-3 ${
+                  active ? 'bg-blue-50/40 border-blue-200' : 'bg-slate-50/80 border-slate-200 opacity-75'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                      active ? 'bg-blue-700 text-white' : 'bg-slate-200 text-slate-500'
+                    }`}>
+                      <Icon className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <div className="font-bold text-slate-900">{item.title}</div>
+                      <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                        {item.badge}
+                      </span>
+                    </div>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={active}
+                      onChange={(e) => togglePaymentMethod(item.key, e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <div className="w-10 h-5 bg-slate-300 rounded-full peer peer-checked:bg-emerald-600 peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all"></div>
+                  </label>
+                </div>
+                <p className="text-[11px] text-slate-600 leading-relaxed">{item.desc}</p>
+                <div className="text-[11px] font-bold">
+                  {active ? (
+                    <span className="text-emerald-700">● Activé pour les clients</span>
+                  ) : (
+                    <span className="text-slate-400">○ Désactivé (masqué au paiement)</span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <p className="text-[11px] text-slate-500">
+          Cliquez sur <strong>Enregistrer la configuration</strong> en haut à droite pour appliquer immédiatement vos choix sur la boutique et bloquer côté serveur tout moyen désactivé.
+        </p>
       </div>
 
       {/* General Weight & Origin Settings */}

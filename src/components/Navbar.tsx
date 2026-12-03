@@ -43,6 +43,8 @@ export const Navbar: React.FC = () => {
 
   const navLinks = [
     { path: '/', label: 'Catalogue' },
+    { path: '/routine', label: 'Routine -10%' },
+    { path: '/click-collect-express', label: 'Express Photo/Liste' },
     { path: '/diagnostic', label: 'Diagnostic' },
     { path: '/rendez-vous', label: 'Rendez-vous' },
     { path: '/marques', label: 'Marques' },

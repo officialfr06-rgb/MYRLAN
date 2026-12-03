@@ -5,14 +5,15 @@ import {
   Store, LogOut, LogIn, X, CheckCircle, ExternalLink, ChevronRight,
   Menu, Eye, Printer, ArrowUpRight, Filter, Euro, BarChart3,
   MessageCircle, Send, Globe, Calendar, ShieldAlert, Download, Palette, MailCheck, Megaphone, Bell, Truck,
-  CreditCard, Banknote, Clock, RefreshCw
+  CreditCard, Banknote, Clock, RefreshCw, Camera, FileText, Layout, BookOpen, Star
 } from 'lucide-react';
 import { io } from 'socket.io-client';
 import { useShop } from '../context/ShopContext';
 import { CATEGORIES } from '../data/mockProducts';
 import {
   Product, Order, AdminUserSummary, ContactMessage, ChatSession,
-  PharmacyAppointment, RestockConfig, RestockNotification, RestockEmailRecord
+  PharmacyAppointment, RestockConfig, RestockNotification, RestockEmailRecord,
+  ClickCollectExpressRequest
 } from '../types';
 import { AdminAnalyticsCharts } from './AdminAnalyticsCharts';
 import { AdminStockDashboard } from './AdminStockDashboard';
@@ -23,10 +24,16 @@ import { AdminDesignDashboard } from './AdminDesignDashboard';
 import { AdminEmailTemplatesDashboard } from './AdminEmailTemplatesDashboard';
 import { AdminCrmDashboard } from './AdminCrmDashboard';
 import { AdminShippingDashboard } from './AdminShippingDashboard';
+import { AdminExpressClickCollectDashboard } from './AdminExpressClickCollectDashboard';
+import { AdminMenuEditor } from './AdminMenuEditor';
+import { AdminVisualPageEditor, CustomCustomPage } from './AdminVisualPageEditor';
+import { AdminBlogEditor } from './AdminBlogEditor';
+import { AdminReviewsDashboard } from './AdminReviewsDashboard';
 import { RestockEmailModal } from './RestockEmailModal';
 import { AdminProductFormModal, ProductFormPayload } from './AdminProductFormModal';
 import { authFetch } from '../utils/authToken';
 import { downloadOrderInvoicePdf } from '../utils/invoicePdf';
+import { downloadSiteFeaturesPdf } from '../utils/featuresPdf';
 import {
   formatPickupSlotSummary,
   formatWeight,
@@ -39,6 +46,7 @@ import {
 type AdminTab =
   | 'overview'
   | 'orders'
+  | 'express'
   | 'appointments'
   | 'stock_levels'
   | 'inventory'
@@ -47,7 +55,11 @@ type AdminTab =
   | 'users'
   | 'messages'
   | 'crm'
+  | 'reviews'
   | 'design'
+  | 'menu_editor'
+  | 'visual_pages'
+  | 'blog_editor'
   | 'email_templates'
   | 'webmaster'
   | 'security';
@@ -96,6 +108,8 @@ export const AdminDashboard: React.FC = () => {
   const [contactMessages, setContactMessages] = useState<ContactMessage[]>([]);
   const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
   const [appointments, setAppointments] = useState<PharmacyAppointment[]>([]);
+  const [expressRequests, setExpressRequests] = useState<ClickCollectExpressRequest[]>([]);
+  const [customPages, setCustomPages] = useState<CustomCustomPage[]>([]);
 
   // Automatic Critical Stock Notification & Restock Email state
   const [restockConfig, setRestockConfig] = useState<RestockConfig>({
@@ -155,6 +169,20 @@ export const AdminDashboard: React.FC = () => {
       })
       .catch(() => {});
 
+    authFetch('/api/admin/click-collect-express')
+      .then(r => r.json())
+      .then(d => {
+        if (Array.isArray(d)) setExpressRequests(d);
+      })
+      .catch(() => {});
+
+    authFetch('/api/admin/custom-pages')
+      .then(r => r.json())
+      .then(d => {
+        if (Array.isArray(d)) setCustomPages(d);
+      })
+      .catch(() => {});
+
     authFetch('/api/admin/restock')
       .then(r => r.json())
       .then(d => {
@@ -190,6 +218,10 @@ export const AdminDashboard: React.FC = () => {
 
     socket.on('appointments-updated', (updatedAppts: PharmacyAppointment[]) => {
       if (Array.isArray(updatedAppts)) setAppointments(updatedAppts);
+    });
+
+    socket.on('express-requests-updated', (updatedExpress: ClickCollectExpressRequest[]) => {
+      if (Array.isArray(updatedExpress)) setExpressRequests(updatedExpress);
     });
 
     socket.on('restock-notifications-updated', (updatedNotifs: RestockNotification[]) => {
@@ -312,6 +344,10 @@ export const AdminDashboard: React.FC = () => {
   );
   const restockWatchCount = useMemo(() => products.filter(p => p.stock <= Math.max(criticalThreshold, 15)).length, [products, criticalThreshold]);
   const confirmedApptsCount = useMemo(() => appointments.filter(a => a.status === 'Confirmé').length, [appointments]);
+  const pendingExpressCount = useMemo(
+    () => expressRequests.filter(r => r.status === 'Reçue' || r.status === 'En préparation').length,
+    [expressRequests]
+  );
   const unreadContactCount = useMemo(() => contactMessages.filter(m => m.status === 'Nouveau').length, [contactMessages]);
   const unreadChatCount = useMemo(() => chatSessions.reduce((sum, s) => sum + (Number(s.unreadByAdmin) || 0), 0), [chatSessions]);
   const unreadMessagesCount = unreadContactCount + unreadChatCount;
@@ -583,6 +619,7 @@ export const AdminDashboard: React.FC = () => {
       title: 'Activité Boutique',
       items: [
         { id: 'orders', label: 'Commandes', icon: <Package className="w-4 h-4" />, badge: pendingOrdersCount, badgeColor: 'bg-blue-100 text-blue-800' },
+        { id: 'express', label: 'C&C Express Photo', icon: <Camera className="w-4 h-4" />, badge: pendingExpressCount, badgeColor: 'bg-emerald-100 text-emerald-800' },
         { id: 'appointments', label: 'Rendez-vous', icon: <Calendar className="w-4 h-4" />, badge: confirmedApptsCount, badgeColor: 'bg-blue-100 text-blue-800' },
         { id: 'messages', label: 'Messages Clients', icon: <Mail className="w-4 h-4" />, badge: unreadMessagesCount, badgeColor: 'bg-rose-100 text-rose-700' }
       ]
@@ -592,7 +629,7 @@ export const AdminDashboard: React.FC = () => {
       items: [
         { id: 'stock_levels', label: 'Niveaux de stock', icon: <BarChart3 className="w-4 h-4" />, badge: restockWatchCount, badgeColor: 'bg-amber-100 text-amber-800' },
         { id: 'inventory', label: 'Catalogue & Stocks', icon: <ShoppingBag className="w-4 h-4" />, badge: lowStockProducts.length, badgeColor: 'bg-rose-100 text-rose-700' },
-        { id: 'shipping', label: 'Livraison & Poids', icon: <Truck className="w-4 h-4" /> },
+        { id: 'shipping', label: 'Livraison & Paiements', icon: <Truck className="w-4 h-4" /> },
         { id: 'promos', label: 'Codes Promo', icon: <Tag className="w-4 h-4" /> }
       ]
     },
@@ -600,6 +637,7 @@ export const AdminDashboard: React.FC = () => {
       title: 'Annuaire & CRM',
       items: [
         { id: 'users', label: 'Clients & Comptes', icon: <Users className="w-4 h-4" /> },
+        { id: 'reviews', label: 'Avis & Google Maps', icon: <Star className="w-4 h-4" /> },
         { id: 'crm', label: 'CRM & Newsletter', icon: <Megaphone className="w-4 h-4" /> }
       ]
     },
@@ -607,6 +645,9 @@ export const AdminDashboard: React.FC = () => {
       title: 'Design & Webmaster',
       items: [
         { id: 'design', label: 'Design & Hero', icon: <Palette className="w-4 h-4" /> },
+        { id: 'blog_editor', label: 'Blog & Histoire', icon: <BookOpen className="w-4 h-4" /> },
+        { id: 'menu_editor', label: 'Menu de Navigation', icon: <Menu className="w-4 h-4" /> },
+        { id: 'visual_pages', label: 'Éditeur de Pages', icon: <Layout className="w-4 h-4" /> },
         { id: 'email_templates', label: 'Templates Emails', icon: <MailCheck className="w-4 h-4" /> },
         { id: 'webmaster', label: 'Sitemap & SEO', icon: <Globe className="w-4 h-4" /> },
         { id: 'security', label: 'Sécurité & Pare-feu', icon: <ShieldAlert className="w-4 h-4" /> }
@@ -617,15 +658,20 @@ export const AdminDashboard: React.FC = () => {
   const sectionTitleMap: Record<AdminTab, string> = {
     overview: 'Vue d’ensemble',
     orders: 'Commandes & Expéditions',
+    express: 'Click & Collect Express (Photo / Liste)',
     appointments: 'Rendez-vous & Conseils Parapharmacie',
     stock_levels: 'Niveaux de stock & Réapprovisionnement',
     inventory: 'Catalogue & Stocks',
-    shipping: 'Livraison par Poids & Tarifs Transporteurs',
+    shipping: 'Livraison, Moyens de Paiement & Click & Collect',
     promos: 'Codes Promo & Remises',
     users: 'Clients & Comptes',
+    reviews: 'Avis Clients Produits & Google Maps',
     messages: 'Messages Clients',
     crm: 'CRM, Newsletter & Parrainage',
     design: 'Design & Modèles Hero',
+    blog_editor: 'Blog, Conseils & Histoire de l’entreprise',
+    menu_editor: 'Personnalisation du Menu Principal',
+    visual_pages: 'Éditeur Visuel de Pages',
     email_templates: 'Templates Emails & Notifications',
     webmaster: 'Outils Webmaster & SEO',
     security: 'Sécurité, Pare-feu & Anti-Phishing'
@@ -730,6 +776,16 @@ export const AdminDashboard: React.FC = () => {
             <LogOut className="w-3.5 h-3.5" /> Quitter
           </button>
         </div>
+        <button
+          type="button"
+          onClick={() => {
+            downloadSiteFeaturesPdf();
+            showToast('Fiche PDF des fonctionnalités téléchargée.');
+          }}
+          className="w-full px-2.5 py-2 rounded-lg bg-slate-800/80 hover:bg-blue-900/60 text-slate-200 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-colors"
+        >
+          <FileText className="w-3.5 h-3.5 text-blue-300" /> Télécharger Fiche PDF
+        </button>
       </div>
     </div>
   );
@@ -909,6 +965,18 @@ export const AdminDashboard: React.FC = () => {
               )}
             </div>
 
+            <button
+              type="button"
+              onClick={() => {
+                downloadSiteFeaturesPdf();
+                showToast('Fiche PDF des fonctionnalités téléchargée.');
+              }}
+              title="Télécharger la documentation complète des fonctionnalités du site en PDF"
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg whitespace-nowrap"
+            >
+              <Download className="w-3.5 h-3.5 text-blue-700" />
+              <span>Fiche PDF</span>
+            </button>
             <button
               onClick={() => navigate('/')}
               className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg whitespace-nowrap"
@@ -1993,6 +2061,18 @@ export const AdminDashboard: React.FC = () => {
             />
           )}
 
+          {activeTab === 'blog_editor' && (
+            <AdminBlogEditor showToast={showToast} />
+          )}
+
+          {activeTab === 'visual_pages' && (
+            <AdminVisualPageEditor
+              customPages={customPages}
+              onPagesChange={setCustomPages}
+              showToast={showToast}
+            />
+          )}
+
           {/* ========================================================== */}
           {/* VIEW 9: EMAIL TEMPLATES & NOTIFICATIONS                    */}
           {/* ========================================================== */}
@@ -2015,7 +2095,18 @@ export const AdminDashboard: React.FC = () => {
           )}
 
           {/* ========================================================== */}
-          {/* VIEW 10: PHARMACY APPOINTMENTS                             */}
+          {/* VIEW 10: CLICK & COLLECT EXPRESS (PHOTO / LISTE)           */}
+          {/* ========================================================== */}
+          {activeTab === 'express' && (
+            <AdminExpressClickCollectDashboard
+              requests={expressRequests}
+              onRequestsChange={setExpressRequests}
+              showToast={showToast}
+            />
+          )}
+
+          {/* ========================================================== */}
+          {/* VIEW 10B: PHARMACY APPOINTMENTS                            */}
           {/* ========================================================== */}
           {activeTab === 'appointments' && (
             <AdminAppointmentsDashboard showToast={showToast} />
@@ -2024,6 +2115,10 @@ export const AdminDashboard: React.FC = () => {
           {/* ========================================================== */}
           {activeTab === 'crm' && (
             <AdminCrmDashboard showToast={showToast} />
+          )}
+
+          {activeTab === 'reviews' && (
+            <AdminReviewsDashboard showToast={showToast} />
           )}
 
           {/* ========================================================== */}
@@ -2142,14 +2237,16 @@ export const AdminDashboard: React.FC = () => {
               {/* Status Stepper */}
               <div className="space-y-2">
                 <div className="font-bold text-slate-700">Statut d’expédition</div>
-                <div className="grid grid-cols-2 gap-2">
-                  {(['En préparation', 'Expédié', 'En cours de livraison', 'Livré'] as const).map(st => (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {(['En préparation', 'Expédié', 'En cours de livraison', 'Livré', 'Annulée'] as const).map(st => (
                     <button
                       key={st}
                       onClick={() => updateOrderStatus(selectedOrder.id, st)}
                       className={`py-2 px-3 rounded-lg border text-xs font-semibold transition-colors ${
                         selectedOrder.status === st
-                          ? 'bg-blue-700 text-white border-blue-700'
+                          ? st === 'Annulée'
+                            ? 'bg-rose-600 text-white border-rose-600'
+                            : 'bg-blue-700 text-white border-blue-700'
                           : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                       }`}
                     >

@@ -10,7 +10,8 @@ import {
   Upload,
   Search,
   EyeOff,
-  Scale
+  Scale,
+  Trash2
 } from 'lucide-react';
 import { Product } from '../types';
 import { CATEGORIES } from '../data/mockProducts';
@@ -50,6 +51,7 @@ interface FormState {
   price: string;
   oldPrice: string;
   image: string;
+  galleryImages: string[];
   stock: string;
   description: string;
   ingredients: string;
@@ -76,6 +78,7 @@ const DEFAULT_FORM_STATE: FormState = {
   price: '19.90',
   oldPrice: '',
   image: 'https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&q=80&w=800',
+  galleryImages: [],
   stock: '30',
   description: '',
   ingredients: '',
@@ -103,6 +106,7 @@ function productToFormState(p: Product): FormState {
     price: String(p.price ?? ''),
     oldPrice: p.oldPrice !== undefined && p.oldPrice !== null ? String(p.oldPrice) : '',
     image: p.image || '',
+    galleryImages: Array.isArray(p.galleryImages) ? p.galleryImages : [],
     stock: String(p.stock ?? 0),
     description: p.description || '',
     ingredients: Array.isArray(p.ingredients) ? p.ingredients.join(', ') : '',
@@ -608,10 +612,10 @@ export const AdminProductFormModal: React.FC<AdminProductFormModalProps> = ({
                   </div>
                 </div>
 
-                {/* Image upload + URL */}
-                <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2.5">
+                {/* Image upload + URL + Multi-images Gallery */}
+                <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
                   <label className="block font-bold text-slate-700">
-                    Image produit <span className="text-rose-600">*</span>
+                    Image principale &amp; Galerie additionnelle <span className="text-rose-600">*</span>
                   </label>
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                     {form.image ? (
@@ -629,7 +633,7 @@ export const AdminProductFormModal: React.FC<AdminProductFormModalProps> = ({
                     <div className="flex-1 space-y-2">
                       <label className="w-full py-2 px-3 border border-dashed border-slate-300 bg-white hover:bg-blue-50 hover:border-blue-300 rounded-lg text-center font-semibold text-slate-700 cursor-pointer inline-flex items-center justify-center gap-2 transition-colors">
                         <Upload className="w-3.5 h-3.5 text-blue-700" />
-                        <span>{uploadingImage ? 'Envoi en cours...' : 'Importer une image (PNG, JPG, WEBP)'}</span>
+                        <span>{uploadingImage ? 'Envoi & compression...' : 'Importer l’image principale (PNG, JPG, WEBP)'}</span>
                         <input
                           type="file"
                           accept="image/*"
@@ -652,10 +656,69 @@ export const AdminProductFormModal: React.FC<AdminProductFormModalProps> = ({
                         type="text"
                         value={form.image}
                         onChange={(e) => setForm({ ...form, image: e.target.value })}
-                        placeholder="Ou collez une URL d’image (https://... ou /uploads/...)"
+                        placeholder="Ou URL image principale (https://... ou /uploads/...)"
                         className="w-full px-3 py-1.5 border border-slate-200 rounded-lg bg-white text-[11px] font-mono text-slate-600"
                       />
                     </div>
+                  </div>
+
+                  {/* Multiple Gallery Images */}
+                  <div className="pt-2 border-t border-slate-200 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-slate-700 text-xs">Photos secondaires (Galerie additionnelle)</span>
+                      <label className="text-[11px] font-bold text-blue-700 hover:underline cursor-pointer inline-flex items-center gap-1">
+                        <span>+ Ajouter des photos galerie</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          className="hidden"
+                          onChange={async (e) => {
+                            const files = Array.from(e.target.files || []);
+                            if (files.length === 0) return;
+                            setUploadingImage(true);
+                            try {
+                              const newUrls: string[] = [];
+                              for (const file of files) {
+                                const url = await uploadImageToServer(file);
+                                if (url) newUrls.push(url);
+                              }
+                              if (newUrls.length > 0) {
+                                setForm(prev => ({
+                                  ...prev,
+                                  galleryImages: [...prev.galleryImages, ...newUrls]
+                                }));
+                              }
+                            } finally {
+                              setUploadingImage(false);
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
+
+                    {form.galleryImages.length > 0 && (
+                      <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 pt-1">
+                        {form.galleryImages.map((imgUrl, gIdx) => (
+                          <div key={gIdx} className="relative group aspect-square rounded-lg border border-slate-200 overflow-hidden bg-white">
+                            <img src={imgUrl} alt={`Galerie ${gIdx + 1}`} className="w-full h-full object-cover" />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setForm(prev => ({
+                                  ...prev,
+                                  galleryImages: prev.galleryImages.filter((_, idx) => idx !== gIdx)
+                                }));
+                              }}
+                              className="absolute inset-0 bg-slate-950/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white"
+                              title="Supprimer cette photo"
+                            >
+                              <Trash2 className="w-4 h-4 text-rose-300" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
 

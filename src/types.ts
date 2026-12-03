@@ -6,6 +6,7 @@ export interface Product {
   price: number;
   oldPrice?: number;
   image: string;
+  galleryImages?: string[];
   rating: number;
   reviewsCount: number;
   stock: number;
@@ -69,7 +70,7 @@ export interface SavedAddress {
 export type PaymentMethod = 'card' | 'store_card' | 'store_cash' | 'cod';
 export type PaymentStatus = 'paid' | 'pending_store';
 export type ShippingCarrier = 'colissimo' | 'chronopost' | 'mondial_relay' | 'click_and_collect';
-export type OrderStatus = 'En préparation' | 'Expédié' | 'En cours de livraison' | 'Livré';
+export type OrderStatus = 'En préparation' | 'Expédié' | 'En cours de livraison' | 'Livré' | 'Annulée';
 
 export interface ReturnRequest {
   id: string;
@@ -179,6 +180,11 @@ export interface ShippingConfig {
   defaultProductWeightGrams: number;
   carriers: Record<ShippingCarrier, ShippingCarrierConfig>;
   clickAndCollectSchedule?: ClickAndCollectScheduleConfig;
+  paymentMethods?: {
+    card: boolean;
+    store_card: boolean;
+    store_cash: boolean;
+  };
   updatedAt?: string;
 }
 
@@ -597,7 +603,80 @@ export interface RestockEmailRecord {
   actor: string;
 }
 
+export type ClickCollectExpressStatus = 'Reçue' | 'En préparation' | 'Prête en boutique' | 'Récupérée' | 'Annulée';
 
+export interface ClickCollectExpressRequest {
+  id: string;
+  userId: string;
+  customerName: string;
+  customerEmail: string;
+  phone: string;
+  productListText: string;
+  notes?: string;
+  pickupPreference: string;
+  hasPhoto?: boolean;
+  pickupCode: string;
+  status: ClickCollectExpressStatus;
+  adminNote?: string;
+  estimatedTotal?: number;
+  createdAt: string;
+  updatedAt?: string;
+}
 
+export interface GoogleMapsReviewsConfig {
+  enabled: boolean;
+  placeId: string;
+  sectionTitle: string;
+  sectionSubtitle: string;
+  minRating: number;
+  maxReviews: number;
+  showWriteReviewButton: boolean;
+  showAllReviewsLink: boolean;
+  hiddenReviewNames: string[];
+  updatedAt?: string;
+}
 
+export interface GoogleMapsPlaceReview {
+  name: string;
+  rating: number;
+  relativePublishTimeDescription: string;
+  publishTime?: string;
+  text: string;
+  authorName: string;
+  authorUri?: string;
+  authorPhotoUri?: string;
+  googleMapsUri?: string;
+  flagContentUri?: string;
+  hidden?: boolean;
+}
 
+export interface GoogleMapsPlaceSummary {
+  placeId: string;
+  displayName: string;
+  formattedAddress?: string;
+  rating: number;
+  userRatingCount: number;
+  googleMapsUri?: string;
+  reviewsUri?: string;
+  writeAReviewUri?: string;
+  fetchedAt: string;
+}
+
+export interface GooglePlaceSearchCandidate {
+  id: string;
+  displayName: string;
+  formattedAddress: string;
+  rating?: number;
+  userRatingCount?: number;
+  googleMapsUri?: string;
+}
+
+export interface GoogleMapsReviewsResponse {
+  config: GoogleMapsReviewsConfig;
+  hasApiKey: boolean;
+  hasPlaceId: boolean;
+  place: GoogleMapsPlaceSummary | null;
+  reviews: GoogleMapsPlaceReview[];
+  error?: string;
+  quotaExceeded?: boolean;
+}

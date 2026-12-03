@@ -121,6 +121,8 @@ export const Footer: React.FC = () => {
           <div>
             <h4 className="font-bold text-white text-sm uppercase tracking-wider mb-4">Service Client &amp; Conseils</h4>
             <ul className="space-y-2.5 text-xs text-blue-300">
+              <li><button onClick={() => navigate('/routine')} className="hover:text-white transition-colors text-left">Créateur de Routine (-10%)</button></li>
+              <li><button onClick={() => navigate('/click-collect-express')} className="hover:text-white transition-colors text-left">Click &amp; Collect Express Photo/Liste</button></li>
               <li><button onClick={() => navigate('/diagnostic')} className="hover:text-white transition-colors text-left">Diagnostic Peau &amp; Bien-être</button></li>
               <li><button onClick={() => navigate('/rendez-vous')} className="hover:text-white transition-colors text-left">Prendre RDV Conseil</button></li>
               <li><button onClick={() => navigate('/commandes')} className="hover:text-white transition-colors text-left">Suivi de commande &amp; Factures</button></li>

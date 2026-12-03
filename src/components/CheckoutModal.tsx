@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  X, ShieldCheck, Lock, CheckCircle, Building, Printer, MapPin, AlertTriangle, Scale, Truck, Calendar, Clock, Store, CreditCard, Banknote, FileText
+  X, ShieldCheck, Lock, CheckCircle, Building, Printer, MapPin, AlertTriangle, Scale, Truck, Calendar, Clock, Store, CreditCard, Banknote, FileText, UserPlus, LogIn
 } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
+import { authFetch } from '../utils/authToken';
 import {
   PaymentMethod,
   ShippingCarrier,
@@ -28,7 +29,7 @@ import {
 export const CheckoutModal: React.FC = () => {
   const {
     cart, isCheckoutOpen, setIsCheckoutOpen, createOrder, userProfile,
-    appliedPromo, navigate, showToast, shippingConfig
+    appliedPromo, navigate, showToast, shippingConfig, currentUser, openAccountModal
   } = useShop();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -155,12 +156,58 @@ export const CheckoutModal: React.FC = () => {
     }
   }, [effectiveQuotes, carrier]);
 
-  // In-store payment methods (CB au magasin / Espèces au magasin) are only for Click & Collect
+  const paymentConfig = useMemo(
+    () => shippingConfig.paymentMethods || { card: true, store_card: true, store_cash: true },
+    [shippingConfig.paymentMethods]
+  );
+
+  const availablePaymentOptions = useMemo(() => {
+    const allOptions = carrier === 'click_and_collect'
+      ? [
+          {
+            id: 'card' as PaymentMethod,
+            enabled: paymentConfig.card,
+            name: 'Carte bancaire en ligne',
+            desc: 'Paiement immédiat sécurisé sur le site',
+            badge: 'Payé en ligne',
+            icon: CreditCard
+          },
+          {
+            id: 'store_card' as PaymentMethod,
+            enabled: paymentConfig.store_card,
+            name: 'Carte bancaire au magasin',
+            desc: 'Réglez par CB (TPE) lors du retrait en boutique',
+            badge: 'Sur place • CB',
+            icon: Store
+          },
+          {
+            id: 'store_cash' as PaymentMethod,
+            enabled: paymentConfig.store_cash,
+            name: 'Espèces au magasin',
+            desc: 'Réglez en espèces au comptoir lors du retrait',
+            badge: 'Sur place • Espèces',
+            icon: Banknote
+          }
+        ]
+      : [
+          {
+            id: 'card' as PaymentMethod,
+            enabled: paymentConfig.card,
+            name: 'Carte bancaire en ligne',
+            desc: 'Paiement immédiat sécurisé par carte bancaire',
+            badge: 'Payé en ligne',
+            icon: CreditCard
+          }
+        ];
+    return allOptions.filter(o => o.enabled);
+  }, [carrier, paymentConfig]);
+
+  // Keep selected payment method valid when carrier or admin payment settings change
   useEffect(() => {
-    if (carrier !== 'click_and_collect' && paymentMethod !== 'card') {
-      setPaymentMethod('card');
+    if (availablePaymentOptions.length > 0 && !availablePaymentOptions.some(o => o.id === paymentMethod)) {
+      setPaymentMethod(availablePaymentOptions[0].id);
     }
-  }, [carrier, paymentMethod]);
+  }, [availablePaymentOptions, paymentMethod]);
 
   // Fetch Click & Collect schedule defined by admin opening hours whenever selected
   useEffect(() => {
@@ -207,6 +254,62 @@ export const CheckoutModal: React.FC = () => {
   }, [isCheckoutOpen, carrier, shippingConfig]);
 
   if (!isCheckoutOpen) return null;
+
+  if (!currentUser) {
+    return (
+      <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+          <div className="flex items-center justify-between px-6 py-4 bg-blue-900 text-white">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-6 h-6 text-sky-300" />
+              <h2 className="font-bold text-lg">Espace client requis</h2>
+            </div>
+            <button
+              onClick={() => setIsCheckoutOpen(false)}
+              className="p-2 text-blue-200 hover:text-white rounded-full transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+          <div className="p-6 sm:p-8 space-y-5 text-center">
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center">
+              <UserPlus className="w-8 h-8" />
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-lg font-extrabold text-slate-900">
+                Créez votre espace client avant de commander
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Pour passer votre commande, suivre votre expédition ou votre retrait Click &amp; Collect et accéder à vos factures, un espace client est obligatoire.
+              </p>
+            </div>
+            <div className="space-y-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsCheckoutOpen(false);
+                  openAccountModal({ mode: 'register', continueToCheckout: true });
+                }}
+                className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs uppercase tracking-wider shadow-md flex items-center justify-center gap-2"
+              >
+                <UserPlus className="w-4 h-4" /> Créer mon espace client
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsCheckoutOpen(false);
+                  openAccountModal({ mode: 'login', continueToCheckout: true });
+                }}
+                className="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-xs flex items-center justify-center gap-2"
+              >
+                <LogIn className="w-4 h-4" /> J’ai déjà un compte (Connexion)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const weightInfo = serverWeightInfo || { ...localWeightInfo, weightValid: localWeightInfo.totalWeightGrams > 0 };
   const activeQuote =
@@ -279,7 +382,7 @@ export const CheckoutModal: React.FC = () => {
     setIsProcessing(true);
 
     try {
-      await fetch('/api/create-payment-intent', {
+      await authFetch('/api/create-payment-intent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -995,73 +1098,46 @@ export const CheckoutModal: React.FC = () => {
               </div>
 
               {/* Payment Methods Grid */}
-              <div className={`grid grid-cols-1 ${isClickCollect ? 'sm:grid-cols-3' : ''} gap-3`}>
-                {(isClickCollect
-                  ? [
-                      {
-                        id: 'card' as PaymentMethod,
-                        name: 'Carte bancaire en ligne',
-                        desc: 'Paiement immédiat sécurisé sur le site',
-                        badge: 'Payé en ligne',
-                        icon: CreditCard
-                      },
-                      {
-                        id: 'store_card' as PaymentMethod,
-                        name: 'Carte bancaire au magasin',
-                        desc: 'Réglez par CB (TPE) lors du retrait en boutique',
-                        badge: 'Sur place • CB',
-                        icon: Store
-                      },
-                      {
-                        id: 'store_cash' as PaymentMethod,
-                        name: 'Espèces au magasin',
-                        desc: 'Réglez en espèces au comptoir lors du retrait',
-                        badge: 'Sur place • Espèces',
-                        icon: Banknote
-                      }
-                    ]
-                  : [
-                      {
-                        id: 'card' as PaymentMethod,
-                        name: 'Carte bancaire en ligne',
-                        desc: 'Paiement immédiat sécurisé par carte bancaire',
-                        badge: 'Payé en ligne',
-                        icon: CreditCard
-                      }
-                    ]
-                ).map(p => {
-                  const Icon = p.icon;
-                  const isSelected = paymentMethod === p.id;
-                  return (
-                    <div
-                      key={p.id}
-                      onClick={() => setPaymentMethod(p.id)}
-                      className={`p-4 rounded-2xl border text-left cursor-pointer transition-all flex flex-col justify-between gap-2 ${
-                        isSelected
-                          ? 'border-blue-600 bg-blue-50/80 ring-2 ring-blue-500/30'
-                          : 'border-gray-200 hover:bg-gray-50'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                          isSelected ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'
-                        }`}>
-                          <Icon className="w-4 h-4" />
+              {availablePaymentOptions.length === 0 ? (
+                <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
+                  Aucun moyen de paiement n’est actuellement activé pour ce mode de livraison. Veuillez choisir le retrait Click &amp; Collect ou contacter la parapharmacie.
+                </div>
+              ) : (
+                <div className={`grid grid-cols-1 ${availablePaymentOptions.length >= 3 ? 'sm:grid-cols-3' : availablePaymentOptions.length === 2 ? 'sm:grid-cols-2' : ''} gap-3`}>
+                  {availablePaymentOptions.map(p => {
+                    const Icon = p.icon;
+                    const isSelected = paymentMethod === p.id;
+                    return (
+                      <div
+                        key={p.id}
+                        onClick={() => setPaymentMethod(p.id)}
+                        className={`p-4 rounded-2xl border text-left cursor-pointer transition-all flex flex-col justify-between gap-2 ${
+                          isSelected
+                            ? 'border-blue-600 bg-blue-50/80 ring-2 ring-blue-500/30'
+                            : 'border-gray-200 hover:bg-gray-50'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                            isSelected ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'
+                          }`}>
+                            <Icon className="w-4 h-4" />
+                          </div>
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                            isSelected ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-600'
+                          }`}>
+                            {p.badge}
+                          </span>
                         </div>
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          isSelected ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-600'
-                        }`}>
-                          {p.badge}
-                        </span>
+                        <div>
+                          <div className="font-bold text-xs text-gray-900">{p.name}</div>
+                          <div className="text-[11px] text-gray-500 mt-0.5 leading-snug">{p.desc}</div>
+                        </div>
                       </div>
-                      <div>
-                        <div className="font-bold text-xs text-gray-900">{p.name}</div>
-                        <div className="text-[11px] text-gray-500 mt-0.5 leading-snug">{p.desc}</div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              )}
 
               {isClickCollect && (
                 <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex items-start gap-2.5">
@@ -1072,7 +1148,7 @@ export const CheckoutModal: React.FC = () => {
                 </div>
               )}
 
-              {paymentMethod === 'card' && (
+              {paymentMethod === 'card' && availablePaymentOptions.some(o => o.id === 'card') && (
                 <div className="p-4 bg-gray-50 rounded-2xl border border-gray-200 space-y-4">
                   <div>
                     <label className="block text-xs font-bold text-gray-700 mb-1">Numéro de carte</label>
@@ -1183,7 +1259,7 @@ export const CheckoutModal: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  disabled={isProcessing || !isWeightCalculated || exceedsCarrierMaxWeight || Boolean(clickCollectBlockingReason)}
+                  disabled={isProcessing || !isWeightCalculated || exceedsCarrierMaxWeight || Boolean(clickCollectBlockingReason) || availablePaymentOptions.length === 0}
                   className="px-8 py-3.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-xl text-sm shadow-lg shadow-blue-600/30 flex items-center gap-2"
                 >
                   <Lock className="w-4 h-4" />

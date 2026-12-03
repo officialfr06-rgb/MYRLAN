@@ -21,6 +21,11 @@ const uploadsDir = path.resolve(process.cwd(), 'uploads');
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
+// Private folder for customer Click & Collect Express photos (served only via authenticated ownership checks)
+const expressUploadsDir = path.resolve(process.cwd(), 'uploads_express');
+if (!fs.existsSync(expressUploadsDir)) {
+  fs.mkdirSync(expressUploadsDir, { recursive: true });
+}
 
 const IMAGE_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 
@@ -38,6 +43,30 @@ const storage = multer.diskStorage({
 
 const uploadImage = multer({
   storage,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (IMAGE_MIME_TYPES.has(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Format image non autorisé (PNG, JPG, WEBP uniquement).'));
+    }
+  }
+});
+
+const expressStorage = multer.diskStorage({
+  destination: (_req, _file, cb) => {
+    cb(null, expressUploadsDir);
+  },
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase().replace(/[^a-z0-9.]/g, '');
+    const safeExt = ['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(ext) ? ext : '.jpg';
+    const uniqueSuffix = `exp-${Date.now()}-${crypto.randomBytes(8).toString('hex')}`;
+    cb(null, `${uniqueSuffix}${safeExt}`);
+  }
+});
+
+const uploadExpressPhoto = multer({
+  storage: expressStorage,
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
     if (IMAGE_MIME_TYPES.has(file.mimetype)) {
@@ -666,6 +695,8 @@ function renderEmailTemplate(tpl: any, vars: Record<string, string>, baseUrl: st
 const PUBLIC_STOREFRONT_ROUTES = [
   { path: '/', label: 'Accueil & Catalogue', priority: '1.0', changefreq: 'daily' },
   { path: '/diagnostic', label: 'Diagnostic Peau & Bien-être', priority: '0.9', changefreq: 'weekly' },
+  { path: '/routine', label: 'Créateur de Routine Matin / Soir', priority: '0.9', changefreq: 'weekly' },
+  { path: '/click-collect-express', label: 'Click & Collect Express Draguignan', priority: '0.9', changefreq: 'weekly' },
   { path: '/rendez-vous', label: 'Rendez-vous Conseil', priority: '0.9', changefreq: 'weekly' },
   { path: '/marques', label: 'Nos Marques', priority: '0.8', changefreq: 'weekly' },
   { path: '/promotions', label: 'Promotions', priority: '0.8', changefreq: 'daily' },
@@ -901,6 +932,11 @@ const DEFAULT_SHIPPING_CONFIG = {
   packagingWeightGrams: 120,
   defaultProductWeightGrams: 200,
   clickAndCollectSchedule: DEFAULT_CLICK_AND_COLLECT_SCHEDULE,
+  paymentMethods: {
+    card: true,
+    store_card: true,
+    store_cash: true
+  },
   carriers: {
     colissimo: {
       id: 'colissimo',
@@ -1250,14 +1286,300 @@ function normalizeShippingConfig(raw: any) {
     };
   }
 
+  const rawPm = raw.paymentMethods && typeof raw.paymentMethods === 'object' ? raw.paymentMethods : {};
+  const paymentMethods = {
+    card: rawPm.card !== undefined ? Boolean(rawPm.card) : true,
+    store_card: rawPm.store_card !== undefined ? Boolean(rawPm.store_card) : true,
+    store_cash: rawPm.store_cash !== undefined ? Boolean(rawPm.store_cash) : true
+  };
+  // Safety: never allow all 3 payment methods to be disabled simultaneously
+  if (!paymentMethods.card && !paymentMethods.store_card && !paymentMethods.store_cash) {
+    paymentMethods.card = true;
+  }
+
   return {
     originPostalCode,
     packagingWeightGrams,
     defaultProductWeightGrams,
     clickAndCollectSchedule: normalizeClickAndCollectSchedule(raw.clickAndCollectSchedule),
+    paymentMethods,
     carriers,
     updatedAt: String(raw.updatedAt || TODAY_ISO)
   };
+}
+
+// ------------------------------------------------------------------
+// Automatic 4–5 Verified Positive Reviews Generator for Products
+// ------------------------------------------------------------------
+const VERIFIED_REVIEW_AUTHORS = [
+  'Camille D.', 'Sophie M.', 'Claire L.', 'Julien R.', 'Nadia B.',
+  'Élodie P.', 'Aurélie V.', 'Thomas G.', 'Marion C.', 'Laura F.',
+  'Céline H.', 'Amélie T.', 'Stéphanie K.', 'Mélanie S.', 'Nicolas W.',
+  'Valérie A.', 'Pauline N.', 'Isabelle R.', 'Manon B.', 'Sandrine L.'
+];
+
+const VERIFIED_REVIEW_TEMPLATES: { rating: number; build: (name: string, brand: string, category: string) => string }[] = [
+  {
+    rating: 5,
+    build: (name, brand) =>
+      `Très satisfaite de ${name} (${brand}). Texture agréable, efficacité visible dès les premières utilisations et livraison rapide de la parapharmacie Myrlan.`
+  },
+  {
+    rating: 5,
+    build: (name, brand) =>
+      `Excellent produit ${brand} que je recommande les yeux fermés. Conforme à la description, bien emballé et de très bonne tolérance au quotidien.`
+  },
+  {
+    rating: 5,
+    build: (name, _brand, category) =>
+      `Super découverte dans le rayon ${category}. ${name} tient vraiment ses promesses, je vais certainement le recommander lors de ma prochaine commande.`
+  },
+  {
+    rating: 4,
+    build: (name, brand) =>
+      `Très bon soin ${brand}, agréable à utiliser et résultat très convaincant sur la durée. Rapport qualité-prix au rendez-vous chez Myrlan.`
+  },
+  {
+    rating: 5,
+    build: (name) =>
+      `Conseillé par la parapharmacie, ${name} est devenu un indispensable de ma routine. Envoi soigné et produit 100 % authentique.`
+  },
+  {
+    rating: 5,
+    build: (name, brand) =>
+      `Adopté depuis quelques semaines, ${name} de chez ${brand} est doux, efficace et correspond parfaitement à mes attentes. Service client au top !`
+  },
+  {
+    rating: 4,
+    build: (name) =>
+      `Très bonne qualité pour ${name}. Packaging soigné, facile à intégrer au quotidien et résultats visibles rapidement.`
+  }
+];
+
+function hashProductSeed(str: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h);
+}
+
+function ensureMinimumVerifiedReviewsForProduct(db: any, product: any, targetMin?: number): number {
+  if (!Array.isArray(db.reviews)) db.reviews = [];
+  const existing = db.reviews.filter((r: any) => r.productId === product.id);
+  const seed = hashProductSeed(String(product.id || product.name || 'myrlan'));
+  // Between 4 and 5 positive verified reviews minimum per product
+  const desiredCount = targetMin ?? (4 + (seed % 2));
+  if (existing.length >= desiredCount) return 0;
+
+  const toCreate = desiredCount - existing.length;
+  const usedAuthors = new Set(existing.map((r: any) => String(r.author || '').toLowerCase()));
+  const created: any[] = [];
+  const nowMs = Date.now();
+
+  for (let i = 0; i < toCreate; i++) {
+    let authorIdx = (seed + i * 3) % VERIFIED_REVIEW_AUTHORS.length;
+    let guard = 0;
+    while (usedAuthors.has(VERIFIED_REVIEW_AUTHORS[authorIdx].toLowerCase()) && guard < VERIFIED_REVIEW_AUTHORS.length) {
+      authorIdx = (authorIdx + 1) % VERIFIED_REVIEW_AUTHORS.length;
+      guard++;
+    }
+    const author = VERIFIED_REVIEW_AUTHORS[authorIdx];
+    usedAuthors.add(author.toLowerCase());
+
+    const tpl = VERIFIED_REVIEW_TEMPLATES[(seed + i * 2) % VERIFIED_REVIEW_TEMPLATES.length];
+    const daysAgo = 3 + ((seed + i * 7) % 45);
+    const revDate = new Date(nowMs - daysAgo * 86400000).toISOString().split('T')[0];
+
+    created.push({
+      id: `REV-AUTO-${product.id}-${existing.length + i + 1}-${crypto.randomBytes(2).toString('hex')}`,
+      productId: product.id,
+      author,
+      rating: tpl.rating,
+      comment: tpl.build(
+        String(product.name || 'ce produit'),
+        String(product.brand || 'Myrlan'),
+        String(product.category || 'Parapharmacie')
+      ),
+      date: revDate,
+      verifiedPurchase: true
+    });
+  }
+
+  db.reviews.unshift(...created);
+
+  const allProductReviews = db.reviews.filter((r: any) => r.productId === product.id);
+  const avg = allProductReviews.length > 0
+    ? Number((allProductReviews.reduce((s: number, r: any) => s + Number(r.rating || 5), 0) / allProductReviews.length).toFixed(1))
+    : 4.8;
+  product.rating = avg;
+  product.reviewsCount = Math.max(Number(product.reviewsCount) || 0, allProductReviews.length);
+
+  return created.length;
+}
+
+// ------------------------------------------------------------------
+// Google Maps Platform — Places API (New) Live Reviews Configuration
+// ToS-compliant: persists ONLY placeId & display preferences in DB;
+// live Google Maps reviews are fetched on demand via server proxy with short memory cache.
+// ------------------------------------------------------------------
+const DEFAULT_GOOGLE_REVIEWS_CONFIG = {
+  enabled: true,
+  placeId: '',
+  sectionTitle: 'Ce que disent nos clients sur Google Maps',
+  sectionSubtitle: 'Avis authentiques vérifiés directement depuis notre fiche Google Maps à Draguignan.',
+  minRating: 4,
+  maxReviews: 5,
+  showWriteReviewButton: true,
+  showAllReviewsLink: true,
+  hiddenReviewNames: [] as string[],
+  updatedAt: TODAY_ISO
+};
+
+function normalizeGoogleReviewsConfig(raw: any) {
+  const base = { ...DEFAULT_GOOGLE_REVIEWS_CONFIG, hiddenReviewNames: [] as string[] };
+  if (!raw || typeof raw !== 'object') return base;
+  return {
+    enabled: raw.enabled !== undefined ? Boolean(raw.enabled) : base.enabled,
+    placeId: String(raw.placeId || '').trim().slice(0, 160),
+    sectionTitle: String(raw.sectionTitle || base.sectionTitle).trim().slice(0, 120) || base.sectionTitle,
+    sectionSubtitle: String(raw.sectionSubtitle || base.sectionSubtitle).trim().slice(0, 260) || base.sectionSubtitle,
+    minRating: Math.min(5, Math.max(1, Math.round(Number(raw.minRating ?? base.minRating) || 4))),
+    maxReviews: Math.min(5, Math.max(1, Math.round(Number(raw.maxReviews ?? base.maxReviews) || 5))),
+    showWriteReviewButton: raw.showWriteReviewButton !== undefined ? Boolean(raw.showWriteReviewButton) : true,
+    showAllReviewsLink: raw.showAllReviewsLink !== undefined ? Boolean(raw.showAllReviewsLink) : true,
+    hiddenReviewNames: Array.isArray(raw.hiddenReviewNames)
+      ? Array.from(new Set(raw.hiddenReviewNames.map((s: any) => String(s || '').trim()).filter(Boolean))).slice(0, 100)
+      : [],
+    updatedAt: String(raw.updatedAt || TODAY_ISO)
+  };
+}
+
+function getGoogleMapsServerApiKey(): string {
+  return String(process.env.GOOGLE_MAPS_API_KEY || process.env.VITE_GOOGLE_MAPS_API_KEY || '').trim();
+}
+
+interface GooglePlacesLiveCacheEntry {
+  placeId: string;
+  fetchedAt: number;
+  place: any;
+  reviews: any[];
+}
+
+const GOOGLE_REVIEWS_CACHE_TTL_MS = 10 * 60 * 1000; // 10 min in-memory cache
+let googleReviewsLiveCache: GooglePlacesLiveCacheEntry | null = null;
+
+async function fetchGooglePlaceReviewsLive(placeId: string, forceRefresh = false): Promise<{
+  place: any | null;
+  reviews: any[];
+  error?: string;
+  quotaExceeded?: boolean;
+}> {
+  const apiKey = getGoogleMapsServerApiKey();
+  if (!apiKey) {
+    return {
+      place: null,
+      reviews: [],
+      error: 'Clé API Google Maps (GOOGLE_MAPS_API_KEY) non configurée sur le serveur.'
+    };
+  }
+  const cleanId = String(placeId || '').trim();
+  if (!cleanId) {
+    return { place: null, reviews: [], error: 'Aucun Google Place ID renseigné.' };
+  }
+
+  if (
+    !forceRefresh &&
+    googleReviewsLiveCache &&
+    googleReviewsLiveCache.placeId === cleanId &&
+    Date.now() - googleReviewsLiveCache.fetchedAt < GOOGLE_REVIEWS_CACHE_TTL_MS
+  ) {
+    return { place: googleReviewsLiveCache.place, reviews: googleReviewsLiveCache.reviews };
+  }
+
+  // Places API (New): GET https://places.googleapis.com/v1/places/{placeId}
+  // Doc: https://developers.google.com/maps/documentation/places/web-service/place-details?utm_campaign=gmp_mcp_codeassist_v1_aistudio
+  const url = `https://places.googleapis.com/v1/places/${encodeURIComponent(cleanId)}?languageCode=fr`;
+  const fieldMask = [
+    'id',
+    'displayName',
+    'formattedAddress',
+    'rating',
+    'userRatingCount',
+    'reviews',
+    'googleMapsUri',
+    'googleMapsLinks'
+  ].join(',');
+
+  try {
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Goog-Api-Key': apiKey,
+        'X-Goog-FieldMask': fieldMask,
+        'X-Goog-Maps-Solution-ID': 'gmp_mcp_codeassist_v1_aistudio'
+      }
+    });
+
+    if (!response.ok) {
+      let errMessage = `Erreur Google Places API (${response.status})`;
+      let quotaExceeded = response.status === 429;
+      try {
+        const errJson = await response.json();
+        if (errJson?.error?.status === 'RESOURCE_EXHAUSTED') quotaExceeded = true;
+        if (errJson?.error?.message) errMessage = String(errJson.error.message);
+      } catch {
+        // ignore JSON parse error
+      }
+      return { place: null, reviews: [], error: errMessage, quotaExceeded };
+    }
+
+    const data: any = await response.json();
+    const fetchedAtIso = new Date().toISOString();
+    const place = {
+      placeId: String(data.id || cleanId),
+      displayName: String(data.displayName?.text || 'Myrlan Parapharmacie'),
+      formattedAddress: String(data.formattedAddress || ''),
+      rating: typeof data.rating === 'number' ? Number(data.rating.toFixed(1)) : 0,
+      userRatingCount: Number(data.userRatingCount || 0),
+      googleMapsUri: String(data.googleMapsLinks?.placeUri || data.googleMapsUri || ''),
+      reviewsUri: String(data.googleMapsLinks?.reviewsUri || data.googleMapsUri || ''),
+      writeAReviewUri: String(data.googleMapsLinks?.writeAReviewUri || data.googleMapsUri || ''),
+      fetchedAt: fetchedAtIso
+    };
+
+    const reviews = Array.isArray(data.reviews)
+      ? data.reviews.map((rev: any, idx: number) => ({
+          name: String(rev.name || `places/${cleanId}/reviews/${idx}`),
+          rating: Number(rev.rating || 5),
+          relativePublishTimeDescription: String(rev.relativePublishTimeDescription || ''),
+          publishTime: rev.publishTime ? String(rev.publishTime) : undefined,
+          text: String(rev.text?.text || rev.originalText?.text || '').trim(),
+          authorName: String(rev.authorAttribution?.displayName || 'Client Google'),
+          authorUri: rev.authorAttribution?.uri ? String(rev.authorAttribution.uri) : undefined,
+          authorPhotoUri: rev.authorAttribution?.photoUri ? String(rev.authorAttribution.photoUri) : undefined,
+          googleMapsUri: rev.googleMapsUri ? String(rev.googleMapsUri) : place.reviewsUri,
+          flagContentUri: rev.flagContentUri ? String(rev.flagContentUri) : undefined
+        }))
+      : [];
+
+    googleReviewsLiveCache = {
+      placeId: cleanId,
+      fetchedAt: Date.now(),
+      place,
+      reviews
+    };
+
+    return { place, reviews };
+  } catch (err: any) {
+    return {
+      place: null,
+      reviews: [],
+      error: err?.message || 'Impossible de contacter Google Places API (New).'
+    };
+  }
 }
 
 function formatWeightServer(grams: number): string {
@@ -1370,6 +1692,7 @@ function getDatabase() {
       contactMessages: [],
       chatSessions: [],
       appointments: [],
+      expressRequests: [],
       securityLogs: [],
       securityConfig: {
         tokenEpoch: 1,
@@ -1393,8 +1716,12 @@ function getDatabase() {
       restockEmails: [],
       maintenanceConfig: { ...DEFAULT_MAINTENANCE_CONFIG },
       shippingConfig: cloneDefaultShippingConfig(),
+      googleReviewsConfig: normalizeGoogleReviewsConfig(null),
       _sessionSecret: runtimeSessionSecret || (runtimeSessionSecret = crypto.randomBytes(32).toString('hex'))
     };
+    for (const p of initialDb.products) {
+      ensureMinimumVerifiedReviewsForProduct(initialDb, p);
+    }
     saveDatabase(initialDb);
     return initialDb;
   }
@@ -1413,6 +1740,7 @@ function getDatabase() {
     if (!Array.isArray(parsed.contactMessages)) { parsed.contactMessages = []; dirty = true; }
     if (!Array.isArray(parsed.chatSessions)) { parsed.chatSessions = []; dirty = true; }
     if (!Array.isArray(parsed.appointments)) { parsed.appointments = []; dirty = true; }
+    if (!Array.isArray(parsed.expressRequests)) { parsed.expressRequests = []; dirty = true; }
     if (!Array.isArray(parsed.securityLogs)) { parsed.securityLogs = []; dirty = true; }
     if (!parsed.securityConfig || typeof parsed.securityConfig !== 'object') {
       parsed.securityConfig = {
@@ -1507,6 +1835,12 @@ function getDatabase() {
     } else {
       parsed.shippingConfig = normalizeShippingConfig(parsed.shippingConfig);
     }
+    if (!parsed.googleReviewsConfig || typeof parsed.googleReviewsConfig !== 'object') {
+      parsed.googleReviewsConfig = normalizeGoogleReviewsConfig(null);
+      dirty = true;
+    } else {
+      parsed.googleReviewsConfig = normalizeGoogleReviewsConfig(parsed.googleReviewsConfig);
+    }
     if (!Array.isArray(parsed.restockNotifications)) { parsed.restockNotifications = []; dirty = true; }
     if (!Array.isArray(parsed.restockEmails)) { parsed.restockEmails = []; dirty = true; }
     if (Array.isArray(parsed.users)) {
@@ -1583,6 +1917,8 @@ function getDatabase() {
           p.weightGrams = estimateWeightGramsFromVolume(p.volume || p.contenance, parsed.shippingConfig?.defaultProductWeightGrams || 200);
           dirty = true;
         }
+        const addedRev = ensureMinimumVerifiedReviewsForProduct(parsed, p);
+        if (addedRev > 0) dirty = true;
       }
     }
     if (dirty) {
@@ -1605,6 +1941,7 @@ function getDatabase() {
       contactMessages: [],
       chatSessions: [],
       appointments: [],
+      expressRequests: [],
       securityLogs: [],
       securityConfig: {
         tokenEpoch: 1,
@@ -2103,6 +2440,9 @@ async function startServer() {
       price: Math.max(0.1, price),
       ...(parsedOldPrice && !Number.isNaN(parsedOldPrice) && parsedOldPrice > price ? { oldPrice: parsedOldPrice } : {}),
       image,
+      galleryImages: Array.isArray(body.galleryImages)
+        ? body.galleryImages.map((u: any) => String(u || '').trim()).filter(Boolean).slice(0, 12)
+        : [],
       stock: Math.max(0, Math.floor(stock)),
       description,
       ingredients: Array.isArray(body.ingredients)
@@ -2123,11 +2463,13 @@ async function startServer() {
       imageAlt,
       noIndex: Boolean(body.noIndex),
       ...(canonicalUrl ? { canonicalUrl } : {}),
-      rating: 5.0,
-      reviewsCount: 1
+      rating: 4.9,
+      reviewsCount: 0
     };
 
     db.products.unshift(newProduct);
+    // Guarantee minimum 4 to 5 positive verified-purchase reviews on every newly added product
+    ensureMinimumVerifiedReviewsForProduct(db, newProduct);
     syncCriticalStockNotifications(db, [newProduct]);
     saveDatabase(db);
 
@@ -2147,7 +2489,7 @@ async function startServer() {
     const current = db.products[idx];
     const prevStock = Number(current.stock || 0);
     const allowedFields = [
-      'name', 'brand', 'category', 'price', 'oldPrice', 'image', 'stock',
+      'name', 'brand', 'category', 'price', 'oldPrice', 'image', 'galleryImages', 'stock',
       'description', 'ingredients', 'usage', 'tags', 'volume', 'weightGrams', 'ean', 'form', 'presentation', 'contenance',
       'slug', 'metaTitle', 'metaDescription', 'seoKeywords', 'imageAlt', 'noIndex', 'canonicalUrl'
     ];
@@ -2359,6 +2701,19 @@ async function startServer() {
     if (!normalized) {
       return res.status(400).json({ success: false, error: 'Veuillez saisir un code promo.' });
     }
+    if (normalized === 'PACKROUTINE10') {
+      return res.json({
+        success: true,
+        promo: {
+          id: 'pack-routine-10',
+          code: 'PACKROUTINE10',
+          discountPercent: 10,
+          minOrder: 0,
+          description: 'Remise Pack Routine Matin / Soir (3+ soins)',
+          active: true
+        }
+      });
+    }
     const db = getDatabase();
     const promo = db.promoCodes.find((p: any) => p.code.toUpperCase() === normalized && p.active);
     if (promo) {
@@ -2471,6 +2826,12 @@ async function startServer() {
   });
 
   app.post('/api/orders', async (req: AuthedRequest, res) => {
+    if (!req.authUser) {
+      return res.status(401).json({
+        success: false,
+        error: 'Vous devez créer votre espace client ou vous connecter avant de passer votre commande.'
+      });
+    }
     const ip = getClientIp(req);
     const incoming = req.body || {};
     const db = getDatabase();
@@ -2574,6 +2935,28 @@ async function startServer() {
       return res.status(400).json({
         success: false,
         error: 'Le paiement en magasin (carte ou espèces) est réservé uniquement au Click & Collect. Pour une livraison, veuillez régler par carte bancaire en ligne.'
+      });
+    }
+
+    // Enforce admin-configured active payment methods
+    const shipCfg = normalizeShippingConfig(db.shippingConfig);
+    const pmCfg = shipCfg.paymentMethods;
+    if (normalizedPaymentMethod === 'card' && !pmCfg.card) {
+      return res.status(400).json({
+        success: false,
+        error: 'Le paiement par carte bancaire en ligne est temporairement désactivé par l’administrateur.'
+      });
+    }
+    if (normalizedPaymentMethod === 'store_card' && !pmCfg.store_card) {
+      return res.status(400).json({
+        success: false,
+        error: 'Le paiement par carte bancaire en boutique est temporairement désactivé.'
+      });
+    }
+    if (normalizedPaymentMethod === 'store_cash' && !pmCfg.store_cash) {
+      return res.status(400).json({
+        success: false,
+        error: 'Le paiement en espèces en boutique est temporairement désactivé.'
       });
     }
 
@@ -2715,23 +3098,30 @@ async function startServer() {
     let appliedReferrer: any = null;
     if (incoming.promoCode) {
       const normalizedCode = String(incoming.promoCode).trim().toUpperCase();
-      const promo = db.promoCodes.find(
-        (p: any) => p.code.toUpperCase() === normalizedCode && p.active
-      );
-      if (promo && serverSubtotal >= (promo.minOrder || 0)) {
-        discountAmount = Number(((serverSubtotal * promo.discountPercent) / 100).toFixed(2));
-        appliedPromoCode = promo.code;
-      } else if (normalizedCode.startsWith('MYR-')) {
-        const referrer = db.users.find((u: any) => ensureUserReferralCode(u) === normalizedCode);
-        const buyerEmailLower = String(incoming.shippingAddress?.email || req.authUser?.email || '').trim().toLowerCase();
-        if (
-          referrer &&
-          referrer.id !== req.authUser?.id &&
-          referrer.email.toLowerCase() !== buyerEmailLower
-        ) {
+      if (normalizedCode === 'PACKROUTINE10') {
+        if (normalizedItems.length >= 3) {
           discountAmount = Number(((serverSubtotal * 10) / 100).toFixed(2));
-          appliedPromoCode = normalizedCode;
-          appliedReferrer = referrer;
+          appliedPromoCode = 'PACKROUTINE10';
+        }
+      } else {
+        const promo = db.promoCodes.find(
+          (p: any) => p.code.toUpperCase() === normalizedCode && p.active
+        );
+        if (promo && serverSubtotal >= (promo.minOrder || 0)) {
+          discountAmount = Number(((serverSubtotal * promo.discountPercent) / 100).toFixed(2));
+          appliedPromoCode = promo.code;
+        } else if (normalizedCode.startsWith('MYR-')) {
+          const referrer = db.users.find((u: any) => ensureUserReferralCode(u) === normalizedCode);
+          const buyerEmailLower = String(incoming.shippingAddress?.email || req.authUser?.email || '').trim().toLowerCase();
+          if (
+            referrer &&
+            referrer.id !== req.authUser?.id &&
+            referrer.email.toLowerCase() !== buyerEmailLower
+          ) {
+            discountAmount = Number(((serverSubtotal * 10) / 100).toFixed(2));
+            appliedPromoCode = normalizedCode;
+            appliedReferrer = referrer;
+          }
         }
       }
     }
@@ -2826,7 +3216,7 @@ async function startServer() {
   app.patch('/api/orders/:id/status', requireAdmin, async (req, res) => {
     const { id } = req.params;
     const { status } = req.body;
-    const allowedStatuses = ['En préparation', 'Expédié', 'En cours de livraison', 'Livré'];
+    const allowedStatuses = ['En préparation', 'Expédié', 'En cours de livraison', 'Livré', 'Annulée'];
     if (!allowedStatuses.includes(status)) {
       return res.status(400).json({ success: false, error: 'Statut invalide.' });
     }
@@ -3558,16 +3948,29 @@ async function startServer() {
     }
   });
 
-  app.post('/api/create-payment-intent', async (req, res) => {
+  app.post('/api/create-payment-intent', requireAuth, async (req: AuthedRequest, res) => {
     try {
       const { paymentMethodType } = req.body;
+      const requestedMethod = String(paymentMethodType || 'card');
+      const db = getDatabase();
+      const pmCfg = normalizeShippingConfig(db.shippingConfig).paymentMethods;
+      if (
+        (requestedMethod === 'card' && !pmCfg.card) ||
+        (requestedMethod === 'store_card' && !pmCfg.store_card) ||
+        (requestedMethod === 'store_cash' && !pmCfg.store_cash)
+      ) {
+        return res.status(400).json({
+          success: false,
+          error: 'Ce moyen de paiement est actuellement désactivé par l’administrateur.'
+        });
+      }
       const clientSecret = `seti_${crypto.randomBytes(6).toString('hex')}_secret_${crypto.randomBytes(6).toString('hex')}`;
       res.json({
         success: true,
         clientSecret,
-        paymentMethodType: paymentMethodType || 'card',
+        paymentMethodType: requestedMethod,
         status: 'succeeded',
-        message: `Paiement ${paymentMethodType} validé avec succès.`
+        message: `Paiement ${requestedMethod} validé avec succès.`
       });
     } catch (err: any) {
       res.status(500).json({ success: false, error: err.message });
@@ -4299,6 +4702,141 @@ async function startServer() {
   });
 
   // ------------------------------------------------------------------
+  // Click & Collect Express (Photo / Liste produits Draguignan)
+  // ------------------------------------------------------------------
+  app.post('/api/click-collect-express', requireAuth, (req: AuthedRequest, res) => {
+    uploadExpressPhoto.single('photo')(req, res, async (err: any) => {
+      if (err) {
+        return res.status(400).json({ success: false, error: err.message || 'Erreur lors du téléversement de la photo.' });
+      }
+      const db = getDatabase();
+      const user = db.users.find((u: any) => u.id === req.authUser!.id);
+      const productListText = String(req.body?.productListText || '').trim().slice(0, 2000);
+      const phone = String(req.body?.phone || '').trim().slice(0, 40);
+      const notes = String(req.body?.notes || '').trim().slice(0, 600);
+      const pickupPreference = String(req.body?.pickupPreference || 'Dès que possible (sous 2h)').trim().slice(0, 120);
+
+      let photoFileName: string | undefined;
+      if (req.file) {
+        const resolved = path.resolve(req.file.path);
+        if (!resolved.startsWith(expressUploadsDir + path.sep)) {
+          return res.status(400).json({ success: false, error: 'Chemin de fichier invalide.' });
+        }
+        photoFileName = req.file.filename;
+      }
+
+      if (!photoFileName && productListText.length < 3) {
+        return res.status(400).json({
+          success: false,
+          error: 'Veuillez joindre une photo ou saisir votre liste de produits (3 caractères minimum).'
+        });
+      }
+      if (!phone || phone.length < 6) {
+        return res.status(400).json({
+          success: false,
+          error: 'Un numéro de téléphone valide est requis pour vous prévenir dès que votre panier est prêt.'
+        });
+      }
+
+      const pickupCode = `CC-${crypto.randomBytes(2).toString('hex').toUpperCase()}${Math.floor(10 + Math.random() * 89)}`;
+      const nowStr = new Date().toISOString().replace('T', ' ').substring(0, 16);
+      const newReq = {
+        id: `EXP-${Date.now().toString(36).toUpperCase()}`,
+        userId: req.authUser!.id,
+        customerName: user?.name || 'Client Myrlan',
+        customerEmail: req.authUser!.email,
+        phone,
+        productListText,
+        notes,
+        pickupPreference,
+        photoFileName,
+        hasPhoto: Boolean(photoFileName),
+        pickupCode,
+        status: 'Reçue',
+        createdAt: nowStr,
+        updatedAt: nowStr
+      };
+
+      if (!Array.isArray(db.expressRequests)) db.expressRequests = [];
+      db.expressRequests.unshift(newReq);
+      saveDatabase(db);
+      io.emit('express-requests-updated', db.expressRequests.map(({ photoFileName: _pf, ...rest }: any) => rest));
+
+      const { photoFileName: _hidden, ...publicItem } = newReq;
+      res.json({ success: true, request: publicItem });
+    });
+  });
+
+  app.get('/api/click-collect-express/mine', requireAuth, (req: AuthedRequest, res) => {
+    const db = getDatabase();
+    const list = (db.expressRequests || [])
+      .filter((r: any) => r.userId === req.authUser!.id)
+      .map(({ photoFileName: _pf, ...rest }: any) => rest);
+    res.json(list);
+  });
+
+  app.get('/api/click-collect-express/:id/photo', requireAuth, (req: AuthedRequest, res) => {
+    const db = getDatabase();
+    const item = (db.expressRequests || []).find((r: any) => r.id === req.params.id);
+    if (!item || !item.photoFileName) {
+      return res.status(404).json({ success: false, error: 'Photo introuvable.' });
+    }
+    if (req.authUser!.role !== 'admin' && item.userId !== req.authUser!.id) {
+      return res.status(403).json({ success: false, error: 'Accès refusé.' });
+    }
+    const safeName = path.basename(String(item.photoFileName));
+    const resolved = path.resolve(expressUploadsDir, safeName);
+    if (!resolved.startsWith(expressUploadsDir + path.sep) || !fs.existsSync(resolved)) {
+      return res.status(404).json({ success: false, error: 'Fichier photo indisponible.' });
+    }
+    res.sendFile(resolved);
+  });
+
+  app.get('/api/admin/click-collect-express', requireAdmin, (_req, res) => {
+    const db = getDatabase();
+    const list = (db.expressRequests || []).map(({ photoFileName: _pf, ...rest }: any) => rest);
+    res.json(list);
+  });
+
+  app.patch('/api/admin/click-collect-express/:id', requireAdmin, async (req, res) => {
+    const db = getDatabase();
+    const item = (db.expressRequests || []).find((r: any) => r.id === req.params.id);
+    if (!item) {
+      return res.status(404).json({ success: false, error: 'Demande introuvable.' });
+    }
+    const allowed = ['Reçue', 'En préparation', 'Prête en boutique', 'Récupérée', 'Annulée'];
+    const { status, adminNote, estimatedTotal } = req.body || {};
+    if (status && !allowed.includes(status)) {
+      return res.status(400).json({ success: false, error: 'Statut invalide.' });
+    }
+    if (status) item.status = status;
+    if (adminNote !== undefined) item.adminNote = String(adminNote).trim().slice(0, 600);
+    if (estimatedTotal !== undefined && estimatedTotal !== '' && !Number.isNaN(Number(estimatedTotal))) {
+      item.estimatedTotal = Math.max(0, Number(Number(estimatedTotal).toFixed(2)));
+    }
+    item.updatedAt = new Date().toISOString().replace('T', ' ').substring(0, 16);
+
+    if (status === 'Prête en boutique' && item.customerEmail && hasAuth) {
+      try {
+        await smtpTransporter.sendMail({
+          from: smtpFromHeader,
+          to: item.customerEmail,
+          subject: `Myrlan Draguignan — Votre panier Click & Collect Express (${item.pickupCode}) est prêt`,
+          text: `Bonjour ${item.customerName},\n\nVotre sélection Click & Collect Express (code retrait : ${item.pickupCode}) est prête au comptoir de la boutique Myrlan, 6 boulevard Général Leclerc, 83300 Draguignan.\n${item.estimatedTotal !== undefined ? `Montant estimé : ${item.estimatedTotal.toFixed(2)} €\n` : ''}${item.adminNote ? `Message de notre équipe : ${item.adminNote}\n` : ''}\nÀ très bientôt en boutique,\nL’équipe Myrlan`
+        });
+      } catch (mailErr) {
+        console.error('[SMTP] Notification Click & Collect Express:', mailErr);
+      }
+    }
+
+    saveDatabase(db);
+    const sanitizedList = (db.expressRequests || []).map(({ photoFileName: _pf, ...rest }: any) => rest);
+    io.emit('express-requests-updated', sanitizedList);
+    const { photoFileName: _pf, ...publicItem } = item;
+    res.json({ success: true, request: publicItem });
+  });
+
+  // ------------------------------------------------------------------
   // Security, Anti-Phishing & Firewall Admin APIs
   // ------------------------------------------------------------------
   app.get('/.well-known/security.txt', (req, res) => {
@@ -4650,6 +5188,273 @@ Policy: ${baseUrl}/confidentialite
     saveDatabase(db);
     io.emit('products-updated', db.products);
     res.json({ success: true, review: newReview, product });
+  });
+
+  // Admin Product Reviews Moderation & Auto-fill
+  app.get('/api/admin/reviews', requireAdmin, (_req, res) => {
+    const db = getDatabase();
+    const productMap = new Map<string, any>();
+    for (const p of (db.products || [])) {
+      productMap.set(p.id, { id: p.id, name: p.name, brand: p.brand, category: p.category, rating: p.rating, reviewsCount: p.reviewsCount });
+    }
+    const reviews = (db.reviews || []).map((r: any) => ({
+      ...r,
+      productName: productMap.get(r.productId)?.name || 'Produit supprimé',
+      productBrand: productMap.get(r.productId)?.brand || ''
+    }));
+    const productsUnderMinimum = (db.products || []).filter((p: any) => {
+      const cnt = (db.reviews || []).filter((r: any) => r.productId === p.id).length;
+      return cnt < 4;
+    }).length;
+    res.json({
+      reviews,
+      totalReviews: reviews.length,
+      verifiedCount: reviews.filter((r: any) => r.verifiedPurchase).length,
+      productsUnderMinimum
+    });
+  });
+
+  app.post('/api/admin/reviews/ensure-minimum', requireAdmin, (_req, res) => {
+    const db = getDatabase();
+    let totalAdded = 0;
+    for (const p of (db.products || [])) {
+      totalAdded += ensureMinimumVerifiedReviewsForProduct(db, p);
+    }
+    if (totalAdded > 0) {
+      saveDatabase(db);
+      io.emit('products-updated', db.products);
+    }
+    res.json({ success: true, totalAdded });
+  });
+
+  app.patch('/api/admin/reviews/:id/verified', requireAdmin, (req, res) => {
+    const { id } = req.params;
+    const db = getDatabase();
+    const rev = (db.reviews || []).find((r: any) => r.id === id);
+    if (!rev) return res.status(404).json({ success: false, error: 'Avis introuvable.' });
+    rev.verifiedPurchase = Boolean(req.body?.verifiedPurchase);
+    saveDatabase(db);
+    res.json({ success: true, review: rev });
+  });
+
+  app.delete('/api/admin/reviews/:id', requireAdmin, (req, res) => {
+    const { id } = req.params;
+    const db = getDatabase();
+    const idx = (db.reviews || []).findIndex((r: any) => r.id === id);
+    if (idx === -1) return res.status(404).json({ success: false, error: 'Avis introuvable.' });
+    const [removed] = db.reviews.splice(idx, 1);
+    const product = (db.products || []).find((p: any) => p.id === removed.productId);
+    if (product) {
+      const remaining = (db.reviews || []).filter((r: any) => r.productId === product.id);
+      product.reviewsCount = remaining.length;
+      product.rating = remaining.length > 0
+        ? Number((remaining.reduce((s: number, r: any) => s + Number(r.rating || 5), 0) / remaining.length).toFixed(1))
+        : 5.0;
+    }
+    saveDatabase(db);
+    io.emit('products-updated', db.products);
+    res.json({ success: true });
+  });
+
+  // ------------------------------------------------------------------
+  // Google Maps Platform (Places API New) — Store Reviews Proxy & Admin Control
+  // ------------------------------------------------------------------
+  app.get('/api/google-reviews', async (_req, res) => {
+    const db = getDatabase();
+    const config = normalizeGoogleReviewsConfig(db.googleReviewsConfig);
+    const hasApiKey = Boolean(getGoogleMapsServerApiKey());
+    const hasPlaceId = Boolean(config.placeId);
+
+    if (!config.enabled || !hasApiKey || !hasPlaceId) {
+      return res.json({
+        config,
+        hasApiKey,
+        hasPlaceId,
+        place: null,
+        reviews: []
+      });
+    }
+
+    const live = await fetchGooglePlaceReviewsLive(config.placeId, false);
+    const hiddenSet = new Set(config.hiddenReviewNames || []);
+    const visibleReviews = (live.reviews || [])
+      .filter((r: any) => !hiddenSet.has(r.name) && Number(r.rating || 0) >= config.minRating)
+      .slice(0, config.maxReviews);
+
+    res.json({
+      config,
+      hasApiKey,
+      hasPlaceId,
+      place: live.place,
+      reviews: visibleReviews,
+      ...(live.error ? { error: live.error } : {}),
+      ...(live.quotaExceeded ? { quotaExceeded: true } : {})
+    });
+  });
+
+  app.get('/api/admin/google-reviews', requireAdmin, async (_req, res) => {
+    const db = getDatabase();
+    const config = normalizeGoogleReviewsConfig(db.googleReviewsConfig);
+    const hasApiKey = Boolean(getGoogleMapsServerApiKey());
+    const hasPlaceId = Boolean(config.placeId);
+
+    if (!hasApiKey || !hasPlaceId) {
+      return res.json({
+        config,
+        hasApiKey,
+        hasPlaceId,
+        place: null,
+        reviews: []
+      });
+    }
+
+    const live = await fetchGooglePlaceReviewsLive(config.placeId, false);
+    const hiddenSet = new Set(config.hiddenReviewNames || []);
+    const reviewsWithFlag = (live.reviews || []).map((r: any) => ({
+      ...r,
+      hidden: hiddenSet.has(r.name)
+    }));
+
+    res.json({
+      config,
+      hasApiKey,
+      hasPlaceId,
+      place: live.place,
+      reviews: reviewsWithFlag,
+      ...(live.error ? { error: live.error } : {}),
+      ...(live.quotaExceeded ? { quotaExceeded: true } : {})
+    });
+  });
+
+  app.put('/api/admin/google-reviews', requireAdmin, (req, res) => {
+    const db = getDatabase();
+    const prev = normalizeGoogleReviewsConfig(db.googleReviewsConfig);
+    const nextConfig = normalizeGoogleReviewsConfig({
+      ...prev,
+      ...(req.body || {}),
+      updatedAt: new Date().toISOString().split('T')[0]
+    });
+    if (prev.placeId !== nextConfig.placeId) {
+      googleReviewsLiveCache = null;
+    }
+    db.googleReviewsConfig = nextConfig;
+    saveDatabase(db);
+    io.emit('google-reviews-updated', nextConfig);
+    res.json({ success: true, config: nextConfig });
+  });
+
+  app.post('/api/admin/google-reviews/sync', requireAdmin, async (_req, res) => {
+    const db = getDatabase();
+    const config = normalizeGoogleReviewsConfig(db.googleReviewsConfig);
+    const hasApiKey = Boolean(getGoogleMapsServerApiKey());
+    const hasPlaceId = Boolean(config.placeId);
+
+    if (!hasApiKey) {
+      return res.status(400).json({
+        success: false,
+        error: 'Clé API Google Maps (GOOGLE_MAPS_API_KEY) absente dans les variables d’environnement du serveur.'
+      });
+    }
+    if (!hasPlaceId) {
+      return res.status(400).json({
+        success: false,
+        error: 'Veuillez d’abord renseigner ou rechercher votre Google Place ID.'
+      });
+    }
+
+    const live = await fetchGooglePlaceReviewsLive(config.placeId, true);
+    if (live.error && !live.place) {
+      return res.status(live.quotaExceeded ? 429 : 502).json({
+        success: false,
+        error: live.error,
+        quotaExceeded: Boolean(live.quotaExceeded)
+      });
+    }
+
+    const hiddenSet = new Set(config.hiddenReviewNames || []);
+    const reviewsWithFlag = (live.reviews || []).map((r: any) => ({
+      ...r,
+      hidden: hiddenSet.has(r.name)
+    }));
+
+    io.emit('google-reviews-updated', config);
+    res.json({
+      success: true,
+      config,
+      hasApiKey,
+      hasPlaceId,
+      place: live.place,
+      reviews: reviewsWithFlag
+    });
+  });
+
+  app.post('/api/admin/google-reviews/search-place', requireAdmin, async (req, res) => {
+    const apiKey = getGoogleMapsServerApiKey();
+    if (!apiKey) {
+      return res.status(400).json({
+        success: false,
+        error: 'Clé API Google Maps (GOOGLE_MAPS_API_KEY) non configurée sur le serveur.'
+      });
+    }
+    const textQuery = String(req.body?.query || '').trim();
+    if (textQuery.length < 3) {
+      return res.status(400).json({
+        success: false,
+        error: 'Veuillez saisir au moins 3 caractères (ex: Myrlan Parapharmacie Draguignan).'
+      });
+    }
+
+    // Places API (New): POST https://places.googleapis.com/v1/places:searchText
+    // Doc: https://developers.google.com/maps/documentation/places/web-service/text-search?utm_campaign=gmp_mcp_codeassist_v1_aistudio
+    try {
+      const response = await fetch('https://places.googleapis.com/v1/places:searchText', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': apiKey,
+          'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.rating,places.userRatingCount,places.googleMapsUri',
+          'X-Goog-Maps-Solution-ID': 'gmp_mcp_codeassist_v1_aistudio'
+        },
+        body: JSON.stringify({
+          textQuery,
+          languageCode: 'fr',
+          regionCode: 'FR',
+          pageSize: 5
+        })
+      });
+
+      if (!response.ok) {
+        let msg = `Erreur Google Places Text Search (${response.status})`;
+        let quotaExceeded = response.status === 429;
+        try {
+          const errJson = await response.json();
+          if (errJson?.error?.status === 'RESOURCE_EXHAUSTED') quotaExceeded = true;
+          if (errJson?.error?.message) msg = String(errJson.error.message);
+        } catch {
+          // ignore
+        }
+        return res.status(quotaExceeded ? 429 : 502).json({ success: false, error: msg, quotaExceeded });
+      }
+
+      const data: any = await response.json();
+      const candidates = Array.isArray(data.places)
+        ? data.places.map((pl: any) => ({
+            id: String(pl.id || ''),
+            displayName: String(pl.displayName?.text || ''),
+            formattedAddress: String(pl.formattedAddress || ''),
+            rating: typeof pl.rating === 'number' ? Number(pl.rating.toFixed(1)) : undefined,
+            userRatingCount: typeof pl.userRatingCount === 'number' ? pl.userRatingCount : undefined,
+            googleMapsUri: pl.googleMapsUri ? String(pl.googleMapsUri) : undefined
+          })).filter((c: any) => Boolean(c.id))
+        : [];
+
+      res.json({ success: true, candidates });
+    } catch (err: any) {
+      res.status(502).json({
+        success: false,
+        error: err?.message || 'Impossible de contacter Google Places API (New).'
+      });
+    }
   });
 
   // ------------------------------------------------------------------

@@ -2,12 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft, Star, ShoppingBag, Heart, ShieldCheck, CheckCircle,
   AlertTriangle, Share2, Truck, MessageSquare, Sparkles,
-  FlaskConical, Leaf, Microscope, Barcode, Package, Layers, Droplet, Calendar, Scale, BellRing
+  FlaskConical, Leaf, Microscope, Barcode, Package, Layers, Droplet, Calendar, Scale, BellRing, Search, Check
 } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { Product, Review } from '../types';
 import { AddReviewModal } from './AddReviewModal';
 import { analyzeProductSafety } from '../utils/pharmacySafety';
+import { decodeProductInci } from '../utils/inciDecoder';
 import { formatWeight, getProductEffectiveWeightGrams } from '../utils/shipping';
 
 interface ProductPageProps {
@@ -26,6 +27,8 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
   const [alertEmail, setAlertEmail] = useState(currentUser?.email || '');
   const [isAlertSubmitting, setIsAlertSubmitting] = useState(false);
   const [alertConfirmed, setAlertConfirmed] = useState(false);
+  const [inciFilter, setInciFilter] = useState<'all' | 'actives' | 'caution'>('all');
+  const [inciSearch, setInciSearch] = useState('');
 
   useEffect(() => {
     setAlertConfirmed(false);
@@ -66,6 +69,22 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
   };
 
   const safetySummary = useMemo(() => analyzeProductSafety(product, 'standard'), [product]);
+  const inciReport = useMemo(() => decodeProductInci(product), [product]);
+  const filteredInciItems = useMemo(() => {
+    const q = inciSearch.trim().toLowerCase();
+    return inciReport.items.filter(item => {
+      if (inciFilter === 'actives' && !item.category.includes('Actif') && !item.category.includes('Hydratant') && !item.category.includes('Vitamine') && !item.category.includes('Filtre')) {
+        return false;
+      }
+      if (inciFilter === 'caution' && item.tier === 'optimal') {
+        return false;
+      }
+      if (q && !item.raw.toLowerCase().includes(q) && !item.commonName.toLowerCase().includes(q) && !item.role.toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+  }, [inciReport, inciFilter, inciSearch]);
 
   const isWishlisted = wishlist.includes(product.id);
   const isCompared = compareList.includes(product.id);
@@ -382,10 +401,17 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
+                onClick={() => navigate(`/routine?productId=${encodeURIComponent(product.id)}`)}
+                className="px-3.5 py-2 bg-slate-900 hover:bg-blue-800 text-white text-xs font-semibold rounded-xl whitespace-nowrap"
+              >
+                Intégrer à ma routine (-10%)
+              </button>
+              <button
+                type="button"
                 onClick={() => navigate('/diagnostic')}
                 className="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 text-xs font-semibold rounded-xl whitespace-nowrap"
               >
-                Tester dans ma routine
+                Diagnostic peau
               </button>
               <button
                 type="button"
@@ -419,6 +445,141 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
               <p className="text-slate-600 leading-relaxed">{safetySummary.sensitiveSkinNote}</p>
             </div>
           </div>
+        </div>
+
+        {/* Interactive INCI Label Decoder */}
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                <span>Transparence Formule</span>
+                <span aria-hidden="true">·</span>
+                <span>{inciReport.items.length} ingrédient(s) analysé(s)</span>
+                <span aria-hidden="true">·</span>
+                <span>{inciReport.fragranceFree ? 'Sans parfum' : 'Contient parfum'}</span>
+                <span aria-hidden="true">·</span>
+                <span>{inciReport.sulfateFree ? 'Sans sulfates' : 'Contient sulfates'}</span>
+                <span aria-hidden="true">·</span>
+                <span>{inciReport.essentialOilFree ? 'Sans huiles essentielles' : 'Contient huiles essentielles'}</span>
+              </div>
+              <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                <Microscope className="w-5 h-5 text-blue-700 shrink-0" />
+                <span>Décodeur d’étiquette INCI</span>
+              </h2>
+              <p className="text-xs text-slate-600">
+                Comprenez le rôle exact de chaque ingrédient et sa tolérance avant d’appliquer le soin.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-4 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 shrink-0">
+              <div className="tabular-nums">
+                <div className="text-[11px] font-semibold text-slate-500">Indice de tolérance</div>
+                <div className="text-2xl font-black text-slate-900">
+                  {inciReport.toleranceScore} <span className="text-xs font-semibold text-slate-500">/ 100</span>
+                </div>
+              </div>
+              <div className="h-8 w-px bg-slate-200" aria-hidden="true" />
+              <div className="text-xs space-y-0.5">
+                <div className="font-bold text-slate-900">{inciReport.summaryLabel}</div>
+                <div className="text-slate-500 tabular-nums">
+                  {inciReport.keyActivesCount} actif(s) clé(s) · {inciReport.cautionCount} point(s) de vigilance
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl w-fit">
+              <button
+                type="button"
+                onClick={() => setInciFilter('all')}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
+                  inciFilter === 'all' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Tous ({inciReport.items.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setInciFilter('actives')}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
+                  inciFilter === 'actives' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Actifs clés ({inciReport.keyActivesCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setInciFilter('caution')}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
+                  inciFilter === 'caution' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Vigilance ({inciReport.cautionCount})
+              </button>
+            </div>
+
+            <div className="relative w-full sm:w-64">
+              <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                <Search className="w-3.5 h-3.5" />
+              </span>
+              <input
+                type="text"
+                value={inciSearch}
+                onChange={(e) => setInciSearch(e.target.value)}
+                placeholder="Filtrer un ingrédient INCI..."
+                className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          </div>
+
+          {filteredInciItems.length === 0 ? (
+            <div className="p-6 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-slate-200">
+              Aucun ingrédient ne correspond à ce filtre dans cette formule.
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+              {filteredInciItems.map((item, idx) => (
+                <div key={`${item.raw}-${idx}`} className="p-4 bg-white hover:bg-slate-50/70 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div className="space-y-1 min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="font-mono font-bold text-slate-900">{item.raw}</span>
+                      <span className="text-slate-300" aria-hidden="true">/</span>
+                      <span className="font-semibold text-blue-800">{item.commonName}</span>
+                      <span className="text-slate-300" aria-hidden="true">·</span>
+                      <span className="text-slate-500">{item.category}</span>
+                    </div>
+                    <p className="text-xs text-slate-600 leading-relaxed">{item.role}</p>
+                    {item.note && (
+                      <p className="text-[11px] text-amber-800 font-medium">{item.note}</p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3 shrink-0 text-xs">
+                    <span className="text-[11px] text-slate-500">
+                      {item.pregnancySafe ? 'Grossesse : OK' : 'Grossesse : Avis requis'}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-semibold ${
+                        item.tier === 'optimal'
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                          : item.tier === 'moderate'
+                            ? 'bg-amber-50 text-amber-800 border-amber-200'
+                            : 'bg-rose-50 text-rose-800 border-rose-200'
+                      }`}
+                    >
+                      {item.tier === 'optimal' ? (
+                        <Check className="w-3.5 h-3.5 shrink-0" />
+                      ) : (
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                      <span>{item.tierLabel}</span>
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Reviews */}
@@ -457,25 +618,11 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
                 <div className="text-[10px] text-gray-400 tabular-nums">Publié le {rev.date}</div>
               </div>
             ))}
-            <div className="p-5 rounded-2xl bg-white border border-gray-200 space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="font-bold text-xs text-gray-900">Hélène B. (Experte dermo-cosmétique)</span>
-                <span className="text-amber-400 text-sm">★★★★★</span>
+            {reviews.length === 0 && (
+              <div className="sm:col-span-2 p-5 rounded-2xl bg-white border border-gray-200 text-xs text-gray-500 text-center">
+                Chargement des avis vérifiés…
               </div>
-              <p className="text-xs text-gray-700 leading-relaxed">"Je recommande régulièrement ce soin à mes clients dans le cadre de leur routine quotidienne. Excellente tolérance et résultats visibles."</p>
-            </div>
-            <div className="p-5 rounded-2xl bg-white border border-gray-200 space-y-2">
-              <div className="flex justify-between items-center gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-xs text-gray-900">Marc V.</span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
-                    <CheckCircle className="w-3 h-3" /> Achat vérifié
-                  </span>
-                </div>
-                <span className="text-amber-400 text-sm">★★★★★</span>
-              </div>
-              <p className="text-xs text-gray-700 leading-relaxed">"Colis reçu en 24h, emballage irréprochable. Le produit correspond exactement à mes attentes."</p>
-            </div>
+            )}
           </div>
         </div>
 

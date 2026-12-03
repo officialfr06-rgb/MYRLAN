@@ -244,6 +244,11 @@ export const DEFAULT_SHIPPING_CONFIG: ShippingConfig = {
   packagingWeightGrams: 120,
   defaultProductWeightGrams: 200,
   clickAndCollectSchedule: DEFAULT_CLICK_AND_COLLECT_SCHEDULE,
+  paymentMethods: {
+    card: true,
+    store_card: true,
+    store_cash: true
+  },
   carriers: {
     colissimo: {
       id: 'colissimo',

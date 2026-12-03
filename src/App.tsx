@@ -12,6 +12,7 @@ import { SeoHeadManager } from './components/SeoHeadManager';
 import { CompareBar } from './components/CompareBar';
 import { useBodyScrollLock } from './utils/scrollLock';
 import { MaintenanceScreen } from './components/MaintenanceScreen';
+import { GoogleMapsReviewsSection } from './components/GoogleMapsReviewsSection';
 
 function isModuleImportError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err || '');
@@ -225,6 +226,14 @@ const AppointmentsPage = lazyWithRetry(
   () => import('./pages/AppointmentsPage').then(m => ({ default: m.AppointmentsPage })),
   'AppointmentsPage'
 );
+const RoutineBuilderPage = lazyWithRetry(
+  () => import('./pages/RoutineBuilderPage').then(m => ({ default: m.RoutineBuilderPage })),
+  'RoutineBuilderPage'
+);
+const ClickCollectExpressPage = lazyWithRetry(
+  () => import('./pages/ClickCollectExpressPage').then(m => ({ default: m.ClickCollectExpressPage })),
+  'ClickCollectExpressPage'
+);
 
 const PageLoader: React.FC = () => (
   <div className="min-h-[45vh] flex items-center justify-center">
@@ -304,6 +313,12 @@ const StoreContent: React.FC = () => {
     if (currentPath === '/rendez-vous') {
       return <AppointmentsPage />;
     }
+    if (currentPath === '/routine') {
+      return <RoutineBuilderPage />;
+    }
+    if (currentPath === '/click-collect-express') {
+      return <ClickCollectExpressPage />;
+    }
     if (currentPath === '/contact') {
       return <ContactPage />;
     }
@@ -342,6 +357,7 @@ const StoreContent: React.FC = () => {
       <>
         <HeroBanner />
         <ProductCatalog />
+        <GoogleMapsReviewsSection />
       </>
     );
   };

@@ -80,6 +80,11 @@ interface ShopContextType {
   setIsFaqOpen: (open: boolean) => void;
   setIsLegalOpen: (open: boolean) => void;
   setIsAccountOpen: (open: boolean) => void;
+  accountAuthMode: 'login' | 'register';
+  setAccountAuthMode: (mode: 'login' | 'register') => void;
+  pendingCheckoutAfterAuth: boolean;
+  setPendingCheckoutAfterAuth: (pending: boolean) => void;
+  openAccountModal: (options?: { mode?: 'login' | 'register'; continueToCheckout?: boolean }) => void;
   setIsCompareOpen: (open: boolean) => void;
   setSelectedProductForDetail: (p: Product | null) => void;
   setIsAdminMode: (admin: boolean) => void;
@@ -269,6 +274,13 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isFaqOpen, setIsFaqOpen] = useState<boolean>(false);
   const [isLegalOpen, setIsLegalOpen] = useState<boolean>(false);
   const [isAccountOpen, setIsAccountOpen] = useState<boolean>(false);
+  const [accountAuthMode, setAccountAuthMode] = useState<'login' | 'register'>('login');
+  const [pendingCheckoutAfterAuth, setPendingCheckoutAfterAuth] = useState<boolean>(false);
+  const openAccountModal = useCallback((options?: { mode?: 'login' | 'register'; continueToCheckout?: boolean }) => {
+    setAccountAuthMode(options?.mode || 'login');
+    setPendingCheckoutAfterAuth(Boolean(options?.continueToCheckout));
+    setIsAccountOpen(true);
+  }, []);
   const [isCompareOpen, setIsCompareOpen] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [designConfig, setDesignConfig] = useState<DesignConfig>({
@@ -578,7 +590,11 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     localStorage.setItem('myrlan_cart', JSON.stringify(cart));
-  }, [cart]);
+    if (appliedPromo?.code?.toUpperCase() === 'PACKROUTINE10' && cart.length < 3) {
+      setAppliedPromo(null);
+      showToast('La remise Pack Routine (-10%) nécessite au moins 3 soins différents dans le panier.');
+    }
+  }, [cart, appliedPromo, showToast]);
 
   useEffect(() => {
     localStorage.setItem('myrlan_wishlist', JSON.stringify(wishlist));
@@ -822,9 +838,19 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   ): Promise<Order> => {
     const effectiveCode = promoCode || appliedPromo?.code;
     const subtotal = cart.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
-    const matchingPromo = effectiveCode
-      ? promoCodes.find(p => p.code.toUpperCase() === effectiveCode.toUpperCase() && p.active && subtotal >= p.minOrder)
-      : undefined;
+    const isRoutinePack = effectiveCode?.toUpperCase() === 'PACKROUTINE10' && cart.length >= 3;
+    const matchingPromo = isRoutinePack
+      ? {
+          id: 'pack-routine-10',
+          code: 'PACKROUTINE10',
+          discountPercent: 10,
+          minOrder: 0,
+          description: 'Remise Pack Routine Matin / Soir (3+ soins)',
+          active: true
+        }
+      : effectiveCode
+        ? promoCodes.find(p => p.code.toUpperCase() === effectiveCode.toUpperCase() && p.active && subtotal >= p.minOrder)
+        : undefined;
     const discountAmount = matchingPromo ? Number(((subtotal * matchingPromo.discountPercent) / 100).toFixed(2)) : 0;
     const { totalWeightGrams } = calculateCartWeightGrams(cart, shippingConfig);
     const quote = calculateCarrierQuote(carrier, subtotal, totalWeightGrams, shippingConfig);
@@ -860,6 +886,13 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       body: JSON.stringify({ ...payload, website: honeypot || '' })
     });
     const data = await res.json().catch(() => ({}));
+    if (res.status === 401) {
+      clearAuthToken();
+      currentUserRef.current = null;
+      setCurrentUserState(null);
+      setOrders([]);
+      throw new Error(data?.error || 'Vous devez créer votre espace client ou vous connecter avant de passer votre commande.');
+    }
     if (!res.ok || !data?.success || !data?.order) {
       throw new Error(data?.error || 'Impossible de valider votre commande. Vérifiez les quantités ou le mode de paiement.');
     }
@@ -1103,6 +1136,11 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setIsFaqOpen,
         setIsLegalOpen,
         setIsAccountOpen,
+        accountAuthMode,
+        setAccountAuthMode,
+        pendingCheckoutAfterAuth,
+        setPendingCheckoutAfterAuth,
+        openAccountModal,
         setIsCompareOpen,
         setSelectedProductForDetail,
         setIsAdminMode,
