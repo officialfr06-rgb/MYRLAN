@@ -87,19 +87,19 @@ export const ProductCatalog: React.FC = () => {
       });
 
   return (
-    <section id="catalog-section" className="max-w-7xl mx-auto px-1 sm:px-6 lg:px-8 py-10 sm:py-16">
+    <section id="catalog-section" className="py-10 sm:py-12">
 
       {/* Section Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between mb-6 sm:mb-8 gap-4 border-b border-gray-200 pb-6">
+      <div className="flex flex-col md:flex-row md:items-end justify-between mb-6 sm:mb-8 gap-4 border-b border-slate-200/80 pb-5">
         <div>
-          <span className="text-xs font-bold uppercase tracking-widest text-blue-600 bg-blue-50 px-3 py-1 rounded-full border border-blue-200">
-            Catalogue Officiel
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight mt-2">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#1677CE]">
+            Catalogue Officiel · Stocks en temps réel
+          </p>
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0A2A5E] tracking-tight mt-1">
             Nos Produits &amp; Soins de Parapharmacie
           </h2>
-          <p className="text-sm text-gray-500 mt-1">
-            Sélection rigoureuse par nos experts en parapharmacie • Stocks en temps réel
+          <p className="text-sm text-slate-500 mt-1">
+            Sélection rigoureuse par nos experts en parapharmacie
           </p>
         </div>
 

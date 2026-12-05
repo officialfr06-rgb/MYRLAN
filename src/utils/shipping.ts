@@ -255,7 +255,7 @@ export const DEFAULT_SHIPPING_CONFIG: ShippingConfig = {
       name: 'Colissimo Domicile',
       delayLabel: '48h – 72h',
       enabled: true,
-      freeThreshold: 49,
+      freeThreshold: 0,
       maxWeightGrams: 30000,
       tiers: [
         { maxGrams: 250, price: 4.95 },
@@ -289,7 +289,7 @@ export const DEFAULT_SHIPPING_CONFIG: ShippingConfig = {
       name: 'Mondial Relay Point Relais',
       delayLabel: '3 – 4 jours ouvrés',
       enabled: true,
-      freeThreshold: 49,
+      freeThreshold: 0,
       maxWeightGrams: 30000,
       tiers: [
         { maxGrams: 500, price: 4.30 },

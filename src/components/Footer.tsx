@@ -5,7 +5,6 @@ import { useShop } from '../context/ShopContext';
 export const Footer: React.FC = () => {
   const {
     showToast,
-    setIsLoyaltyOpen,
     setIsFaqOpen,
     setIsChatOpen,
     navigate,
@@ -133,7 +132,6 @@ export const Footer: React.FC = () => {
               <li><button onClick={() => navigate('/commandes')} className="hover:text-white transition-colors text-left">Suivi de commande &amp; Factures</button></li>
               <li><button onClick={() => navigate('/livraison-retours')} className="hover:text-white transition-colors text-left">Livraison &amp; Retours</button></li>
               <li><button onClick={() => navigate('/conseils')} className="hover:text-white transition-colors text-left">Conseils Beauté &amp; Dossiers</button></li>
-              <li><button onClick={() => setIsLoyaltyOpen(true)} className="hover:text-white transition-colors text-left">Programme Fidélité Club</button></li>
               <li><button onClick={() => setIsFaqOpen(true)} className="hover:text-white transition-colors text-left">Questions fréquentes (FAQ)</button></li>
               <li><button onClick={() => navigate('/contact')} className="hover:text-white transition-colors text-left">Contact &amp; Click &amp; Collect</button></li>
               <li><button onClick={() => setIsChatOpen(true)} className="hover:text-white transition-colors text-left">Chat Conseil en direct</button></li>
@@ -146,10 +144,6 @@ export const Footer: React.FC = () => {
               <li className="flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-blue-400 shrink-0" />
                 <span>Paiement 100% sécurisé SSL</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Truck className="w-4 h-4 text-blue-400 shrink-0" />
-                <span>Livraison offerte dès 49 €</span>
               </li>
               <li className="flex items-center gap-2">
                 <Award className="w-4 h-4 text-amber-300 shrink-0" />

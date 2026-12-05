@@ -249,11 +249,6 @@ export const PromotionsPage: React.FC = () => {
           </div>
         )}
       </div>
-
-      <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4 flex items-center gap-3 text-xs text-blue-900">
-        <CheckCircle className="w-4 h-4 text-blue-600 shrink-0" />
-        <span>Toutes nos remises sont cumulables avec la livraison offerte dès 49 € d’achats (hors Chronopost).</span>
-      </div>
     </div>
   );
 };

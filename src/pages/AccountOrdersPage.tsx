@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   User, MapPin, Package, Plus, Trash2, CheckCircle, Lock,
-  ArrowLeft, Printer, RotateCcw, Award, ShieldCheck, LogIn, Gift, Copy, Download, Calendar, Clock
+  ArrowLeft, Printer, RotateCcw, ShieldCheck, LogIn, Gift, Copy, Download, Calendar, Clock
 } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { SavedAddress, Order, ReferralSummary } from '../types';
@@ -18,7 +18,7 @@ import {
 export const AccountPage: React.FC = () => {
   const {
     currentUser, userProfile, updateUserProfile, saveAddressesToAccount,
-    loyalty, setIsAccountOpen, navigate, showToast, logoutUser
+    setIsAccountOpen, navigate, showToast, logoutUser
   } = useShop();
 
   const [name, setName] = useState(currentUser?.name || userProfile.name || '');
@@ -62,7 +62,7 @@ export const AccountPage: React.FC = () => {
         </div>
         <h1 className="text-2xl font-black text-gray-900">Connectez-vous à votre espace Myrlan</h1>
         <p className="text-sm text-gray-600">
-          Accédez à vos informations personnelles, vos adresses de livraison enregistrées et votre programme fidélité.
+          Accédez à vos informations personnelles, vos adresses de livraison enregistrées et le suivi de vos commandes.
         </p>
         <div className="flex justify-center gap-3">
           <button
@@ -188,14 +188,6 @@ export const AccountPage: React.FC = () => {
             <p className="text-xs text-blue-200">{currentUser.email}</p>
           </div>
         </div>
-
-        <div className="bg-white/10 rounded-2xl px-5 py-3 border border-white/15 flex items-center gap-3">
-          <Award className="w-6 h-6 text-amber-300" />
-          <div>
-            <div className="text-[11px] text-blue-200">Programme Fidélité ({loyalty.tier})</div>
-            <div className="text-lg font-black tabular-nums">{loyalty.points} points</div>
-          </div>
-        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -290,7 +282,7 @@ export const AccountPage: React.FC = () => {
               </span>
             </div>
             <p className="text-xs text-blue-900/80 leading-relaxed">
-              Partagez votre code personnel : vos proches reçoivent <strong>-10%</strong> dès leur première commande et vous gagnez <strong>+150 pts fidélité</strong> à chaque commande validée.
+              Partagez votre code personnel : vos proches reçoivent <strong>-10%</strong> dès leur première commande sur Myrlan.
             </p>
             <div className="flex items-center gap-2">
               <div className="flex-1 bg-white border border-blue-200 rounded-xl px-3.5 py-2.5 font-mono font-black text-sm text-blue-900 tracking-wider">
@@ -315,7 +307,7 @@ export const AccountPage: React.FC = () => {
                 {referralSummary.referrals.slice(0, 3).map(ref => (
                   <div key={ref.id} className="flex justify-between text-blue-900 tabular-nums">
                     <span className="truncate">{ref.referredEmail}</span>
-                    <span className="font-bold text-emerald-700 shrink-0">+{ref.rewardPoints} pts</span>
+                    <span className="font-bold text-emerald-700 shrink-0">-10% offert</span>
                   </div>
                 ))}
               </div>

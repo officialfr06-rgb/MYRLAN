@@ -57,7 +57,7 @@ export const HERO_THEMES: HeroThemePreset[] = [
     secondaryCtaLabel: 'Prendre RDV conseil',
     cardKicker: 'Garantie Officielle Parapharmacie',
     cardTitle: 'Soins d’Excellence & Bien-être',
-    cardMeta: 'Livraison offerte dès 49€ · Expédié en 24h',
+    cardMeta: '',
     isLightSurface: false,
     containerClass: 'bg-gradient-to-br from-blue-950 via-blue-900 to-sky-950 text-white',
     badgeClass: 'text-sky-200',

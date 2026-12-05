@@ -1,7 +1,8 @@
 import React from 'react';
 import {
-  ShoppingBag, Heart, Award, Sparkles, MessageCircle,
-  Package, ShieldCheck, Search, User, Settings, Store, Menu, X, ChevronDown
+  ShoppingBag, Heart, Sparkles, MessageCircle,
+  Package, ShieldCheck, Search, User, Settings, Store, Menu, X, ChevronDown,
+  Truck, Headphones, Mail, MapPin
 } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { useBodyScrollLock } from '../utils/scrollLock';
@@ -11,12 +12,10 @@ export const Navbar: React.FC = () => {
   const {
     cart,
     wishlist,
-    loyalty,
     searchQuery,
     setSearchQuery,
     setIsCartOpen,
     setIsAiAdvisorOpen,
-    setIsLoyaltyOpen,
     setIsChatOpen,
     setIsWishlistOpen,
     setIsAccountOpen,
@@ -99,27 +98,59 @@ export const Navbar: React.FC = () => {
 
   return (
     <>
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-blue-100 shadow-xs print:hidden">
-      {/* Top Announcement Bar */}
-      <div className="bg-gradient-to-r from-blue-700 via-sky-700 to-blue-800 text-white text-xs py-2 px-4 text-center font-medium flex items-center justify-center gap-6">
-        <span className="hidden sm:inline-flex items-center gap-1.5">
-          <ShieldCheck className="w-4 h-4 text-blue-300" /> Parapharmacie en Ligne &amp; Paiement Sécurisé
-        </span>
-        <span>Livraison offerte dès 49€ d'achats</span>
-        <button
-          onClick={() => navigate('/promotions')}
-          className="hidden md:inline-flex items-center gap-1.5 hover:underline"
-        >
-          <Sparkles className="w-4 h-4 text-amber-300" /> Code promo : <strong className="bg-blue-900/50 px-1.5 py-0.5 rounded text-amber-200">MYRLANE10</strong> (-10%)
-        </button>
+    <header className="sticky top-0 z-40 bg-white border-b border-slate-200/80 shadow-xs print:hidden">
+      {/* Slim Navy Utility Strip (Desktop) */}
+      <div className="hidden md:block bg-[#0B3568] text-white/95 text-[11px] font-medium">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-5 min-w-0">
+            <button
+              type="button"
+              onClick={() => navigate('/contact')}
+              className="inline-flex items-center gap-1.5 hover:text-sky-200 transition-colors whitespace-nowrap"
+            >
+              <MapPin className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+              <span>Draguignan · Click &amp; Collect</span>
+            </button>
+            <span className="h-3 w-px bg-white/20" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={() => navigate('/contact')}
+              className="inline-flex items-center gap-1.5 hover:text-sky-200 transition-colors whitespace-nowrap"
+            >
+              <Mail className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+              <span>contact@myrlan.fr</span>
+            </button>
+          </div>
+
+          <div className="flex items-center gap-5 shrink-0">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <Truck className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+              <span>Livraison rapide</span>
+            </span>
+            <span className="h-3 w-px bg-white/20" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <ShieldCheck className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+              <span>Paiement 100% sécurisé</span>
+            </span>
+            <span className="h-3 w-px bg-white/20" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={() => setIsChatOpen(true)}
+              className="inline-flex items-center gap-1.5 hover:text-sky-200 transition-colors whitespace-nowrap"
+            >
+              <Headphones className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+              <span>Service client à votre écoute</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Main Navbar */}
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 sm:h-18 gap-2 sm:gap-4">
+        <div className="flex items-center justify-between h-16 sm:h-[72px] gap-3 sm:gap-6">
 
-          {/* Logo */}
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink">
+          {/* Logo (Myrlan exact logo preserved) */}
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink-0">
             <button
               onClick={() => navigate('/')}
               className="flex items-center gap-2.5 text-left group focus:outline-none min-w-0"
@@ -146,99 +177,99 @@ export const Navbar: React.FC = () => {
             </button>
           </div>
 
-          {/* Search Bar */}
-          <div className="flex-1 max-w-md hidden md:block">
-            <div className="relative">
-              <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-                <Search className="w-4 h-4" />
-              </span>
+          {/* Search Bar (Pill with deep navy search button) */}
+          <div className="flex-1 max-w-xl hidden md:block">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (currentPath !== '/') navigate('/');
+                setTimeout(() => {
+                  document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth' });
+                }, 60);
+              }}
+              className="relative flex items-center"
+            >
               <input
                 type="text"
                 placeholder="Rechercher un produit, une marque..."
                 value={searchQuery}
                 onChange={(e) => handleSearchChange(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-full text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all"
+                className="w-full pl-5 pr-24 py-2.5 bg-[#F3F6FA] border border-slate-200/90 rounded-full text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1677CE]/25 focus:border-[#1677CE] focus:bg-white transition-all"
               />
               {searchQuery && (
                 <button
+                  type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-xs text-gray-400 hover:text-gray-600"
+                  className="absolute right-14 px-2 text-xs text-slate-400 hover:text-slate-600"
                 >
                   Effacer
                 </button>
               )}
-            </div>
+              <button
+                type="submit"
+                aria-label="Rechercher"
+                className="absolute right-0 inset-y-0 px-4 bg-[#0B3568] hover:bg-[#082850] text-white rounded-r-full flex items-center justify-center transition-colors"
+              >
+                <Search className="w-4 h-4" />
+              </button>
+            </form>
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <button
               onClick={() => setIsAiAdvisorOpen(true)}
-              className="hidden lg:flex items-center gap-1.5 px-3 py-2 bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-semibold rounded-full border border-blue-200/60 whitespace-nowrap"
+              className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#EDF5FD] hover:bg-[#DDECFB] text-[#0B3568] text-xs font-semibold rounded-full transition-colors whitespace-nowrap"
               title="Conseiller Beauté & Santé IA"
             >
-              <Sparkles className="w-4 h-4 text-blue-600" />
+              <Sparkles className="w-3.5 h-3.5 text-[#1677CE]" />
               <span>Routine IA</span>
             </button>
 
             <button
-              onClick={() => setIsLoyaltyOpen(true)}
-              className="hidden sm:flex items-center gap-1.5 px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold rounded-full border border-amber-200/80 whitespace-nowrap tabular-nums"
-              title="Programme Fidélité"
-            >
-              <Award className="w-4 h-4 text-amber-600" />
-              <span>{loyalty.points} pts</span>
-            </button>
-
-            <button
               onClick={() => setIsWishlistOpen(true)}
-              className="hidden md:inline-flex p-2 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-full transition-colors relative"
+              className="hidden lg:inline-flex p-2 text-slate-600 hover:text-[#0B3568] hover:bg-slate-100 rounded-full transition-colors relative"
               title="Mes Favoris"
             >
               <Heart className="w-5 h-5" />
               {wishlist.length > 0 && (
-                <span className="absolute top-0.5 right-0.5 bg-rose-500 text-white font-bold px-1.5 rounded-full text-[10px]">
+                <span className="absolute top-0.5 right-0.5 bg-rose-500 text-white font-bold px-1.5 rounded-full text-[10px] tabular-nums">
                   {wishlist.length}
                 </span>
               )}
             </button>
 
             <button
-              onClick={() => currentUser ? navigate('/compte') : setIsAccountOpen(true)}
-              className="p-2 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-full transition-colors relative"
-              title={currentUser ? 'Mon Compte' : 'Se connecter'}
-            >
-              <User className="w-5 h-5" />
-            </button>
-
-            <button
               onClick={() => navigate('/commandes')}
-              className="hidden md:inline-flex p-2 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-full transition-colors relative"
+              className="hidden lg:inline-flex p-2 text-slate-600 hover:text-[#0B3568] hover:bg-slate-100 rounded-full transition-colors"
               title="Mes Commandes"
             >
               <Package className="w-5 h-5" />
             </button>
 
             <button
-              onClick={() => setIsChatOpen(true)}
-              className="hidden sm:inline-flex p-2 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-full transition-colors relative"
-              title="Conseil Parapharmacie en direct"
+              onClick={() => currentUser ? navigate('/compte') : setIsAccountOpen(true)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-2 text-slate-700 hover:text-[#0B3568] hover:bg-slate-50 rounded-full transition-colors text-xs sm:text-sm font-semibold whitespace-nowrap"
+              title={currentUser ? 'Mon compte' : 'Se connecter'}
             >
-              <MessageCircle className="w-5 h-5" />
-              <span className="absolute top-1 right-1 w-2 h-2 bg-blue-500 rounded-full ring-2 ring-white"></span>
+              <User className="w-5 h-5 text-[#0B3568]" />
+              <span className="hidden sm:inline">{currentUser ? 'Mon compte' : 'Mon compte'}</span>
             </button>
+
+            <span className="hidden sm:block h-5 w-px bg-slate-200" aria-hidden="true" />
 
             <button
               onClick={() => setIsCartOpen(true)}
-              className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-full font-medium text-xs sm:text-sm shadow-sm transition-all whitespace-nowrap"
+              className="relative inline-flex items-center gap-2 px-2.5 sm:px-3 py-2 text-[#0B3568] hover:bg-[#EDF5FD] rounded-full font-semibold text-xs sm:text-sm transition-colors whitespace-nowrap"
+              title="Mon Panier"
             >
-              <ShoppingBag className="w-4 h-4" />
-              <span className="hidden sm:inline">Panier</span>
-              {totalCartItems > 0 && (
-                <span className="bg-amber-400 text-blue-950 font-bold px-1.5 py-0.5 rounded-full text-[11px] tabular-nums">
+              <span className="relative inline-flex">
+                <ShoppingBag className="w-5 h-5 text-[#0B3568]" />
+                <span className="absolute -top-2 -right-2 min-w-[18px] h-[18px] px-1 bg-[#1677CE] text-white font-bold rounded-full text-[10px] flex items-center justify-center tabular-nums shadow-xs">
                   {totalCartItems}
                 </span>
-              )}
+              </span>
+              <span className="hidden sm:inline">Panier</span>
             </button>
 
             {currentUser?.role === 'admin' && (
@@ -246,18 +277,18 @@ export const Navbar: React.FC = () => {
                 onClick={() => setIsAdminMode(!isAdminMode)}
                 className={`hidden md:inline-flex p-2 rounded-full border transition-all ${
                   isAdminMode
-                    ? 'bg-blue-900 text-white border-blue-900'
-                    : 'bg-gray-100 hover:bg-gray-200 text-gray-700 border-gray-200'
+                    ? 'bg-[#0B3568] text-white border-[#0B3568]'
+                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
                 }`}
                 title={isAdminMode ? 'Retourner à la boutique' : 'Accéder au tableau de bord Admin'}
               >
-                {isAdminMode ? <Store className="w-5 h-5" /> : <Settings className="w-5 h-5" />}
+                {isAdminMode ? <Store className="w-4 h-4" /> : <Settings className="w-4 h-4" />}
               </button>
             )}
 
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 text-gray-700 hover:bg-gray-100 rounded-lg"
+              className="md:hidden p-2 text-slate-700 hover:bg-slate-100 rounded-lg"
               aria-label="Menu"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -265,9 +296,10 @@ export const Navbar: React.FC = () => {
           </div>
         </div>
 
-        {/* Desktop Sub-navigation bar with dropdown subcategories */}
-        <nav className="hidden md:flex flex-wrap items-center gap-1 py-2 border-t border-gray-100">
-          {visibleMenuItems.map(link => {
+        {/* Desktop Sub-navigation bar (exact existing menuItems & dropdown subcategories preserved) */}
+        <nav className="hidden md:flex items-center justify-between gap-2 py-2.5 border-t border-slate-100">
+          <div className="w-full flex flex-wrap items-center gap-1 lg:gap-2">
+          {visibleMenuItems.map((link, idx) => {
             const activeChildren = (link.children || []).filter(c => c.active);
             const active =
               (currentPath + (currentSearch || '')) === link.path ||
@@ -276,11 +308,13 @@ export const Navbar: React.FC = () => {
             const hoveredSubs = isOpen && hoveredDropdownCategory
               ? getSubcategoriesForCategory(hoveredDropdownCategory)
               : [];
+            const isPrimaryCatalogBtn = idx === 0 && activeChildren.length > 0;
+            const isPromotionsBtn = link.path === '/promotions';
 
             return (
               <div
                 key={link.id}
-                className="relative"
+                className={`relative flex items-center ${isPromotionsBtn ? 'ml-auto' : ''}`}
                 onMouseEnter={() => {
                   if (activeChildren.length > 0) {
                     setOpenDropdownId(link.id);
@@ -295,15 +329,25 @@ export const Navbar: React.FC = () => {
                   }
                 }}
               >
+                {idx > 0 && !isPromotionsBtn && (
+                  <span className="hidden lg:inline-block h-3.5 w-px bg-slate-200 mr-2" aria-hidden="true" />
+                )}
                 <button
                   type="button"
                   onClick={() => handleMenuNavigation(link)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors inline-flex items-center gap-1 ${
-                    active
-                      ? 'bg-blue-50 text-blue-800'
-                      : 'text-gray-600 hover:text-blue-700 hover:bg-gray-50'
-                  }`}
+                  className={
+                    isPrimaryCatalogBtn
+                      ? 'px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-colors inline-flex items-center gap-2 bg-[#0B3568] hover:bg-[#082850] text-white shadow-xs'
+                      : isPromotionsBtn
+                        ? 'px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-colors inline-flex items-center gap-1.5 bg-[#0B3568] hover:bg-[#1677CE] text-white shadow-xs'
+                        : `px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors inline-flex items-center gap-1 ${
+                            active
+                              ? 'text-[#1677CE] bg-[#EDF5FD]'
+                              : 'text-[#0F2A4D] hover:text-[#1677CE] hover:bg-slate-50'
+                          }`
+                  }
                 >
+                  {isPrimaryCatalogBtn && <Menu className="w-3.5 h-3.5 shrink-0" />}
                   <span>{link.label}</span>
                   {activeChildren.length > 0 && (
                     <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
@@ -387,6 +431,7 @@ export const Navbar: React.FC = () => {
               </div>
             );
           })}
+          </div>
         </nav>
 
         {/* Mobile Search & Menu */}
@@ -506,15 +551,8 @@ export const Navbar: React.FC = () => {
                 <span className="truncate">Favoris ({wishlist.length})</span>
               </button>
               <button
-                onClick={() => { setIsLoyaltyOpen(true); setMobileMenuOpen(false); }}
-                className="flex items-center gap-2 px-3 py-2 bg-amber-50 text-amber-800 rounded-xl font-semibold text-xs"
-              >
-                <Award className="w-4 h-4 text-amber-600 shrink-0" />
-                <span className="truncate">{loyalty.points} pts Fidélité</span>
-              </button>
-              <button
                 onClick={() => { setIsChatOpen(true); setMobileMenuOpen(false); }}
-                className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-800 rounded-xl font-semibold text-xs"
+                className="col-span-2 flex items-center justify-center gap-2 px-3 py-2 bg-blue-50 text-blue-800 rounded-xl font-semibold text-xs"
               >
                 <MessageCircle className="w-4 h-4 text-blue-600 shrink-0" />
                 <span className="truncate">Chat Conseil</span>

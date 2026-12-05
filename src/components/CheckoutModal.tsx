@@ -1445,10 +1445,6 @@ export const CheckoutModal: React.FC = () => {
                   </span>
                   <span>{completedOrder.totalAmount.toFixed(2)} €</span>
                 </div>
-                <div className="flex justify-between">
-                  <span>Points fidélité gagnés :</span>
-                  <span className="text-amber-600 font-bold">+{completedOrder.loyaltyPointsEarned} pts</span>
-                </div>
               </div>
 
               <div className="flex flex-wrap items-center justify-center gap-3">

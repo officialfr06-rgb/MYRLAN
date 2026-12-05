@@ -78,7 +78,7 @@ const FEATURE_SECTIONS: FeatureSection[] = [
     ]
   },
   {
-    title: '4. COMPTE CLIENT, FIDÉLITÉ & COMMANDES',
+    title: '4. COMPTE CLIENT & COMMANDES',
     items: [
       {
         label: 'Compte client obligatoire avant commande',
@@ -93,8 +93,8 @@ const FEATURE_SECTIONS: FeatureSection[] = [
         detail: 'Suivi détaillé (En préparation, Expédiée, En cours de livraison, Livré, Annulée), factures PDF officielles téléchargeables et demandes SAV / Retour.'
       },
       {
-        label: 'Club Fidélité & Parrainage',
-        detail: '1 EUR = 1 point fidélité, paliers Bronze / Silver / Gold, récompenses débloquables et code de parrainage personnel.'
+        label: 'Parrainage Client',
+        detail: 'Code de parrainage personnel offrant -10% aux proches dès leur première commande.'
       }
     ]
   },

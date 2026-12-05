@@ -295,7 +295,7 @@ export const CartDrawer: React.FC = () => {
                   </span>
                   <input
                     type="text"
-                    placeholder="Code promo (ex: MYRLANE10)"
+                    placeholder="Saisissez votre code promo"
                     value={promoCodeInput}
                     onChange={(e) => setPromoCodeInput(e.target.value)}
                     className="w-full pl-9 pr-3 py-2 bg-white border border-gray-200 rounded-xl text-xs uppercase font-bold text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"

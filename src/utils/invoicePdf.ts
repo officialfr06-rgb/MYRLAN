@@ -91,7 +91,6 @@ export function downloadOrderInvoicePdf(order: Order): boolean {
     doc.text(`Poids total colis : ${formatWeight(order.totalWeightGrams)}`, marginX + 96, ry);
     ry += 4.8;
   }
-  doc.text(`Points fidelite gagnes : +${order.loyaltyPointsEarned || 0} pts`, marginX + 96, ry);
 
   y += infoBoxHeight + 9;
 

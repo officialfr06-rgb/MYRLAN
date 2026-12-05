@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  CheckCircle, Printer, ArrowLeft, ShieldCheck, Package, Building, Award, Download, Clock
+  CheckCircle, Printer, ArrowLeft, ShieldCheck, Package, Building, Download, Clock
 } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { downloadOrderInvoicePdf } from '../utils/invoicePdf';
@@ -93,9 +93,6 @@ export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }
               Statut actuel : <strong>{order.status}</strong> • Suivi : <span className="font-mono font-bold">{order.trackingNumber}</span>
             </p>
           </div>
-        </div>
-        <div className="flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-100 px-3 py-1.5 rounded-full">
-          <Award className="w-4 h-4" /> +{order.loyaltyPointsEarned} pts fidélité
         </div>
       </div>
 

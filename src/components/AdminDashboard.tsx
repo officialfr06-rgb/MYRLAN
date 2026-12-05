@@ -330,10 +330,35 @@ export const AdminDashboard: React.FC = () => {
     }
   };
 
+  // Only show confirmed Stripe-paid online card orders; in-store payments are always visible
+  const adminVisibleOrders = useMemo(
+    () =>
+      orders.filter(o => {
+        if (o.paymentMethod === 'store_card' || o.paymentMethod === 'store_cash' || o.paymentMethod === 'cod') {
+          return true;
+        }
+        if (o.paymentMethod === 'card') {
+          return (
+            o.paymentStatus === 'paid' &&
+            typeof o.stripePaymentIntentId === 'string' &&
+            /^pi_[A-Za-z0-9_]+$/.test(o.stripePaymentIntentId.trim())
+          );
+        }
+        return o.paymentStatus === 'paid';
+      }),
+    [orders]
+  );
+
   // Derived metrics
-  const totalRevenue = useMemo(() => orders.reduce((acc, o) => acc + o.totalAmount, 0), [orders]);
-  const avgOrderValue = useMemo(() => (orders.length > 0 ? totalRevenue / orders.length : 0), [orders, totalRevenue]);
-  const pendingOrdersCount = useMemo(() => orders.filter(o => o.status === 'En préparation').length, [orders]);
+  const totalRevenue = useMemo(() => adminVisibleOrders.reduce((acc, o) => acc + o.totalAmount, 0), [adminVisibleOrders]);
+  const avgOrderValue = useMemo(
+    () => (adminVisibleOrders.length > 0 ? totalRevenue / adminVisibleOrders.length : 0),
+    [adminVisibleOrders, totalRevenue]
+  );
+  const pendingOrdersCount = useMemo(
+    () => adminVisibleOrders.filter(o => o.status === 'En préparation').length,
+    [adminVisibleOrders]
+  );
   const criticalThreshold = restockConfig.criticalThreshold || 5;
   const lowStockProducts = useMemo(
     () => [...products].filter(p => p.stock <= criticalThreshold).sort((a, b) => a.stock - b.stock),
@@ -373,7 +398,7 @@ export const AdminDashboard: React.FC = () => {
   }, [products, inventorySearch, inventoryCategory, inventoryStockFilter, criticalThreshold]);
 
   const filteredOrders = useMemo(() => {
-    return orders.filter(o => {
+    return adminVisibleOrders.filter(o => {
       const q = orderSearch.toLowerCase();
       const matchSearch =
         !orderSearch ||
@@ -396,11 +421,11 @@ export const AdminDashboard: React.FC = () => {
               : o.paymentMethod === orderPaymentFilter;
       return matchSearch && matchStatus && matchPayment;
     });
-  }, [orders, orderSearch, orderStatusFilter, orderPaymentFilter]);
+  }, [adminVisibleOrders, orderSearch, orderStatusFilter, orderPaymentFilter]);
 
   const pendingPickupValidationCount = useMemo(
-    () => orders.filter(o => o.carrier === 'click_and_collect' && !isOrderInvoiceReady(o)).length,
-    [orders]
+    () => adminVisibleOrders.filter(o => o.carrier === 'click_and_collect' && !isOrderInvoiceReady(o)).length,
+    [adminVisibleOrders]
   );
 
   const filteredUsers = useMemo(() => {

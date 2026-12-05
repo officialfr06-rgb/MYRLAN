@@ -357,7 +357,7 @@ export const AdminDesignDashboard: React.FC<AdminDesignDashboardProps> = ({
               onChange={(e) => setDraftConfig(prev => ({ ...prev, showTrustBar: e.target.checked }))}
               className="w-4 h-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
             />
-            <span>Afficher les 4 engagements de réassurance sous le Hero (Livraison, Paiement, Fidélité, Retours)</span>
+            <span>Afficher les 4 engagements de réassurance sous le Hero (Livraison, Paiement, Produits officiels, Retours)</span>
           </label>
 
           <button

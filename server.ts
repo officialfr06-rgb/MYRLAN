@@ -656,14 +656,14 @@ const DEFAULT_EMAIL_TEMPLATES = [
     statusLabel: 'Livré',
     triggerEvent: 'Envoyé lorsque la commande est marquée comme « Livré ».',
     enabled: true,
-    subject: 'Commande {{orderId}} livrée — Conseils & fidélité Myrlan',
+    subject: 'Commande {{orderId}} livrée — Merci pour votre confiance',
     heading: 'Votre commande {{orderId}} a bien été livrée',
-    body: 'Bonjour {{patientName}},\n\nNous espérons que vos soins vous donneront entière satisfaction. Votre achat vous a permis de cumuler {{loyaltyPoints}} points fidélité sur votre compte.\n\nNos conseillers parapharmacie restent à votre écoute dans le tchat en ligne pour tout conseil d’application.',
+    body: 'Bonjour {{patientName}},\n\nNous espérons que vos soins vous donneront entière satisfaction.\n\nNos conseillers parapharmacie restent à votre écoute dans le tchat en ligne pour tout conseil d’application.',
     ctaLabel: 'Consulter mes commandes',
     ctaPath: '/commandes',
     accentColor: '#047857',
     footerNote: 'Retours gratuits sous 14 jours sur les produits scellés non ouverts.',
-    availableVariables: ['patientName', 'orderId', 'loyaltyPoints', 'totalAmount'],
+    availableVariables: ['patientName', 'orderId', 'totalAmount'],
     updatedAt: TODAY_ISO
   },
   {
@@ -1099,7 +1099,7 @@ const DEFAULT_SHIPPING_CONFIG = {
       name: 'Colissimo Domicile',
       delayLabel: '48h – 72h',
       enabled: true,
-      freeThreshold: 49,
+      freeThreshold: 0,
       maxWeightGrams: 30000,
       tiers: [
         { maxGrams: 250, price: 4.95 },
@@ -1133,7 +1133,7 @@ const DEFAULT_SHIPPING_CONFIG = {
       name: 'Mondial Relay Point Relais',
       delayLabel: '3 – 4 jours ouvrés',
       enabled: true,
-      freeThreshold: 49,
+      freeThreshold: 0,
       maxWeightGrams: 30000,
       tiers: [
         { maxGrams: 500, price: 4.30 },
@@ -2307,7 +2307,7 @@ const DEFAULT_SYSTEM_PAGES = [
         type: 'text',
         heading: '1. Collecte et finalité des données',
         subheading: '',
-        content: 'Les informations collectées lors de la création de compte ou du passage de commande sont traitées exclusivement par Myrlan Parapharmacie pour l’exécution de vos commandes, le service client et la gestion de votre programme de fidélité.'
+        content: 'Les informations collectées lors de la création de compte ou du passage de commande sont traitées exclusivement par Myrlan Parapharmacie pour l’exécution de vos commandes et le service client.'
       },
       {
         id: 'sec-conf-2',
@@ -2780,9 +2780,23 @@ function getDatabase() {
     }
     if (!parsed.shippingConfig || typeof parsed.shippingConfig !== 'object') {
       parsed.shippingConfig = cloneDefaultShippingConfig();
+      parsed.myrlanNoFreeShippingVersion = 1;
       dirty = true;
     } else {
       parsed.shippingConfig = normalizeShippingConfig(parsed.shippingConfig);
+      if (parsed.myrlanNoFreeShippingVersion !== 1) {
+        if (parsed.shippingConfig.carriers?.colissimo) {
+          parsed.shippingConfig.carriers.colissimo.freeThreshold = 0;
+        }
+        if (parsed.shippingConfig.carriers?.mondial_relay) {
+          parsed.shippingConfig.carriers.mondial_relay.freeThreshold = 0;
+        }
+        if (parsed.shippingConfig.carriers?.chronopost) {
+          parsed.shippingConfig.carriers.chronopost.freeThreshold = 0;
+        }
+        parsed.myrlanNoFreeShippingVersion = 1;
+        dirty = true;
+      }
     }
     if (!parsed.googleReviewsConfig || typeof parsed.googleReviewsConfig !== 'object') {
       parsed.googleReviewsConfig = normalizeGoogleReviewsConfig(null);
@@ -3971,13 +3985,35 @@ async function startServer() {
   // ------------------------------------------------------------------
   // API Routes - Orders (Scoped by role / user)
   // ------------------------------------------------------------------
+  function isOrderVisibleToAdmin(order: any): boolean {
+    if (!order) return false;
+    const method = String(order.paymentMethod || 'card');
+    // Paiements en magasin (Click & Collect) : toujours visibles immédiatement pour l'admin
+    if (method === 'store_card' || method === 'store_cash' || method === 'cod') {
+      return true;
+    }
+    // Paiement par carte en ligne : visible aux admins UNIQUEMENT si le paiement Stripe est passé
+    if (method === 'card') {
+      return (
+        order.paymentStatus === 'paid' &&
+        typeof order.stripePaymentIntentId === 'string' &&
+        /^pi_[A-Za-z0-9_]+$/.test(order.stripePaymentIntentId.trim())
+      );
+    }
+    return order.paymentStatus === 'paid';
+  }
+
+  function getAdminVisibleOrders(db: any) {
+    return (Array.isArray(db.orders) ? db.orders : []).filter(isOrderVisibleToAdmin);
+  }
+
   app.get('/api/orders', (req: AuthedRequest, res) => {
     const db = getDatabase();
     if (!req.authUser) {
       return res.status(401).json({ success: false, error: 'Authentification requise pour consulter les commandes.' });
     }
     if (req.authUser.role === 'admin') {
-      return res.json(db.orders);
+      return res.json(getAdminVisibleOrders(db));
     }
     const emailLower = req.authUser.email.toLowerCase();
     const filtered = db.orders.filter((o: any) =>
@@ -4512,7 +4548,7 @@ async function startServer() {
     const cleanOrderItems = normalizedItems.map(({ _variantRef, _prodRef, ...rest }) => rest);
     syncCriticalStockNotifications(db, touchedProducts);
 
-    const loyaltyPointsEarned = Math.floor(totalAmount);
+    const loyaltyPointsEarned = 0;
 
     let orderId = String(incoming.id || `ORD-${Math.floor(1000 + Math.random() * 9000)}`).trim();
     while (db.orders.some((o: any) => o.id === orderId)) {
@@ -4551,15 +4587,7 @@ async function startServer() {
 
     db.orders.unshift(newOrder);
 
-    if (req.authUser) {
-      const buyer = db.users.find((u: any) => u.id === req.authUser!.id);
-      if (buyer) {
-        buyer.loyaltyPoints = Number(buyer.loyaltyPoints || 0) + loyaltyPointsEarned;
-      }
-    }
-
     if (appliedReferrer) {
-      appliedReferrer.loyaltyPoints = Number(appliedReferrer.loyaltyPoints || 0) + 150;
       appliedReferrer.referralsCount = Number(appliedReferrer.referralsCount || 0) + 1;
       if (!Array.isArray(db.referrals)) db.referrals = [];
       db.referrals.unshift({
@@ -4568,7 +4596,7 @@ async function startServer() {
         referrerCode: ensureUserReferralCode(appliedReferrer),
         referredEmail: String(incoming.shippingAddress?.email || req.authUser?.email || 'client'),
         orderId: newOrder.id,
-        rewardPoints: 150,
+        rewardPoints: 0,
         discountGranted: discountAmount,
         createdAt: new Date().toISOString().replace('T', ' ').substring(0, 16)
       });
@@ -4592,8 +4620,10 @@ async function startServer() {
     );
     saveDatabase(db);
 
-    io.emit('order-created', newOrder);
-    io.emit('orders-updated', db.orders);
+    if (isOrderVisibleToAdmin(newOrder)) {
+      io.emit('order-created', newOrder);
+    }
+    io.emit('orders-updated', getAdminVisibleOrders(db));
     io.emit('products-updated', db.products);
 
     res.json({ success: true, order: newOrder });
@@ -4632,7 +4662,7 @@ async function startServer() {
 
       io.emit('order-status-updated', { orderId: id, status });
       io.emit('order-updated', order);
-      io.emit('orders-updated', db.orders);
+      io.emit('orders-updated', getAdminVisibleOrders(db));
 
       res.json({ success: true, order });
     } else {
@@ -4690,7 +4720,7 @@ async function startServer() {
     saveDatabase(db);
     io.emit('order-status-updated', { orderId: id, status: order.status });
     io.emit('order-updated', order);
-    io.emit('orders-updated', db.orders);
+    io.emit('orders-updated', getAdminVisibleOrders(db));
 
     res.json({ success: true, order });
   });
@@ -4722,7 +4752,7 @@ async function startServer() {
       createdAt: new Date().toISOString().split('T')[0]
     };
     saveDatabase(db);
-    io.emit('orders-updated', db.orders);
+    io.emit('orders-updated', getAdminVisibleOrders(db));
     res.json({ success: true, order });
   });
 
@@ -5293,8 +5323,9 @@ async function startServer() {
   // ------------------------------------------------------------------
   app.get('/api/admin/users', requireAdmin, (_req, res) => {
     const db = getDatabase();
+    const visibleOrders = getAdminVisibleOrders(db);
     const summaries = db.users.map((u: any) => {
-      const userOrders = db.orders.filter(
+      const userOrders = visibleOrders.filter(
         (o: any) => o.userId === u.id || o.shippingAddress?.email?.toLowerCase() === u.email.toLowerCase()
       );
       const totalSpent = userOrders.reduce((acc: number, o: any) => acc + (Number(o.totalAmount) || 0), 0);
@@ -6105,7 +6136,7 @@ async function startServer() {
     const sanitizedExport = {
       exportedAt: new Date().toISOString(),
       products: db.products,
-      orders: db.orders,
+      orders: getAdminVisibleOrders(db),
       promoCodes: db.promoCodes,
       contactMessages: db.contactMessages,
       appointments: db.appointments,

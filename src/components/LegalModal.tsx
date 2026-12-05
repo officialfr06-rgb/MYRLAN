@@ -38,7 +38,7 @@ export const LegalModal: React.FC = () => {
 
           <section className="space-y-2">
             <h3 className="font-bold text-sm text-gray-900">3. Protection des données personnelles (RGPD)</h3>
-            <p>Conformément au Règlement Général sur la Protection des Données (RGPD), vous disposez d'un droit d'accès, de rectification et de suppression des données vous concernant. Les informations recueillies sont strictement utilisées pour le traitement de vos commandes et le suivi de votre compte fidélité.</p>
+            <p>Conformément au Règlement Général sur la Protection des Données (RGPD), vous disposez d'un droit d'accès, de rectification et de suppression des données vous concernant. Les informations recueillies sont strictement utilisées pour le traitement de vos commandes et le suivi client.</p>
           </section>
 
           <section className="space-y-2">

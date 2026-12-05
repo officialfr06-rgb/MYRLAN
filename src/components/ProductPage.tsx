@@ -404,7 +404,6 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
             <div className="bg-gray-50/70 p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-gray-200 space-y-5 sm:space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="text-gray-500">Vendu et expédié par <strong className="text-gray-900">Myrlan Parapharmacie</strong></span>
-                <span className="text-amber-600 font-black tabular-nums">+{Math.floor(effectivePrice)} pts fidélité</span>
               </div>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4">

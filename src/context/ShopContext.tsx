@@ -1093,7 +1093,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const quote = calculateCarrierQuote(carrier, subtotal, totalWeightGrams, shippingConfig);
     const shippingFee = quote.price;
     const totalAmount = Number(Math.max(0, subtotal - discountAmount + shippingFee).toFixed(2));
-    const pointsEarned = Math.floor(totalAmount);
+    const pointsEarned = 0;
 
     const payload: Order = {
       id: `ORD-${Math.floor(1000 + Math.random() * 9000)}`,
@@ -1174,30 +1174,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
-    setLoyalty(prev => {
-      const newPoints = prev.points + finalOrder.loyaltyPointsEarned;
-      let newTier: 'Bronze' | 'Silver' | 'Gold' = prev.tier;
-      if (newPoints >= 500) newTier = 'Gold';
-      else if (newPoints >= 200) newTier = 'Silver';
-
-      return {
-        points: newPoints,
-        tier: newTier,
-        history: [
-          {
-            id: `h-${Date.now()}`,
-            date: new Date().toISOString().split('T')[0],
-            description: `Achat commande ${finalOrder.id}`,
-            points: finalOrder.loyaltyPointsEarned
-          },
-          ...prev.history
-        ]
-      };
-    });
-
     clearCart();
 
-    showToast(`Commande ${finalOrder.id} validée avec succès ! +${finalOrder.loyaltyPointsEarned} points fidélité.`);
+    showToast(`Commande ${finalOrder.id} validée avec succès !`);
     return finalOrder;
   };
 

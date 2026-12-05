@@ -2,6 +2,7 @@ import React, { Component, Suspense, lazy } from 'react';
 import { ShopProvider, useShop } from './context/ShopContext';
 import { Navbar } from './components/Navbar';
 import { HeroBanner } from './components/HeroBanner';
+import { HomeShowcaseSections, HomeBottomReassuranceBar } from './components/HomeShowcaseSections';
 import { ProductCatalog } from './components/ProductCatalog';
 import { CartDrawer } from './components/CartDrawer';
 import { CustomerSupportChat } from './components/CustomerSupportChat';
@@ -153,10 +154,6 @@ const AiAdvisorModal = lazyWithRetry(
   () => import('./components/AiAdvisorModal').then(m => ({ default: m.AiAdvisorModal })),
   'AiAdvisorModal'
 );
-const LoyaltyModal = lazyWithRetry(
-  () => import('./components/LoyaltyModal').then(m => ({ default: m.LoyaltyModal })),
-  'LoyaltyModal'
-);
 const OrderTrackingModal = lazyWithRetry(
   () => import('./components/OrderTrackingModal').then(m => ({ default: m.OrderTrackingModal })),
   'OrderTrackingModal'
@@ -249,7 +246,6 @@ const StoreContent: React.FC = () => {
     isCartOpen,
     isCheckoutOpen,
     isAiAdvisorOpen,
-    isLoyaltyOpen,
     isChatOpen,
     isOrderTrackingOpen,
     isWishlistOpen,
@@ -271,7 +267,6 @@ const StoreContent: React.FC = () => {
     isCartOpen ||
     isCheckoutOpen ||
     isAiAdvisorOpen ||
-    isLoyaltyOpen ||
     isChatOpen ||
     isOrderTrackingOpen ||
     isWishlistOpen ||
@@ -438,26 +433,37 @@ const StoreContent: React.FC = () => {
       );
     }
 
-    return (
-      <>
-        <HeroBanner />
-        <ProductCatalog />
-        <GoogleMapsReviewsSection />
-      </>
-    );
+    return null;
   };
 
+  const pageContent = renderPage();
+  const isHomeView = pageContent === null;
+
   return (
-    <div className="min-h-screen w-full overflow-x-clip flex flex-col bg-gray-50/60 text-gray-900 font-sans antialiased selection:bg-blue-500 selection:text-white">
+    <div className="min-h-screen w-full overflow-x-clip flex flex-col bg-white text-gray-900 font-sans antialiased selection:bg-blue-500 selection:text-white">
       <Navbar />
 
-      <main className="flex-1 min-w-0 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8 w-full">
-        <AppErrorBoundary key={currentPath} onReset={() => navigate('/')}>
-          <Suspense fallback={<PageLoader />}>
-            {renderPage()}
-          </Suspense>
-        </AppErrorBoundary>
-      </main>
+      {isHomeView ? (
+        <main className="flex-1 min-w-0 w-full">
+          <AppErrorBoundary key="home" onReset={() => navigate('/')}>
+            <HeroBanner />
+            <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+              <HomeShowcaseSections />
+              <ProductCatalog />
+              <HomeBottomReassuranceBar />
+              <GoogleMapsReviewsSection />
+            </div>
+          </AppErrorBoundary>
+        </main>
+      ) : (
+        <main className="flex-1 min-w-0 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8 w-full">
+          <AppErrorBoundary key={currentPath} onReset={() => navigate('/')}>
+            <Suspense fallback={<PageLoader />}>
+              {pageContent}
+            </Suspense>
+          </AppErrorBoundary>
+        </main>
+      )}
 
       <Footer />
 
@@ -470,7 +476,6 @@ const StoreContent: React.FC = () => {
         <Suspense fallback={null}>
           {isCheckoutOpen && <CheckoutModal />}
           {isAiAdvisorOpen && <AiAdvisorModal />}
-          {isLoyaltyOpen && <LoyaltyModal />}
           {isOrderTrackingOpen && <OrderTrackingModal />}
           {isWishlistOpen && <WishlistModal />}
           {isFaqOpen && <FaqAdviceModal />}

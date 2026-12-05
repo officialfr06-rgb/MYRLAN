@@ -121,34 +121,29 @@ export const LegalPages: React.FC<{ route: LegalRoute }> = ({ route }) => {
                 <tr>
                   <th className="p-3.5">Mode de remise</th>
                   <th className="p-3.5">Délai indicatif</th>
-                  <th className="p-3.5">Tarif &lt; 49 €</th>
-                  <th className="p-3.5">Tarif &ge; 49 €</th>
+                  <th className="p-3.5">Tarif (selon le poids du colis)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 <tr>
                   <td className="p-3.5 font-bold text-gray-900">Click &amp; Collect Boutique (Draguignan)</td>
                   <td className="p-3.5">Prêt sous 2h ouvrées</td>
-                  <td className="p-3.5 text-blue-700 font-bold">Gratuit</td>
-                  <td className="p-3.5 text-blue-700 font-bold">Gratuit</td>
+                  <td className="p-3.5 text-blue-700 font-bold">Gratuit (retrait en boutique)</td>
                 </tr>
                 <tr>
                   <td className="p-3.5 font-bold text-gray-900">Mondial Relay Point Relais</td>
                   <td className="p-3.5">3 à 4 jours ouvrés</td>
-                  <td className="p-3.5">3,90 €</td>
-                  <td className="p-3.5 text-blue-700 font-bold">Gratuit</td>
+                  <td className="p-3.5">À partir de 3,90 €</td>
                 </tr>
                 <tr>
                   <td className="p-3.5 font-bold text-gray-900">Colissimo Domicile Suivi</td>
                   <td className="p-3.5">48h à 72h ouvrées</td>
-                  <td className="p-3.5">4,90 €</td>
-                  <td className="p-3.5 text-blue-700 font-bold">Gratuit</td>
+                  <td className="p-3.5">À partir de 4,90 €</td>
                 </tr>
                 <tr>
                   <td className="p-3.5 font-bold text-gray-900">Chronopost Express 24h</td>
                   <td className="p-3.5">Lendemain avant 13h</td>
-                  <td className="p-3.5">9,90 €</td>
-                  <td className="p-3.5">9,90 €</td>
+                  <td className="p-3.5">À partir de 9,90 €</td>
                 </tr>
               </tbody>
             </table>
@@ -197,7 +192,7 @@ export const LegalPages: React.FC<{ route: LegalRoute }> = ({ route }) => {
             <>
               <section className="space-y-2">
                 <h2 className="font-bold text-base text-gray-900">1. Collecte et finalité des données</h2>
-                <p>Les informations collectées lors de la création de compte ou du passage de commande sont traitées exclusivement par Myrlan Parapharmacie pour l’exécution de vos commandes, le service client et la gestion de votre programme de fidélité.</p>
+                <p>Les informations collectées lors de la création de compte ou du passage de commande sont traitées exclusivement par Myrlan Parapharmacie pour l’exécution de vos commandes et le service client.</p>
               </section>
               <section className="space-y-2">
                 <h2 className="font-bold text-base text-gray-900">2. Vos droits RGPD</h2>

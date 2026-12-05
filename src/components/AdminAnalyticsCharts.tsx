@@ -19,8 +19,8 @@ interface AdminAnalyticsChartsProps {
 }
 
 type DateRangeDays = 7 | 14 | 30;
-type AreaMetricMode = 'sales' | 'loyalty' | 'both';
-type PieViewMode = 'tiers' | 'categories' | 'promos';
+type AreaMetricMode = 'both' | 'sales' | 'orders';
+type PieViewMode = 'categories' | 'promos';
 
 interface TooltipPayloadItem {
   name?: string;
@@ -70,12 +70,8 @@ const AreaCustomTooltip: React.FC<CustomTooltipProps> = ({ active, payload }) =>
         <span className="font-mono font-bold text-sky-300">{Number(row.revenue).toFixed(2)} €</span>
       </div>
       <div className="flex items-center justify-between gap-5">
-        <span className="text-slate-300">Points fidélité</span>
-        <span className="font-mono font-bold text-amber-300">+{row.loyaltyPoints} pts</span>
-      </div>
-      <div className="flex items-center justify-between gap-5">
         <span className="text-slate-300">Commandes</span>
-        <span className="font-mono font-semibold text-white">{row.ordersCount}</span>
+        <span className="font-mono font-semibold text-emerald-300">{row.ordersCount}</span>
       </div>
     </div>
   );
@@ -97,10 +93,10 @@ const PieCustomTooltip: React.FC<CustomTooltipProps> = ({ active, payload }) => 
   );
 };
 
-export const AdminAnalyticsCharts: React.FC<AdminAnalyticsChartsProps> = ({ orders, adminUsers }) => {
+export const AdminAnalyticsCharts: React.FC<AdminAnalyticsChartsProps> = ({ orders }) => {
   const [rangeDays, setRangeDays] = useState<DateRangeDays>(14);
   const [areaMode, setAreaMode] = useState<AreaMetricMode>('both');
-  const [pieMode, setPieMode] = useState<PieViewMode>('tiers');
+  const [pieMode, setPieMode] = useState<PieViewMode>('categories');
 
   // Build continuous daily time series from real orders
   const dailySeries = useMemo(() => {
@@ -112,13 +108,12 @@ export const AdminAnalyticsCharts: React.FC<AdminAnalyticsChartsProps> = ({ orde
     const latestOrderKey = orderKeys.length > 0 ? orderKeys[orderKeys.length - 1] : todayKey;
     const anchorKey = latestOrderKey > todayKey ? latestOrderKey : todayKey;
 
-    const byDate = new Map<string, { revenue: number; loyaltyPoints: number; ordersCount: number }>();
+    const byDate = new Map<string, { revenue: number; ordersCount: number }>();
     for (const o of orders) {
       const key = parseOrderDateKey(o.date);
       if (!key) continue;
-      const existing = byDate.get(key) || { revenue: 0, loyaltyPoints: 0, ordersCount: 0 };
+      const existing = byDate.get(key) || { revenue: 0, ordersCount: 0 };
       existing.revenue += Number(o.totalAmount) || 0;
-      existing.loyaltyPoints += Number(o.loyaltyPointsEarned ?? Math.floor(Number(o.totalAmount) || 0));
       existing.ordersCount += 1;
       byDate.set(key, existing);
     }
@@ -131,7 +126,6 @@ export const AdminAnalyticsCharts: React.FC<AdminAnalyticsChartsProps> = ({ orde
       label: string;
       fullLabel: string;
       revenue: number;
-      loyaltyPoints: number;
       ordersCount: number;
     }[] = [];
 
@@ -139,7 +133,7 @@ export const AdminAnalyticsCharts: React.FC<AdminAnalyticsChartsProps> = ({ orde
       const d = new Date(anchorUtc);
       d.setUTCDate(d.getUTCDate() - i);
       const dateKey = d.toISOString().slice(0, 10);
-      const bucket = byDate.get(dateKey) || { revenue: 0, loyaltyPoints: 0, ordersCount: 0 };
+      const bucket = byDate.get(dateKey) || { revenue: 0, ordersCount: 0 };
       result.push({
         dateKey,
         label: formatShortDateFr(dateKey),
@@ -151,7 +145,6 @@ export const AdminAnalyticsCharts: React.FC<AdminAnalyticsChartsProps> = ({ orde
           timeZone: 'UTC'
         }).format(d),
         revenue: Number(bucket.revenue.toFixed(2)),
-        loyaltyPoints: bucket.loyaltyPoints,
         ordersCount: bucket.ordersCount
       });
     }
@@ -163,55 +156,22 @@ export const AdminAnalyticsCharts: React.FC<AdminAnalyticsChartsProps> = ({ orde
     return dailySeries.reduce(
       (acc, d) => ({
         revenue: acc.revenue + d.revenue,
-        loyaltyPoints: acc.loyaltyPoints + d.loyaltyPoints,
         ordersCount: acc.ordersCount + d.ordersCount
       }),
-      { revenue: 0, loyaltyPoints: 0, ordersCount: 0 }
+      { revenue: 0, ordersCount: 0 }
     );
   }, [dailySeries]);
 
-  // Loyalty tiers & program breakdown computed from real users & orders
   const pieData = useMemo(() => {
-    if (pieMode === 'tiers') {
-      const customers = adminUsers.filter(u => u.role === 'customer');
-      let bronze = 0;
-      let silver = 0;
-      let gold = 0;
-
-      for (const c of customers) {
-        const pts = Math.floor(Number(c.totalSpent) || 0);
-        if (pts >= 500) gold += 1;
-        else if (pts >= 200) silver += 1;
-        else bronze += 1;
-      }
-
-      const total = customers.length;
-      const rows = [
-        { name: 'Bronze (< 200 pts)', value: bronze, color: '#b45309', unit: 'membre(s)' },
-        { name: 'Silver (200–499 pts)', value: silver, color: '#64748b', unit: 'membre(s)' },
-        { name: 'Gold (500+ pts)', value: gold, color: '#d97706', unit: 'membre(s)' }
-      ].map(item => ({
-        ...item,
-        percent: total > 0 ? Math.round((item.value / total) * 100) : 0
-      }));
-
-      return {
-        rows,
-        activeSlices: rows.filter(r => r.value > 0),
-        centerValue: `${total}`,
-        centerLabel: total > 1 ? 'Membres' : 'Membre'
-      };
-    }
-
     if (pieMode === 'categories') {
       const catMap = new Map<string, number>();
-      let totalPts = 0;
+      let totalEur = 0;
       for (const o of orders) {
         for (const item of o.items) {
           const cat = item.product?.category || 'Autres';
-          const pts = Math.round((Number(item.product?.price) || 0) * (Number(item.quantity) || 1));
-          catMap.set(cat, (catMap.get(cat) || 0) + pts);
-          totalPts += pts;
+          const amount = Math.round((Number(item.product?.price) || 0) * (Number(item.quantity) || 1));
+          catMap.set(cat, (catMap.get(cat) || 0) + amount);
+          totalEur += amount;
         }
       }
 
@@ -223,24 +183,24 @@ export const AdminAnalyticsCharts: React.FC<AdminAnalyticsChartsProps> = ({ orde
         name,
         value,
         color: CATEGORY_COLORS[idx % CATEGORY_COLORS.length],
-        unit: 'pts',
-        percent: totalPts > 0 ? Math.round((value / totalPts) * 100) : 0
+        unit: '€',
+        percent: totalEur > 0 ? Math.round((value / totalEur) * 100) : 0
       }));
 
       return {
         rows,
         activeSlices: rows.filter(r => r.value > 0),
-        centerValue: `${totalPts}`,
-        centerLabel: 'Points émis'
+        centerValue: `${totalEur} €`,
+        centerLabel: 'CA catégories'
       };
     }
 
     // pieMode === 'promos'
     let withPromo = 0;
-    let standardLoyalty = 0;
+    let standardOrders = 0;
     for (const o of orders) {
       if (o.promoCode) withPromo += 1;
-      else standardLoyalty += 1;
+      else standardOrders += 1;
     }
     const total = orders.length;
     const rows = [
@@ -252,11 +212,11 @@ export const AdminAnalyticsCharts: React.FC<AdminAnalyticsChartsProps> = ({ orde
         percent: total > 0 ? Math.round((withPromo / total) * 100) : 0
       },
       {
-        name: 'Fidélité standard',
-        value: standardLoyalty,
+        name: 'Tarif standard',
+        value: standardOrders,
         color: '#0ea5e9',
         unit: 'cmd',
-        percent: total > 0 ? Math.round((standardLoyalty / total) * 100) : 0
+        percent: total > 0 ? Math.round((standardOrders / total) * 100) : 0
       }
     ];
 
@@ -266,16 +226,16 @@ export const AdminAnalyticsCharts: React.FC<AdminAnalyticsChartsProps> = ({ orde
       centerValue: `${total}`,
       centerLabel: total > 1 ? 'Commandes' : 'Commande'
     };
-  }, [pieMode, adminUsers, orders]);
+  }, [pieMode, orders]);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      {/* Left 8 cols: Daily Sales & Loyalty Area Chart */}
+      {/* Left 8 cols: Daily Sales & Orders Area Chart */}
       <div className="lg:col-span-8 min-w-0 bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col justify-between space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div className="space-y-0.5">
             <h2 className="text-sm font-bold text-slate-900">
-              Ventes quotidiennes &amp; points fidélité
+              Ventes quotidiennes &amp; commandes
             </h2>
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 tabular-nums">
               <span>
@@ -283,11 +243,7 @@ export const AdminAnalyticsCharts: React.FC<AdminAnalyticsChartsProps> = ({ orde
               </span>
               <span aria-hidden="true">·</span>
               <span>
-                Points émis : <strong className="text-amber-700">+{periodTotals.loyaltyPoints} pts</strong>
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>
-                {periodTotals.ordersCount} commande(s)
+                <strong className="text-emerald-700">{periodTotals.ordersCount}</strong> commande(s)
               </span>
             </div>
           </div>
@@ -298,7 +254,7 @@ export const AdminAnalyticsCharts: React.FC<AdminAnalyticsChartsProps> = ({ orde
               {[
                 { id: 'both', label: 'Mixte' },
                 { id: 'sales', label: 'Ventes (€)' },
-                { id: 'loyalty', label: 'Fidélité (pts)' }
+                { id: 'orders', label: 'Commandes' }
               ].map(m => (
                 <button
                   key={m.id}
@@ -341,9 +297,9 @@ export const AdminAnalyticsCharts: React.FC<AdminAnalyticsChartsProps> = ({ orde
                   <stop offset="5%" stopColor="#1d4ed8" stopOpacity={0.22} />
                   <stop offset="95%" stopColor="#1d4ed8" stopOpacity={0.01} />
                 </linearGradient>
-                <linearGradient id="myrlanLoyaltyGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#d97706" stopOpacity={0.22} />
-                  <stop offset="95%" stopColor="#d97706" stopOpacity={0.01} />
+                <linearGradient id="myrlanOrdersGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#059669" stopOpacity={0.22} />
+                  <stop offset="95%" stopColor="#059669" stopOpacity={0.01} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
@@ -363,14 +319,14 @@ export const AdminAnalyticsCharts: React.FC<AdminAnalyticsChartsProps> = ({ orde
                   tickFormatter={(v) => `${v}€`}
                 />
               )}
-              {(areaMode === 'loyalty' || areaMode === 'both') && (
+              {(areaMode === 'orders' || areaMode === 'both') && (
                 <YAxis
-                  yAxisId={areaMode === 'loyalty' ? 'left' : 'right'}
-                  orientation={areaMode === 'loyalty' ? 'left' : 'right'}
-                  tick={{ fontSize: 11, fill: '#b45309' }}
+                  yAxisId={areaMode === 'orders' ? 'left' : 'right'}
+                  orientation={areaMode === 'orders' ? 'left' : 'right'}
+                  allowDecimals={false}
+                  tick={{ fontSize: 11, fill: '#047857' }}
                   axisLine={false}
                   tickLine={false}
-                  tickFormatter={(v) => `${v} pts`}
                 />
               )}
               <Tooltip content={<AreaCustomTooltip />} />
@@ -388,16 +344,16 @@ export const AdminAnalyticsCharts: React.FC<AdminAnalyticsChartsProps> = ({ orde
                 />
               )}
 
-              {(areaMode === 'loyalty' || areaMode === 'both') && (
+              {(areaMode === 'orders' || areaMode === 'both') && (
                 <Area
-                  yAxisId={areaMode === 'loyalty' ? 'left' : 'right'}
+                  yAxisId={areaMode === 'orders' ? 'left' : 'right'}
                   type="monotone"
-                  dataKey="loyaltyPoints"
-                  name="Points fidélité"
-                  stroke="#d97706"
+                  dataKey="ordersCount"
+                  name="Commandes"
+                  stroke="#059669"
                   strokeWidth={2}
-                  fill="url(#myrlanLoyaltyGrad)"
-                  activeDot={{ r: 4, fill: '#d97706', stroke: '#ffffff', strokeWidth: 2 }}
+                  fill="url(#myrlanOrdersGrad)"
+                  activeDot={{ r: 4, fill: '#059669', stroke: '#ffffff', strokeWidth: 2 }}
                 />
               )}
             </AreaChart>
@@ -412,10 +368,10 @@ export const AdminAnalyticsCharts: React.FC<AdminAnalyticsChartsProps> = ({ orde
                 Ventes quotidiennes (€)
               </span>
             )}
-            {(areaMode === 'loyalty' || areaMode === 'both') && (
+            {(areaMode === 'orders' || areaMode === 'both') && (
               <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
-                <span className="w-2.5 h-2.5 rounded-xs bg-amber-600 inline-block" />
-                Points fidélité attribués (1 € = 1 pt)
+                <span className="w-2.5 h-2.5 rounded-xs bg-emerald-600 inline-block" />
+                Nombre de commandes
               </span>
             )}
           </div>
@@ -423,17 +379,16 @@ export const AdminAnalyticsCharts: React.FC<AdminAnalyticsChartsProps> = ({ orde
         </div>
       </div>
 
-      {/* Right 4 cols: Loyalty Program Trends Pie Chart */}
+      {/* Right 4 cols: Sales Breakdown Pie Chart */}
       <div className="lg:col-span-4 min-w-0 bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col justify-between space-y-4">
         <div className="space-y-3 border-b border-slate-100 pb-3">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-bold text-slate-900">Tendances fidélité</h2>
-            <span className="text-[11px] text-slate-400 font-medium">Club Myrlan</span>
+            <h2 className="text-sm font-bold text-slate-900">Répartition des ventes</h2>
+            <span className="text-[11px] text-slate-400 font-medium">Myrlan</span>
           </div>
 
-          <div className="grid grid-cols-3 p-0.5 bg-slate-100 rounded-lg text-[11px] font-semibold">
+          <div className="grid grid-cols-2 p-0.5 bg-slate-100 rounded-lg text-[11px] font-semibold">
             {[
-              { id: 'tiers', label: 'Paliers' },
               { id: 'categories', label: 'Catégories' },
               { id: 'promos', label: 'Codes Promo' }
             ].map(tab => (

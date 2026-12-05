@@ -15,10 +15,6 @@ export const FaqAdviceModal: React.FC = () => {
       a: 'Les commandes sont préparées et expédiées en 24h ouvrées. La livraison standard Colissimo prend 48h à 72h. La livraison Chronopost express est livrée en 24h.'
     },
     {
-      q: 'Comment fonctionne le programme de fidélité ?',
-      a: 'Pour chaque euro dépensé sur le site, vous cumulez 1 point fidélité. Vos points vous permettent de débloquer des bons d\'achat, des cadeaux ou la livraison express offerte.'
-    },
-    {
       q: 'Les paiements en ligne sont-ils sécurisés ?',
       a: 'Absolument. Toutes les transactions sur Myrlan sont cryptées via le protocole SSL (Secure Sockets Layer) et gérées par des partenaires de paiement certifiés (CB, Visa, Mastercard, PayPal, Apple Pay).'
     },
