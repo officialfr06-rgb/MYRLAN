@@ -163,6 +163,7 @@ export interface Order {
   shippingAddress: ShippingAddress;
   paymentMethod: PaymentMethod;
   paymentStatus?: PaymentStatus;
+  stripePaymentIntentId?: string;
   carrier: ShippingCarrier;
   pickupSlot?: ClickCollectPickupSlot;
   clickCollectPresenceConfirmed?: boolean;

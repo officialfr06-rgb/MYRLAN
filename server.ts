@@ -9,8 +9,74 @@ import crypto from 'crypto';
 import multer from 'multer';
 import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
+import Stripe from 'stripe';
 
 dotenv.config({ path: path.resolve(process.cwd(), '.env'), override: true });
+
+// Stripe server-side configuration (secret key never exposed to browser)
+let cachedStripeKey = '';
+let cachedStripeClient: Stripe | null = null;
+
+function getStripeEnvConfig() {
+  const secretKey = String(process.env.STRIPE_SECRET_KEY || '').trim();
+  const publishableKey = String(process.env.STRIPE_PUBLISHABLE_KEY || '').trim();
+  const webhookSecret = String(process.env.STRIPE_WEBHOOK_SECRET || '').trim();
+
+  const secretValid = /^(sk|rk)_(test|live)_[A-Za-z0-9]+$/.test(secretKey);
+  const publishableValid = /^pk_(test|live)_[A-Za-z0-9]+$/.test(publishableKey);
+
+  let mode: 'live' | 'test' | 'unconfigured' = 'unconfigured';
+  let misconfiguredReason = '';
+
+  if (secretKey || publishableKey) {
+    if (!secretKey || !publishableKey) {
+      misconfiguredReason = 'Clé publique ou clé secrète Stripe manquante dans le fichier .env.';
+    } else if (!secretValid || !publishableValid) {
+      misconfiguredReason = 'Format de clé Stripe invalide (attendu pk_test_/pk_live_ et sk_test_/sk_live_).';
+    } else {
+      const secretIsLive = secretKey.includes('_live_');
+      const pubIsLive = publishableKey.startsWith('pk_live_');
+      if (secretIsLive !== pubIsLive) {
+        misconfiguredReason = 'Les clés Stripe ne correspondent pas au même mode (test vs production).';
+      } else {
+        mode = secretIsLive ? 'live' : 'test';
+      }
+    }
+  }
+
+  return {
+    secretKey,
+    publishableKey,
+    webhookSecret,
+    configured: Boolean(secretValid && publishableValid && !misconfiguredReason),
+    mode,
+    misconfiguredReason
+  };
+}
+
+function getStripeClient(): Stripe | null {
+  const cfg = getStripeEnvConfig();
+  if (!cfg.configured) return null;
+  if (!cachedStripeClient || cachedStripeKey !== cfg.secretKey) {
+    cachedStripeClient = new Stripe(cfg.secretKey);
+    cachedStripeKey = cfg.secretKey;
+  }
+  return cachedStripeClient;
+}
+
+function formatStripeErrorFr(err: any): string {
+  const code = String(err?.code || err?.raw?.code || '');
+  if (code === 'card_declined') return 'Votre carte bancaire a été refusée. Veuillez vérifier vos informations ou utiliser une autre carte.';
+  if (code === 'insufficient_funds') return 'Fonds insuffisants sur cette carte bancaire.';
+  if (code === 'expired_card') return 'Votre carte bancaire est expirée.';
+  if (code === 'incorrect_cvc') return 'Le code de sécurité (CVC) est incorrect.';
+  if (code === 'incorrect_number') return 'Le numéro de carte bancaire est invalide.';
+  if (code === 'authentication_required') return 'L’authentification 3D Secure est requise par votre banque.';
+  if (code === 'api_key_expired' || err?.type === 'StripeAuthenticationError') {
+    return 'Configuration Stripe invalide sur le serveur. Veuillez contacter la boutique.';
+  }
+  return 'Le paiement par carte bancaire n’a pas pu être initialisé. Veuillez réessayer.';
+}
 
 // Session signing secret (uses env var if set, otherwise persisted across server restarts in server-db.json)
 let runtimeSessionSecret = process.env.SESSION_SECRET || '';
@@ -3078,13 +3144,68 @@ async function startServer() {
     res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' ws: wss: https://www.google-analytics.com https://region1.google-analytics.com; frame-src 'self' blob:; object-src 'self' blob:; frame-ancestors 'self' https://*.google.com https://*.aistudio.google.com https://*.run.app;"
+      "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://js.stripe.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' ws: wss: https://www.google-analytics.com https://region1.google-analytics.com https://api.stripe.com https://r.stripe.com https://m.stripe.network; frame-src 'self' blob: https://js.stripe.com https://hooks.stripe.com; object-src 'self' blob:; frame-ancestors 'self' https://*.google.com https://*.aistudio.google.com https://*.run.app;"
     );
     next();
   });
 
+  // Stripe Webhook (must receive raw request body before express.json)
+  app.post('/api/webhooks/stripe', express.raw({ type: 'application/json', limit: '1mb' }), (req, res) => {
+    const stripeCfg = getStripeEnvConfig();
+    const stripe = getStripeClient();
+    if (!stripe || !stripeCfg.webhookSecret) {
+      return res.status(503).json({ received: false, error: 'Webhook Stripe non configuré.' });
+    }
+    const sig = req.headers['stripe-signature'];
+    if (typeof sig !== 'string' || !sig) {
+      return res.status(400).json({ received: false, error: 'Signature Stripe manquante.' });
+    }
+    let event: Stripe.Event;
+    try {
+      event = stripe.webhooks.constructEvent(req.body, sig, stripeCfg.webhookSecret);
+    } catch {
+      return res.status(400).json({ received: false, error: 'Signature webhook invalide.' });
+    }
+
+    const db = getDatabase();
+    if (event.type === 'payment_intent.succeeded') {
+      const pi = event.data.object as Stripe.PaymentIntent;
+      const existingOrder = db.orders.find((o: any) => o.stripePaymentIntentId === pi.id);
+      if (existingOrder && existingOrder.paymentStatus !== 'paid') {
+        existingOrder.paymentStatus = 'paid';
+        saveDatabase(db);
+      }
+    } else if (event.type === 'payment_intent.payment_failed') {
+      const pi = event.data.object as Stripe.PaymentIntent;
+      recordSecurityEvent(db, {
+        category: 'anti_sabotage',
+        severity: 'warning',
+        event: 'STRIPE_PAYMENT_FAILED',
+        detail: `Échec de paiement Stripe (${pi.id}).`,
+        actor: String(pi.metadata?.email || 'Client'),
+        ip: getClientIp(req)
+      });
+      saveDatabase(db);
+    }
+    return res.json({ received: true });
+  });
+
   app.use(express.json({ limit: '2mb' }));
   app.use(attachAuth);
+
+  // Public payment configuration (exposes ONLY the Stripe publishable key and status — never the secret key)
+  app.get('/api/payments/config', (_req, res) => {
+    const db = getDatabase();
+    const pmCfg = normalizeShippingConfig(db.shippingConfig).paymentMethods;
+    const stripeCfg = getStripeEnvConfig();
+    res.json({
+      stripeEnabled: stripeCfg.configured,
+      publishableKey: stripeCfg.configured ? stripeCfg.publishableKey : '',
+      mode: stripeCfg.mode,
+      misconfigured: Boolean(stripeCfg.misconfiguredReason),
+      cardPaymentEnabled: Boolean(pmCfg.card)
+    });
+  });
 
   const httpServer = createServer(app);
   const io = new Server(httpServer, {
@@ -3798,6 +3919,340 @@ async function startServer() {
     return res.json(filtered);
   });
 
+  function evaluateCheckoutOrderServer(
+    db: any,
+    incoming: any,
+    authUser: AuthedRequest['authUser'],
+    ip: string
+  ):
+    | { ok: false; status: number; error: string }
+    | {
+        ok: true;
+        normalizedItems: { product: any; quantity: number; selectedVariant?: any; _variantRef?: any; _prodRef?: any }[];
+        serverSubtotal: number;
+        carrier: 'colissimo' | 'chronopost' | 'mondial_relay' | 'click_and_collect';
+        normalizedPaymentMethod: string;
+        shippingFee: number;
+        itemsWeightGrams: number;
+        packagingWeightGrams: number;
+        totalWeightGrams: number;
+        validatedPickupSlot?: { date: string; timeSlot: string; label: string };
+        validatedPresenceConfirmed: boolean;
+        discountAmount: number;
+        appliedPromoCode?: string;
+        appliedReferrer: any;
+        totalAmount: number;
+        totalAmountCents: number;
+      } {
+    const secCfg = db.securityConfig || { maxCodGuestAmount: 250, maxOrderQtyPerItem: 10, maxOrderTotalItems: 30 };
+    const maxPerItem = Number(secCfg.maxOrderQtyPerItem) || 10;
+    const maxTotalUnits = Number(secCfg.maxOrderTotalItems) || 30;
+    const requestedUnits = incoming.items.reduce((s: number, it: any) => s + Math.max(1, Number(it?.quantity) || 1), 0);
+    if (requestedUnits > maxTotalUnits) {
+      recordSecurityEvent(db, {
+        category: 'anti_sabotage',
+        severity: 'warning',
+        event: 'ORDER_QTY_GUARD',
+        detail: `Tentative de commande excessive (${requestedUnits} unités > plafond ${maxTotalUnits}).`,
+        actor: authUser?.email || String(incoming.shippingAddress?.email || 'Visiteur'),
+        ip
+      });
+      saveDatabase(db);
+      return {
+        ok: false,
+        status: 400,
+        error: `Par sécurité contre les achats abusifs, le total est limité à ${maxTotalUnits} unités par commande.`
+      };
+    }
+
+    let serverSubtotal = 0;
+    const normalizedItems: { product: any; quantity: number; selectedVariant?: any; _variantRef?: any; _prodRef?: any }[] = [];
+    for (const cartItem of incoming.items) {
+      const targetProdId = cartItem.product?.id || cartItem.productId;
+      const prod = db.products.find((p: any) => p.id === targetProdId);
+      if (!prod) continue;
+      const hasVariants = Array.isArray(prod.variants) && prod.variants.length > 0;
+      const reqVarId = cartItem.selectedVariant?.id ? String(cartItem.selectedVariant.id) : '';
+      const matchedVariant = hasVariants
+        ? (prod.variants.find((v: any) => v.id === reqVarId) || prod.variants.find((v: any) => Number(v.stock || 0) > 0) || prod.variants[0])
+        : undefined;
+      const availableStock = matchedVariant ? Math.max(0, Number(matchedVariant.stock || 0)) : Math.max(0, Number(prod.stock || 0));
+      if (availableStock <= 0) continue;
+
+      const requestedQty = Math.max(1, Number(cartItem.quantity) || 1);
+      if (requestedQty > maxPerItem) {
+        recordSecurityEvent(db, {
+          category: 'anti_sabotage',
+          severity: 'warning',
+          event: 'ORDER_ITEM_CAP',
+          detail: `Quantité abusive (${requestedQty}) demandée pour ${prod.name}.`,
+          actor: authUser?.email || 'Visiteur',
+          ip
+        });
+        saveDatabase(db);
+        return {
+          ok: false,
+          status: 400,
+          error: `Maximum ${maxPerItem} unité(s) autorisées par produit (${prod.name}).`
+        };
+      }
+      const qty = Math.min(availableStock, requestedQty);
+      const unitPrice = matchedVariant && typeof matchedVariant.price === 'number' && matchedVariant.price > 0
+        ? Number(matchedVariant.price)
+        : Number(prod.price);
+      serverSubtotal += unitPrice * qty;
+      const productSnapshot = { ...prod, price: unitPrice };
+      const selectedVariantSnapshot = matchedVariant
+        ? { ...matchedVariant }
+        : (prod.variety || prod.model || prod.colorName
+            ? {
+                id: `base-${prod.id}`,
+                variety: prod.variety,
+                model: prod.model,
+                colorName: prod.colorName,
+                colorHex: prod.colorHex,
+                price: unitPrice,
+                stock: availableStock
+              }
+            : undefined);
+      normalizedItems.push({
+        product: productSnapshot,
+        quantity: qty,
+        ...(selectedVariantSnapshot ? { selectedVariant: selectedVariantSnapshot } : {}),
+        _variantRef: matchedVariant,
+        _prodRef: prod
+      });
+    }
+
+    if (normalizedItems.length === 0) {
+      return { ok: false, status: 400, error: 'Aucun produit valide ou en stock dans la commande.' };
+    }
+
+    const carrier = (VALID_CARRIER_IDS.includes(incoming.carrier) ? incoming.carrier : 'colissimo') as 'colissimo' | 'chronopost' | 'mondial_relay' | 'click_and_collect';
+    const rawPayMethod = String(incoming.paymentMethod || 'card');
+    const validPaymentMethods = ['card', 'store_card', 'store_cash', 'cod'];
+    const normalizedPaymentMethod = validPaymentMethods.includes(rawPayMethod) ? rawPayMethod : 'card';
+
+    if (carrier !== 'click_and_collect' && normalizedPaymentMethod !== 'card') {
+      return {
+        ok: false,
+        status: 400,
+        error: 'Le paiement en magasin (carte ou espèces) est réservé uniquement au Click & Collect. Pour une livraison, veuillez régler par carte bancaire en ligne.'
+      };
+    }
+
+    const shipCfg = normalizeShippingConfig(db.shippingConfig);
+    const pmCfg = shipCfg.paymentMethods;
+    if (normalizedPaymentMethod === 'card' && !pmCfg.card) {
+      return {
+        ok: false,
+        status: 400,
+        error: 'Le paiement par carte bancaire en ligne est temporairement désactivé par l’administrateur.'
+      };
+    }
+    if (normalizedPaymentMethod === 'store_card' && !pmCfg.store_card) {
+      return {
+        ok: false,
+        status: 400,
+        error: 'Le paiement par carte bancaire en boutique est temporairement désactivé.'
+      };
+    }
+    if (normalizedPaymentMethod === 'store_cash' && !pmCfg.store_cash) {
+      return {
+        ok: false,
+        status: 400,
+        error: 'Le paiement en espèces en boutique est temporairement désactivé.'
+      };
+    }
+
+    const maxCodGuest = Number(secCfg.maxCodGuestAmount) || 250;
+    if (normalizedPaymentMethod !== 'card' && !authUser && serverSubtotal > maxCodGuest) {
+      recordSecurityEvent(db, {
+        category: 'anti_sabotage',
+        severity: 'warning',
+        event: 'COD_GUEST_LIMIT',
+        detail: `Commande non prépayée invité bloquée (${serverSubtotal.toFixed(2)} € > ${maxCodGuest} €).`,
+        actor: String(incoming.shippingAddress?.email || 'Visiteur'),
+        ip
+      });
+      saveDatabase(db);
+      return {
+        ok: false,
+        status: 400,
+        error: `Pour prévenir les fausses commandes, le paiement au magasin sans compte est plafonné à ${maxCodGuest} €. Connectez-vous ou choisissez le paiement par carte bancaire en ligne.`
+      };
+    }
+
+    const shippingQuote = calculateShippingQuotesServer(db, normalizedItems, serverSubtotal);
+    if (!shippingQuote.weightValid || shippingQuote.totalWeightGrams <= 0) {
+      return {
+        ok: false,
+        status: 400,
+        error: 'Le calcul du poids du colis est obligatoire avant validation de la commande.'
+      };
+    }
+    const chosenQuote = shippingQuote.quotes.find(q => q.carrier === carrier);
+    if (!chosenQuote || !chosenQuote.enabled) {
+      return {
+        ok: false,
+        status: 400,
+        error: 'Ce mode de livraison n’est actuellement pas disponible. Veuillez en sélectionner un autre.'
+      };
+    }
+    if (carrier !== 'click_and_collect' && chosenQuote.exceedsMaxWeight) {
+      return {
+        ok: false,
+        status: 400,
+        error: `Le poids total du colis (${formatWeightServer(shippingQuote.totalWeightGrams)}) dépasse la limite autorisée pour ${chosenQuote.name}. Veuillez scinder votre commande ou choisir le retrait Click & Collect.`
+      };
+    }
+
+    let validatedPickupSlot: { date: string; timeSlot: string; label: string } | undefined;
+    let validatedPresenceConfirmed = false;
+    if (carrier === 'click_and_collect') {
+      const availability = buildClickAndCollectAvailability(db);
+      const allowedCps: string[] = Array.isArray(availability.schedule?.allowedPostalCodes) && availability.schedule.allowedPostalCodes.length > 0
+        ? availability.schedule.allowedPostalCodes
+        : DEFAULT_DRAGUIGNAN_POSTAL_CODES;
+      const cleanCountry = String(incoming.shippingAddress?.country || 'France').trim().toLowerCase();
+      const cleanPostal = String(incoming.shippingAddress?.postalCode || '').replace(/\s+/g, '').replace(/[^0-9]/g, '').slice(0, 5);
+
+      if (cleanCountry && cleanCountry !== 'france' && cleanCountry !== 'fr') {
+        return {
+          ok: false,
+          status: 400,
+          error: 'Le Click & Collect est réservé uniquement aux clients présents à Draguignan et ses alentours (France).'
+        };
+      }
+      if (cleanPostal.length !== 5 || !allowedCps.includes(cleanPostal)) {
+        return {
+          ok: false,
+          status: 400,
+          error: `Le Click & Collect est réservé uniquement à Draguignan et ses alentours (le code postal ${cleanPostal || 'renseigné'} est hors zone). Veuillez choisir la livraison Colissimo, Chronopost ou Mondial Relay.`
+        };
+      }
+      if (availability.schedule?.requirePresenceConfirmation !== false && incoming.clickCollectPresenceConfirmed !== true) {
+        return {
+          ok: false,
+          status: 400,
+          error: 'Vous devez confirmer votre présence à Draguignan ou dans ses alentours pour commander en Click & Collect.'
+        };
+      }
+      validatedPresenceConfirmed = true;
+
+      const reqDate = String(incoming.pickupSlot?.date || '').trim();
+      const reqTimeSlot = String(incoming.pickupSlot?.timeSlot || '').trim();
+      if (!reqDate || !reqTimeSlot) {
+        return {
+          ok: false,
+          status: 400,
+          error: 'Veuillez sélectionner un jour et un créneau horaire dans le planning Click & Collect.'
+        };
+      }
+      const matchedDay = availability.days.find((d: any) => d.date === reqDate);
+      if (!matchedDay || !matchedDay.isOpen) {
+        return {
+          ok: false,
+          status: 400,
+          error: 'La boutique est fermée à la date de retrait sélectionnée. Veuillez choisir un autre jour.'
+        };
+      }
+      const matchedSlot = matchedDay.slots.find((s: any) => s.timeSlot === reqTimeSlot);
+      if (!matchedSlot) {
+        return {
+          ok: false,
+          status: 400,
+          error: 'Ce créneau ne correspond pas aux horaires d’ouverture de la boutique.'
+        };
+      }
+      if (!matchedSlot.available) {
+        const slotStartMin = parseTimeToMinutesServer(String(matchedSlot.timeSlot || '').split('-')[0]);
+        const parisNow = getParisNowParts();
+        const isToday = matchedDay.date === parisNow.dateStr;
+        const graceCutoff = parisNow.currentMinutes + Math.max(0, (availability.schedule?.preparationMinutes ?? 120) - 5);
+        const withinGrace =
+          matchedSlot.reason === 'past' &&
+          isToday &&
+          slotStartMin !== null &&
+          slotStartMin >= graceCutoff;
+        if (!withinGrace) {
+          return {
+            ok: false,
+            status: 400,
+            error: matchedSlot.reason === 'full'
+              ? 'Ce créneau Click & Collect est complet. Veuillez en choisir un autre.'
+              : 'Ce créneau est trop proche pour le délai de préparation. Veuillez choisir un créneau ultérieur.'
+          };
+        }
+      }
+      validatedPickupSlot = {
+        date: matchedDay.date,
+        timeSlot: matchedSlot.timeSlot,
+        label: `${matchedDay.shortLabel} • ${matchedSlot.timeSlot}`
+      };
+    }
+
+    const shippingFee = Number(chosenQuote.price || 0);
+    const itemsWeightGrams = shippingQuote.itemsWeightGrams;
+    const packagingWeightGrams = shippingQuote.packagingWeightGrams;
+    const totalWeightGrams = shippingQuote.totalWeightGrams;
+
+    let discountAmount = 0;
+    let appliedPromoCode: string | undefined;
+    let appliedReferrer: any = null;
+    if (incoming.promoCode) {
+      const normalizedCode = String(incoming.promoCode).trim().toUpperCase();
+      if (normalizedCode === 'PACKROUTINE10') {
+        if (normalizedItems.length >= 3) {
+          discountAmount = Number(((serverSubtotal * 10) / 100).toFixed(2));
+          appliedPromoCode = 'PACKROUTINE10';
+        }
+      } else {
+        const promo = db.promoCodes.find(
+          (p: any) => p.code.toUpperCase() === normalizedCode && p.active
+        );
+        if (promo && serverSubtotal >= (promo.minOrder || 0)) {
+          discountAmount = Number(((serverSubtotal * promo.discountPercent) / 100).toFixed(2));
+          appliedPromoCode = promo.code;
+        } else if (normalizedCode.startsWith('MYR-')) {
+          const referrer = db.users.find((u: any) => ensureUserReferralCode(u) === normalizedCode);
+          const buyerEmailLower = String(incoming.shippingAddress?.email || authUser?.email || '').trim().toLowerCase();
+          if (
+            referrer &&
+            referrer.id !== authUser?.id &&
+            referrer.email.toLowerCase() !== buyerEmailLower
+          ) {
+            discountAmount = Number(((serverSubtotal * 10) / 100).toFixed(2));
+            appliedPromoCode = normalizedCode;
+            appliedReferrer = referrer;
+          }
+        }
+      }
+    }
+
+    const totalAmount = Number(Math.max(0, serverSubtotal - discountAmount + shippingFee).toFixed(2));
+    const totalAmountCents = Math.round(totalAmount * 100);
+
+    return {
+      ok: true,
+      normalizedItems,
+      serverSubtotal,
+      carrier,
+      normalizedPaymentMethod,
+      shippingFee,
+      itemsWeightGrams,
+      packagingWeightGrams,
+      totalWeightGrams,
+      validatedPickupSlot,
+      validatedPresenceConfirmed,
+      discountAmount,
+      appliedPromoCode,
+      appliedReferrer,
+      totalAmount,
+      totalAmountCents
+    };
+  }
+
   app.post('/api/orders', async (req: AuthedRequest, res) => {
     if (!req.authUser) {
       return res.status(401).json({
@@ -3847,251 +4302,131 @@ async function startServer() {
       return res.status(400).json({ success: false, error: 'Le panier est vide.' });
     }
 
-    const secCfg = db.securityConfig || { maxCodGuestAmount: 250, maxOrderQtyPerItem: 10, maxOrderTotalItems: 30 };
-    const maxPerItem = Number(secCfg.maxOrderQtyPerItem) || 10;
-    const maxTotalUnits = Number(secCfg.maxOrderTotalItems) || 30;
-    const requestedUnits = incoming.items.reduce((s: number, it: any) => s + Math.max(1, Number(it?.quantity) || 1), 0);
-    if (requestedUnits > maxTotalUnits) {
-      recordSecurityEvent(db, {
-        category: 'anti_sabotage',
-        severity: 'warning',
-        event: 'ORDER_QTY_GUARD',
-        detail: `Tentative de commande excessive (${requestedUnits} unités > plafond ${maxTotalUnits}).`,
-        actor: req.authUser?.email || String(incoming.shippingAddress?.email || 'Visiteur'),
-        ip
-      });
-      saveDatabase(db);
-      return res.status(400).json({
-        success: false,
-        error: `Par sécurité contre les achats abusifs, le total est limité à ${maxTotalUnits} unités par commande.`
-      });
+    const checkoutEval = evaluateCheckoutOrderServer(db, incoming, req.authUser, ip);
+    if (!checkoutEval.ok) {
+      return res.status(checkoutEval.status).json({ success: false, error: checkoutEval.error });
     }
 
-    // Recompute prices server-side from authoritative catalog without draining stock before final validation
-    let serverSubtotal = 0;
-    const normalizedItems: { product: any; quantity: number; selectedVariant?: any; _variantRef?: any; _prodRef?: any }[] = [];
-    for (const cartItem of incoming.items) {
-      const targetProdId = cartItem.product?.id || cartItem.productId;
-      const prod = db.products.find((p: any) => p.id === targetProdId);
-      if (!prod) continue;
-      const hasVariants = Array.isArray(prod.variants) && prod.variants.length > 0;
-      const reqVarId = cartItem.selectedVariant?.id ? String(cartItem.selectedVariant.id) : '';
-      const matchedVariant = hasVariants
-        ? (prod.variants.find((v: any) => v.id === reqVarId) || prod.variants.find((v: any) => Number(v.stock || 0) > 0) || prod.variants[0])
-        : undefined;
-      const availableStock = matchedVariant ? Math.max(0, Number(matchedVariant.stock || 0)) : Math.max(0, Number(prod.stock || 0));
-      if (availableStock <= 0) continue;
+    const {
+      normalizedItems,
+      serverSubtotal,
+      carrier,
+      normalizedPaymentMethod,
+      shippingFee,
+      itemsWeightGrams,
+      packagingWeightGrams,
+      totalWeightGrams,
+      validatedPickupSlot,
+      validatedPresenceConfirmed,
+      discountAmount,
+      appliedPromoCode,
+      appliedReferrer,
+      totalAmount,
+      totalAmountCents
+    } = checkoutEval;
 
-      const requestedQty = Math.max(1, Number(cartItem.quantity) || 1);
-      if (requestedQty > maxPerItem) {
+    // Mandatory server-side Stripe PaymentIntent verification BEFORE touching stock or creating the order
+    let verifiedStripePaymentIntentId: string | undefined;
+    if (normalizedPaymentMethod === 'card') {
+      if (!req.authUser) {
+        return res.status(401).json({
+          success: false,
+          error: 'Veuillez vous connecter pour finaliser votre paiement par carte bancaire.'
+        });
+      }
+      const stripeCfg = getStripeEnvConfig();
+      const stripe = getStripeClient();
+      if (!stripeCfg.configured || !stripe) {
+        return res.status(503).json({
+          success: false,
+          error: 'Le paiement par carte bancaire en ligne est momentanément indisponible. Veuillez réessayer ultérieurement ou contacter la boutique.'
+        });
+      }
+
+      const incomingPiId = String(incoming.stripePaymentIntentId || '').trim();
+      if (!/^pi_[A-Za-z0-9_]+$/.test(incomingPiId)) {
+        return res.status(400).json({
+          success: false,
+          error: 'Référence de paiement Stripe manquante ou invalide. Veuillez recommencer le paiement.'
+        });
+      }
+
+      // Prevent PaymentIntent replay across orders (return existing order idempotently for same owner)
+      const duplicateOrder = db.orders.find((o: any) => o.stripePaymentIntentId === incomingPiId);
+      if (duplicateOrder) {
+        if (duplicateOrder.userId === req.authUser.id) {
+          return res.json({ success: true, order: duplicateOrder });
+        }
         recordSecurityEvent(db, {
           category: 'anti_sabotage',
-          severity: 'warning',
-          event: 'ORDER_ITEM_CAP',
-          detail: `Quantité abusive (${requestedQty}) demandée pour ${prod.name}.`,
-          actor: req.authUser?.email || 'Visiteur',
+          severity: 'critical',
+          event: 'STRIPE_PI_REPLAY_BLOCKED',
+          detail: `Tentative de réutilisation du PaymentIntent ${incomingPiId} sur un autre compte.`,
+          actor: req.authUser.email,
           ip
         });
         saveDatabase(db);
-        return res.status(400).json({
+        return res.status(409).json({
           success: false,
-          error: `Maximum ${maxPerItem} unité(s) autorisées par produit (${prod.name}).`
+          error: 'Ce paiement a déjà été utilisé pour une autre commande.'
         });
       }
-      const qty = Math.min(availableStock, requestedQty);
-      const unitPrice = matchedVariant && typeof matchedVariant.price === 'number' && matchedVariant.price > 0
-        ? Number(matchedVariant.price)
-        : Number(prod.price);
-      serverSubtotal += unitPrice * qty;
-      const productSnapshot = { ...prod, price: unitPrice };
-      const selectedVariantSnapshot = matchedVariant
-        ? { ...matchedVariant }
-        : (prod.variety || prod.model || prod.colorName
-            ? {
-                id: `base-${prod.id}`,
-                variety: prod.variety,
-                model: prod.model,
-                colorName: prod.colorName,
-                colorHex: prod.colorHex,
-                price: unitPrice,
-                stock: availableStock
-              }
-            : undefined);
-      normalizedItems.push({
-        product: productSnapshot,
-        quantity: qty,
-        ...(selectedVariantSnapshot ? { selectedVariant: selectedVariantSnapshot } : {}),
-        _variantRef: matchedVariant,
-        _prodRef: prod
-      });
-    }
 
-    if (normalizedItems.length === 0) {
-      return res.status(400).json({ success: false, error: 'Aucun produit valide ou en stock dans la commande.' });
-    }
-
-    const carrier = (VALID_CARRIER_IDS.includes(incoming.carrier) ? incoming.carrier : 'colissimo') as 'colissimo' | 'chronopost' | 'mondial_relay' | 'click_and_collect';
-    const rawPayMethod = String(incoming.paymentMethod || 'card');
-    const validPaymentMethods = ['card', 'store_card', 'store_cash', 'cod'];
-    let normalizedPaymentMethod = validPaymentMethods.includes(rawPayMethod) ? rawPayMethod : 'card';
-
-    if (carrier !== 'click_and_collect' && normalizedPaymentMethod !== 'card') {
-      return res.status(400).json({
-        success: false,
-        error: 'Le paiement en magasin (carte ou espèces) est réservé uniquement au Click & Collect. Pour une livraison, veuillez régler par carte bancaire en ligne.'
-      });
-    }
-
-    // Enforce admin-configured active payment methods
-    const shipCfg = normalizeShippingConfig(db.shippingConfig);
-    const pmCfg = shipCfg.paymentMethods;
-    if (normalizedPaymentMethod === 'card' && !pmCfg.card) {
-      return res.status(400).json({
-        success: false,
-        error: 'Le paiement par carte bancaire en ligne est temporairement désactivé par l’administrateur.'
-      });
-    }
-    if (normalizedPaymentMethod === 'store_card' && !pmCfg.store_card) {
-      return res.status(400).json({
-        success: false,
-        error: 'Le paiement par carte bancaire en boutique est temporairement désactivé.'
-      });
-    }
-    if (normalizedPaymentMethod === 'store_cash' && !pmCfg.store_cash) {
-      return res.status(400).json({
-        success: false,
-        error: 'Le paiement en espèces en boutique est temporairement désactivé.'
-      });
-    }
-
-    // Guest in-store unpaid cap check (anti-stock-drain via fake unpaid orders)
-    const maxCodGuest = Number(secCfg.maxCodGuestAmount) || 250;
-    if (normalizedPaymentMethod !== 'card' && !req.authUser && serverSubtotal > maxCodGuest) {
-      recordSecurityEvent(db, {
-        category: 'anti_sabotage',
-        severity: 'warning',
-        event: 'COD_GUEST_LIMIT',
-        detail: `Commande non prépayée invité bloquée (${serverSubtotal.toFixed(2)} € > ${maxCodGuest} €).`,
-        actor: String(incoming.shippingAddress?.email || 'Visiteur'),
-        ip
-      });
-      saveDatabase(db);
-      return res.status(400).json({
-        success: false,
-        error: `Pour prévenir les fausses commandes, le paiement au magasin sans compte est plafonné à ${maxCodGuest} €. Connectez-vous ou choisissez le paiement par carte bancaire en ligne.`
-      });
-    }
-    const shippingQuote = calculateShippingQuotesServer(
-      db,
-      normalizedItems,
-      serverSubtotal
-    );
-    if (!shippingQuote.weightValid || shippingQuote.totalWeightGrams <= 0) {
-      return res.status(400).json({
-        success: false,
-        error: 'Le calcul du poids du colis est obligatoire avant validation de la commande.'
-      });
-    }
-    const chosenQuote = shippingQuote.quotes.find(q => q.carrier === carrier);
-    if (!chosenQuote || !chosenQuote.enabled) {
-      return res.status(400).json({
-        success: false,
-        error: 'Ce mode de livraison n’est actuellement pas disponible. Veuillez en sélectionner un autre.'
-      });
-    }
-    if (carrier !== 'click_and_collect' && chosenQuote.exceedsMaxWeight) {
-      return res.status(400).json({
-        success: false,
-        error: `Le poids total du colis (${formatWeightServer(shippingQuote.totalWeightGrams)}) dépasse la limite autorisée pour ${chosenQuote.name}. Veuillez scinder votre commande ou choisir le retrait Click & Collect.`
-      });
-    }
-
-    // Strict Click & Collect local zone (Draguignan & alentours), presence confirmation & pickup slot validation
-    let validatedPickupSlot: { date: string; timeSlot: string; label: string } | undefined;
-    let validatedPresenceConfirmed = false;
-    if (carrier === 'click_and_collect') {
-      const availability = buildClickAndCollectAvailability(db);
-      const allowedCps: string[] = Array.isArray(availability.schedule?.allowedPostalCodes) && availability.schedule.allowedPostalCodes.length > 0
-        ? availability.schedule.allowedPostalCodes
-        : DEFAULT_DRAGUIGNAN_POSTAL_CODES;
-      const cleanCountry = String(incoming.shippingAddress?.country || 'France').trim().toLowerCase();
-      const cleanPostal = String(incoming.shippingAddress?.postalCode || '').replace(/\s+/g, '').replace(/[^0-9]/g, '').slice(0, 5);
-
-      if (cleanCountry && cleanCountry !== 'france' && cleanCountry !== 'fr') {
-        return res.status(400).json({
-          success: false,
-          error: 'Le Click & Collect est réservé uniquement aux clients présents à Draguignan et ses alentours (France).'
-        });
-      }
-      if (cleanPostal.length !== 5 || !allowedCps.includes(cleanPostal)) {
-        return res.status(400).json({
-          success: false,
-          error: `Le Click & Collect est réservé uniquement à Draguignan et ses alentours (le code postal ${cleanPostal || 'renseigné'} est hors zone). Veuillez choisir la livraison Colissimo, Chronopost ou Mondial Relay.`
-        });
-      }
-      if (availability.schedule?.requirePresenceConfirmation !== false && incoming.clickCollectPresenceConfirmed !== true) {
-        return res.status(400).json({
-          success: false,
-          error: 'Vous devez confirmer votre présence à Draguignan ou dans ses alentours pour commander en Click & Collect.'
-        });
-      }
-      validatedPresenceConfirmed = true;
-
-      const reqDate = String(incoming.pickupSlot?.date || '').trim();
-      const reqTimeSlot = String(incoming.pickupSlot?.timeSlot || '').trim();
-      if (!reqDate || !reqTimeSlot) {
-        return res.status(400).json({
-          success: false,
-          error: 'Veuillez sélectionner un jour et un créneau horaire dans le planning Click & Collect.'
-        });
-      }
-      const matchedDay = availability.days.find((d: any) => d.date === reqDate);
-      if (!matchedDay || !matchedDay.isOpen) {
-        return res.status(400).json({
-          success: false,
-          error: 'La boutique est fermée à la date de retrait sélectionnée. Veuillez choisir un autre jour.'
-        });
-      }
-      const matchedSlot = matchedDay.slots.find((s: any) => s.timeSlot === reqTimeSlot);
-      if (!matchedSlot) {
-        return res.status(400).json({
-          success: false,
-          error: 'Ce créneau ne correspond pas aux horaires d’ouverture de la boutique.'
-        });
-      }
-      if (!matchedSlot.available) {
-        // Allow a 5-minute grace window if the slot just passed preparation cutoff while customer was completing Step 2
-        const slotStartMin = parseTimeToMinutesServer(String(matchedSlot.timeSlot || '').split('-')[0]);
-        const parisNow = getParisNowParts();
-        const isToday = matchedDay.date === parisNow.dateStr;
-        const graceCutoff = parisNow.currentMinutes + Math.max(0, (availability.schedule?.preparationMinutes ?? 120) - 5);
-        const withinGrace =
-          matchedSlot.reason === 'past' &&
-          isToday &&
-          slotStartMin !== null &&
-          slotStartMin >= graceCutoff;
-        if (!withinGrace) {
-          return res.status(400).json({
+      try {
+        const pi = await stripe.paymentIntents.retrieve(incomingPiId);
+        if (pi.status !== 'succeeded') {
+          return res.status(402).json({
             success: false,
-            error: matchedSlot.reason === 'full'
-              ? 'Ce créneau Click & Collect est complet. Veuillez en choisir un autre.'
-              : 'Ce créneau est trop proche pour le délai de préparation. Veuillez choisir un créneau ultérieur.'
+            error: 'Le paiement par carte bancaire n’a pas encore été confirmé par Stripe.'
           });
         }
+        if (String(pi.currency || '').toLowerCase() !== 'eur') {
+          return res.status(400).json({
+            success: false,
+            error: 'Devise de paiement invalide.'
+          });
+        }
+        if (String(pi.metadata?.userId || '') !== String(req.authUser.id)) {
+          recordSecurityEvent(db, {
+            category: 'anti_sabotage',
+            severity: 'critical',
+            event: 'STRIPE_PI_OWNER_MISMATCH',
+            detail: `Le PaymentIntent ${incomingPiId} n’appartient pas au compte ${req.authUser.email}.`,
+            actor: req.authUser.email,
+            ip
+          });
+          saveDatabase(db);
+          return res.status(403).json({
+            success: false,
+            error: 'Ce paiement ne correspond pas à votre compte utilisateur.'
+          });
+        }
+        const paidCents = Number(pi.amount_received || 0);
+        if (paidCents < totalAmountCents || Math.abs(paidCents - totalAmountCents) > 1) {
+          recordSecurityEvent(db, {
+            category: 'anti_sabotage',
+            severity: 'critical',
+            event: 'STRIPE_AMOUNT_MISMATCH',
+            detail: `Écart de montant détecté sur ${incomingPiId} (payé=${paidCents}c, attendu=${totalAmountCents}c).`,
+            actor: req.authUser.email,
+            ip
+          });
+          saveDatabase(db);
+          return res.status(400).json({
+            success: false,
+            error: 'Le montant payé ne correspond pas au total actuel de votre panier. Veuillez vérifier votre commande.'
+          });
+        }
+        verifiedStripePaymentIntentId = pi.id;
+      } catch (stripeErr: any) {
+        return res.status(502).json({
+          success: false,
+          error: formatStripeErrorFr(stripeErr)
+        });
       }
-      validatedPickupSlot = {
-        date: matchedDay.date,
-        timeSlot: matchedSlot.timeSlot,
-        label: `${matchedDay.shortLabel} • ${matchedSlot.timeSlot}`
-      };
     }
 
-    const shippingFee = Number(chosenQuote.price || 0);
-    const itemsWeightGrams = shippingQuote.itemsWeightGrams;
-    const packagingWeightGrams = shippingQuote.packagingWeightGrams;
-    const totalWeightGrams = shippingQuote.totalWeightGrams;
-
-    // Commit stock decrements now that all checks passed
+    // Commit stock decrements now that all checks and payment verification passed
     const touchedProducts: any[] = [];
     for (const item of normalizedItems) {
       const prodRef = item._prodRef || db.products.find((p: any) => p.id === item.product.id);
@@ -4109,40 +4444,6 @@ async function startServer() {
     const cleanOrderItems = normalizedItems.map(({ _variantRef, _prodRef, ...rest }) => rest);
     syncCriticalStockNotifications(db, touchedProducts);
 
-    let discountAmount = 0;
-    let appliedPromoCode: string | undefined;
-    let appliedReferrer: any = null;
-    if (incoming.promoCode) {
-      const normalizedCode = String(incoming.promoCode).trim().toUpperCase();
-      if (normalizedCode === 'PACKROUTINE10') {
-        if (normalizedItems.length >= 3) {
-          discountAmount = Number(((serverSubtotal * 10) / 100).toFixed(2));
-          appliedPromoCode = 'PACKROUTINE10';
-        }
-      } else {
-        const promo = db.promoCodes.find(
-          (p: any) => p.code.toUpperCase() === normalizedCode && p.active
-        );
-        if (promo && serverSubtotal >= (promo.minOrder || 0)) {
-          discountAmount = Number(((serverSubtotal * promo.discountPercent) / 100).toFixed(2));
-          appliedPromoCode = promo.code;
-        } else if (normalizedCode.startsWith('MYR-')) {
-          const referrer = db.users.find((u: any) => ensureUserReferralCode(u) === normalizedCode);
-          const buyerEmailLower = String(incoming.shippingAddress?.email || req.authUser?.email || '').trim().toLowerCase();
-          if (
-            referrer &&
-            referrer.id !== req.authUser?.id &&
-            referrer.email.toLowerCase() !== buyerEmailLower
-          ) {
-            discountAmount = Number(((serverSubtotal * 10) / 100).toFixed(2));
-            appliedPromoCode = normalizedCode;
-            appliedReferrer = referrer;
-          }
-        }
-      }
-    }
-
-    const totalAmount = Number(Math.max(0, serverSubtotal - discountAmount + shippingFee).toFixed(2));
     const loyaltyPointsEarned = Math.floor(totalAmount);
 
     let orderId = String(incoming.id || `ORD-${Math.floor(1000 + Math.random() * 9000)}`).trim();
@@ -4168,6 +4469,7 @@ async function startServer() {
       shippingAddress: incoming.shippingAddress,
       paymentMethod: normalizedPaymentMethod,
       paymentStatus,
+      ...(verifiedStripePaymentIntentId ? { stripePaymentIntentId: verifiedStripePaymentIntentId } : {}),
       carrier,
       ...(validatedPickupSlot ? { pickupSlot: validatedPickupSlot } : {}),
       ...(validatedPresenceConfirmed ? { clickCollectPresenceConfirmed: true } : {}),
@@ -4966,30 +5268,85 @@ async function startServer() {
 
   app.post('/api/create-payment-intent', requireAuth, async (req: AuthedRequest, res) => {
     try {
-      const { paymentMethodType } = req.body;
-      const requestedMethod = String(paymentMethodType || 'card');
       const db = getDatabase();
-      const pmCfg = normalizeShippingConfig(db.shippingConfig).paymentMethods;
-      if (
-        (requestedMethod === 'card' && !pmCfg.card) ||
-        (requestedMethod === 'store_card' && !pmCfg.store_card) ||
-        (requestedMethod === 'store_cash' && !pmCfg.store_cash)
-      ) {
+      const ip = getClientIp(req);
+
+      if (req.authUser?.role !== 'admin') {
+        const rl = checkRateLimit(`stripe_pi:${ip}`, 'stripe_pi', ip, 15, 15 * 60 * 1000, 15 * 60 * 1000);
+        if (!rl.allowed) {
+          return res.status(429).json({
+            success: false,
+            error: 'Trop de tentatives de paiement rapprochées. Veuillez patienter quelques minutes.'
+          });
+        }
+      }
+
+      const requestedMethod = String(req.body?.paymentMethod || req.body?.paymentMethodType || 'card');
+      if (requestedMethod !== 'card') {
         return res.status(400).json({
           success: false,
-          error: 'Ce moyen de paiement est actuellement désactivé par l’administrateur.'
+          error: 'Un PaymentIntent Stripe est requis uniquement pour le paiement par carte bancaire en ligne.'
         });
       }
-      const clientSecret = `seti_${crypto.randomBytes(6).toString('hex')}_secret_${crypto.randomBytes(6).toString('hex')}`;
+
+      const stripeCfg = getStripeEnvConfig();
+      const stripe = getStripeClient();
+      if (!stripeCfg.configured || !stripe) {
+        return res.status(503).json({
+          success: false,
+          error: 'Le paiement par carte bancaire en ligne est momentanément indisponible. Veuillez réessayer ultérieurement ou contacter la boutique.'
+        });
+      }
+
+      const incoming = {
+        ...req.body,
+        paymentMethod: 'card'
+      };
+      if (!Array.isArray(incoming.items) || incoming.items.length === 0) {
+        return res.status(400).json({ success: false, error: 'Le panier est vide.' });
+      }
+
+      const checkoutEval = evaluateCheckoutOrderServer(db, incoming, req.authUser, ip);
+      if (!checkoutEval.ok) {
+        return res.status(checkoutEval.status).json({ success: false, error: checkoutEval.error });
+      }
+
+      if (checkoutEval.totalAmountCents < 50) {
+        return res.status(400).json({
+          success: false,
+          error: 'Le montant minimum pour un paiement par carte bancaire est de 0,50 €.'
+        });
+      }
+
+      const buyerEmail = String(incoming.shippingAddress?.email || req.authUser?.email || '').trim();
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: checkoutEval.totalAmountCents,
+        currency: 'eur',
+        automatic_payment_methods: {
+          enabled: true,
+          allow_redirects: 'never'
+        },
+        ...(buyerEmail ? { receipt_email: buyerEmail } : {}),
+        description: `Commande MYRLAN (${checkoutEval.normalizedItems.length} article${checkoutEval.normalizedItems.length > 1 ? 's' : ''})`,
+        metadata: {
+          userId: String(req.authUser?.id || ''),
+          email: buyerEmail.slice(0, 120),
+          carrier: checkoutEval.carrier,
+          promoCode: checkoutEval.appliedPromoCode || '',
+          expectedAmountCents: String(checkoutEval.totalAmountCents)
+        }
+      });
+
       res.json({
         success: true,
-        clientSecret,
-        paymentMethodType: requestedMethod,
-        status: 'succeeded',
-        message: `Paiement ${requestedMethod} validé avec succès.`
+        clientSecret: paymentIntent.client_secret,
+        paymentIntentId: paymentIntent.id,
+        amount: checkoutEval.totalAmount,
+        amountCents: checkoutEval.totalAmountCents,
+        currency: 'eur'
       });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: err.message });
+      res.status(502).json({ success: false, error: formatStripeErrorFr(err) });
     }
   });
 

@@ -122,7 +122,8 @@ interface ShopContextType {
     promoCode?: string,
     honeypot?: string,
     pickupSlot?: ClickCollectPickupSlot,
-    clickCollectPresenceConfirmed?: boolean
+    clickCollectPresenceConfirmed?: boolean,
+    stripePaymentIntentId?: string
   ) => Promise<Order>;
   updateOrderStatus: (orderId: string, status: Order['status']) => Promise<void>;
   validateClickCollectPickup: (orderId: string, actualPaymentMethod?: PaymentMethod) => Promise<Order | null>;
@@ -1103,7 +1104,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     promoCode?: string,
     honeypot?: string,
     pickupSlot?: ClickCollectPickupSlot,
-    clickCollectPresenceConfirmed?: boolean
+    clickCollectPresenceConfirmed?: boolean,
+    stripePaymentIntentId?: string
   ): Promise<Order> => {
     const effectiveCode = promoCode || appliedPromo?.code;
     const subtotal = cart.reduce(
@@ -1143,6 +1145,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       shippingAddress: address,
       paymentMethod,
       paymentStatus: paymentMethod === 'card' ? 'paid' : 'pending_store',
+      ...(stripePaymentIntentId ? { stripePaymentIntentId } : {}),
       carrier,
       ...(carrier === 'click_and_collect' && pickupSlot ? { pickupSlot } : {}),
       ...(carrier === 'click_and_collect' ? { clickCollectPresenceConfirmed: Boolean(clickCollectPresenceConfirmed) } : {}),

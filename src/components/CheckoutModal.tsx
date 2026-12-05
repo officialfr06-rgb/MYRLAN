@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   X, ShieldCheck, Lock, CheckCircle, Building, Printer, MapPin, AlertTriangle, Scale, Truck, Calendar, Clock, Store, CreditCard, Banknote, FileText, UserPlus, LogIn
 } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { authFetch } from '../utils/authToken';
+import { StripeCardBox, StripeCardBoxHandle } from './StripeCardBox';
 import {
   PaymentMethod,
   ShippingCarrier,
@@ -68,13 +69,55 @@ export const CheckoutModal: React.FC = () => {
 
   const [carrier, setCarrier] = useState<ShippingCarrier>('colissimo');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('card');
-  const [cardNumber, setCardNumber] = useState('4532 •••• •••• 8921');
-  const [cardExpiry, setCardExpiry] = useState('08/28');
-  const [cardCvc, setCardCvc] = useState('382');
+  const stripeCardRef = useRef<StripeCardBoxHandle | null>(null);
+  const [stripeConfig, setStripeConfig] = useState<{
+    loaded: boolean;
+    stripeEnabled: boolean;
+    publishableKey: string;
+    mode: 'live' | 'test' | 'unconfigured';
+    misconfigured: boolean;
+  }>({
+    loaded: false,
+    stripeEnabled: false,
+    publishableKey: '',
+    mode: 'unconfigured',
+    misconfigured: false
+  });
+  const [stripeCardComplete, setStripeCardComplete] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
   const [checkoutError, setCheckoutError] = useState('');
   const [honeypotWebsite, setHoneypotWebsite] = useState('');
+
+  useEffect(() => {
+    if (!isCheckoutOpen) return;
+    let active = true;
+    fetch('/api/payments/config')
+      .then(r => r.json())
+      .then(data => {
+        if (!active) return;
+        setStripeConfig({
+          loaded: true,
+          stripeEnabled: Boolean(data?.stripeEnabled && data?.publishableKey),
+          publishableKey: String(data?.publishableKey || ''),
+          mode: data?.mode === 'live' || data?.mode === 'test' ? data.mode : 'unconfigured',
+          misconfigured: Boolean(data?.misconfigured)
+        });
+      })
+      .catch(() => {
+        if (!active) return;
+        setStripeConfig(prev => ({ ...prev, loaded: true }));
+      });
+    return () => {
+      active = false;
+    };
+  }, [isCheckoutOpen]);
+
+  useEffect(() => {
+    if (!isCheckoutOpen || step !== 2 || paymentMethod !== 'card') {
+      setStripeCardComplete(false);
+    }
+  }, [isCheckoutOpen, step, paymentMethod]);
   const [serverQuotes, setServerQuotes] = useState<ShippingQuoteOption[] | null>(null);
   const [serverWeightInfo, setServerWeightInfo] = useState<{
     itemsWeightGrams: number;
@@ -384,18 +427,74 @@ export const CheckoutModal: React.FC = () => {
       setCheckoutError(stepBlockingReason);
       return;
     }
+
+    if (paymentMethod === 'card') {
+      if (!stripeConfig.loaded) {
+        setCheckoutError('Chargement de la passerelle de paiement sécurisée Stripe en cours...');
+        return;
+      }
+      if (!stripeConfig.stripeEnabled || !stripeConfig.publishableKey) {
+        setCheckoutError('Le paiement par carte bancaire Stripe n’est pas encore activé sur le serveur.');
+        return;
+      }
+      if (!stripeCardRef.current) {
+        setCheckoutError('Le champ de carte bancaire sécurisé n’est pas prêt. Veuillez patienter un instant.');
+        return;
+      }
+    }
+
     setIsProcessing(true);
 
     try {
-      await authFetch('/api/create-payment-intent', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          amount: total,
-          paymentMethodType: paymentMethod,
-          currency: 'eur'
-        })
-      }).catch(() => {});
+      let verifiedStripePaymentIntentId: string | undefined;
+
+      if (paymentMethod === 'card') {
+        const piRes = await authFetch('/api/create-payment-intent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            items: cart,
+            shippingAddress: address,
+            paymentMethod: 'card',
+            carrier,
+            promoCode: appliedPromo?.code,
+            ...(isClickCollect && selectedPickupSlot ? { pickupSlot: selectedPickupSlot } : {}),
+            ...(isClickCollect ? { clickCollectPresenceConfirmed } : {})
+          })
+        });
+        const piData = await piRes.json().catch(() => ({}));
+        if (!piRes.ok || !piData?.success || !piData?.clientSecret) {
+          throw new Error(piData?.error || 'Impossible d’initialiser le paiement sécurisé Stripe.');
+        }
+
+        const countryIsoMap: Record<string, string> = {
+          France: 'FR',
+          Belgique: 'BE',
+          Suisse: 'CH',
+          Luxembourg: 'LU',
+          Canada: 'CA'
+        };
+
+        const confirmResult = await stripeCardRef.current!.confirmCardPayment(
+          String(piData.clientSecret),
+          {
+            name: address.fullName || undefined,
+            email: address.email || undefined,
+            phone: address.phone || undefined,
+            address: {
+              line1: address.address || undefined,
+              city: address.city || undefined,
+              postal_code: address.postalCode || undefined,
+              country: countryIsoMap[address.country] || 'FR'
+            }
+          }
+        );
+
+        if (confirmResult.error || !confirmResult.paymentIntentId) {
+          throw new Error(confirmResult.error || 'Le paiement par carte bancaire a été refusé.');
+        }
+        verifiedStripePaymentIntentId = confirmResult.paymentIntentId;
+      }
 
       const newOrd = await createOrder(
         address,
@@ -404,7 +503,8 @@ export const CheckoutModal: React.FC = () => {
         appliedPromo?.code,
         honeypotWebsite,
         isClickCollect && selectedPickupSlot ? selectedPickupSlot : undefined,
-        isClickCollect ? clickCollectPresenceConfirmed : undefined
+        isClickCollect ? clickCollectPresenceConfirmed : undefined,
+        verifiedStripePaymentIntentId
       );
       setCompletedOrder(newOrd);
       setStep(3);
@@ -1158,37 +1258,27 @@ export const CheckoutModal: React.FC = () => {
               )}
 
               {paymentMethod === 'card' && availablePaymentOptions.some(o => o.id === 'card') && (
-                <div className="p-4 bg-gray-50 rounded-2xl border border-gray-200 space-y-4">
-                  <div>
-                    <label className="block text-xs font-bold text-gray-700 mb-1">Numéro de carte</label>
-                    <input
-                      type="text"
-                      value={cardNumber}
-                      onChange={(e) => setCardNumber(e.target.value)}
-                      className="w-full px-3 py-2 bg-white border border-gray-200 rounded-xl text-sm font-mono"
+                <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
+                  {!stripeConfig.loaded ? (
+                    <div className="py-4 text-center text-xs font-semibold text-slate-500">
+                      Initialisation du formulaire sécurisé Stripe...
+                    </div>
+                  ) : stripeConfig.stripeEnabled && stripeConfig.publishableKey ? (
+                    <StripeCardBox
+                      ref={stripeCardRef}
+                      publishableKey={stripeConfig.publishableKey}
+                      disabled={isProcessing}
+                      onCardCompleteChange={setStripeCardComplete}
                     />
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-bold text-gray-700 mb-1">Expiration</label>
-                      <input
-                        type="text"
-                        value={cardExpiry}
-                        onChange={(e) => setCardExpiry(e.target.value)}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-xl text-sm font-mono"
-                      />
+                  ) : (
+                    <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex items-start gap-2.5">
+                      <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                      <div>
+                        <strong>Paiement en ligne momentanément indisponible :</strong>{' '}
+                        la passerelle de paiement par carte bancaire est en cours d’activation. Veuillez réessayer ultérieurement ou sélectionner le retrait Click &amp; Collect si vous êtes à Draguignan.
+                      </div>
                     </div>
-                    <div>
-                      <label className="block text-xs font-bold text-gray-700 mb-1">CVV</label>
-                      <input
-                        type="password"
-                        maxLength={4}
-                        value={cardCvc}
-                        onChange={(e) => setCardCvc(e.target.value)}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-xl text-sm font-mono"
-                      />
-                    </div>
-                  </div>
+                  )}
                 </div>
               )}
 
@@ -1268,11 +1358,26 @@ export const CheckoutModal: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  disabled={isProcessing || !isWeightCalculated || exceedsCarrierMaxWeight || Boolean(clickCollectBlockingReason) || availablePaymentOptions.length === 0}
+                  disabled={
+                    isProcessing ||
+                    !isWeightCalculated ||
+                    exceedsCarrierMaxWeight ||
+                    Boolean(clickCollectBlockingReason) ||
+                    availablePaymentOptions.length === 0 ||
+                    (paymentMethod === 'card' && (!stripeConfig.stripeEnabled || !stripeCardComplete))
+                  }
                   className="px-8 py-3.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-xl text-sm shadow-lg shadow-blue-600/30 flex items-center gap-2"
                 >
                   <Lock className="w-4 h-4" />
-                  <span>{isProcessing ? 'Validation en cours...' : `Valider la commande • ${total.toFixed(2)} €`}</span>
+                  <span>
+                    {isProcessing
+                      ? paymentMethod === 'card'
+                        ? 'Paiement sécurisé en cours...'
+                        : 'Validation en cours...'
+                      : paymentMethod === 'card'
+                        ? `Payer par carte • ${total.toFixed(2)} €`
+                        : `Valider la commande • ${total.toFixed(2)} €`}
+                  </span>
                 </button>
               </div>
             </form>
