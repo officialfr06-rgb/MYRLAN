@@ -2314,7 +2314,7 @@ const DEFAULT_SYSTEM_PAGES = [
         type: 'text',
         heading: '2. Vos droits RGPD',
         subheading: '',
-        content: 'Conformément au Règlement (UE) 2016/679 (RGPD), vous disposez d’un droit d’accès, de rectification, de portabilité et d’effacement de vos données en écrivant à dpo@myrlan.fr.'
+        content: 'Conformément au Règlement (UE) 2016/679 (RGPD), vous disposez d’un droit d’accès, de rectification, de portabilité et d’effacement de vos données en écrivant à myrlan@myrlan.com.'
       }
     ]
   },
@@ -2353,7 +2353,7 @@ const DEFAULT_SYSTEM_PAGES = [
         type: 'text',
         heading: 'Direction de la publication',
         subheading: '',
-        content: 'Direction Générale Myrlan Parapharmacie — Contact : contact@myrlan.com.'
+        content: 'Direction Générale Myrlan Parapharmacie — Contact : myrlan@myrlan.com.'
       },
       {
         id: 'sec-ml-4',
@@ -6513,7 +6513,7 @@ async function startServer() {
     const db = getDatabase();
     const baseUrl = resolveBaseUrl(req, db.webmaster);
     const expires = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString();
-    const body = `Contact: mailto:securite@myrlan.fr
+    const body = `Contact: mailto:myrlan@myrlan.com
 Expires: ${expires}
 Preferred-Languages: fr, en
 Canonical: ${baseUrl}/.well-known/security.txt
@@ -6567,7 +6567,7 @@ Policy: ${baseUrl}/confidentialite
     }
 
     const expires = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString();
-    const securityTxtPreview = `Contact: mailto:securite@myrlan.fr\nExpires: ${expires}\nPreferred-Languages: fr, en\nCanonical: ${baseUrl}/.well-known/security.txt\nPolicy: ${baseUrl}/confidentialite`;
+    const securityTxtPreview = `Contact: mailto:myrlan@myrlan.com\nExpires: ${expires}\nPreferred-Languages: fr, en\nCanonical: ${baseUrl}/.well-known/security.txt\nPolicy: ${baseUrl}/confidentialite`;
 
     res.json({
       config: db.securityConfig,

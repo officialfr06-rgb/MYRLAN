@@ -142,7 +142,7 @@ export const AdminSecurityDashboard: React.FC<AdminSecurityDashboardProps> = ({ 
   };
 
   const spfRecord = 'v=spf1 include:_spf.google.com ~all';
-  const dmarcRecord = 'v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s; rua=mailto:securite@myrlan.fr';
+  const dmarcRecord = 'v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s; rua=mailto:myrlan@myrlan.com';
   const dkimNote = 'Activer une clé DKIM RSA 2048 bits chez votre hébergeur (sélecteur myrlan._domainkey) avant de passer DMARC en p=reject.';
 
   if (loading && !overview) {

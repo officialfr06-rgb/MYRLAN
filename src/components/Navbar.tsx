@@ -118,7 +118,7 @@ export const Navbar: React.FC = () => {
               className="inline-flex items-center gap-1.5 hover:text-sky-200 transition-colors whitespace-nowrap"
             >
               <Mail className="w-3.5 h-3.5 text-sky-300 shrink-0" />
-              <span>contact@myrlan.fr</span>
+              <span>myrlan@myrlan.com</span>
             </button>
           </div>
 

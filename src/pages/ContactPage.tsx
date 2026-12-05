@@ -107,7 +107,7 @@ export const ContactPage: React.FC = () => {
                 <Mail className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                 <div>
                   <div className="font-bold text-gray-900">Messagerie Client</div>
-                  <p>contact@myrlan.com</p>
+                  <p>myrlan@myrlan.com</p>
                 </div>
               </div>
             </div>

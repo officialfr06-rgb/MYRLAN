@@ -196,7 +196,7 @@ export const LegalPages: React.FC<{ route: LegalRoute }> = ({ route }) => {
               </section>
               <section className="space-y-2">
                 <h2 className="font-bold text-base text-gray-900">2. Vos droits RGPD</h2>
-                <p>Conformément au Règlement (UE) 2016/679 (RGPD), vous disposez d’un droit d’accès, de rectification, de portabilité et d’effacement de vos données en écrivant à <span className="font-mono text-blue-800">dpo@myrlan.fr</span>.</p>
+                <p>Conformément au Règlement (UE) 2016/679 (RGPD), vous disposez d’un droit d’accès, de rectification, de portabilité et d’effacement de vos données en écrivant à <span className="font-mono text-blue-800">myrlan@myrlan.com</span>.</p>
               </section>
             </>
           )}
