@@ -11,6 +11,12 @@ import {
   calculateCarrierQuote,
   formatWeight
 } from '../utils/shipping';
+import {
+  formatVariantInlineLabel,
+  getCartLineKey,
+  getEffectiveProductImage,
+  getEffectiveProductPrice
+} from '../utils/productVariants';
 
 const PROFILE_LABELS: { id: SafetySensitivityProfile; label: string }[] = [
   { id: 'standard', label: 'Standard' },
@@ -49,7 +55,10 @@ export const CartDrawer: React.FC = () => {
 
   if (!isCartOpen) return null;
 
-  const subtotal = cart.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
+  const subtotal = cart.reduce(
+    (acc, item) => acc + getEffectiveProductPrice(item.product, item.selectedVariant) * item.quantity,
+    0
+  );
   const discount = appliedPromo && subtotal >= appliedPromo.minOrder
     ? (subtotal * appliedPromo.discountPercent) / 100
     : 0;
@@ -133,48 +142,66 @@ export const CartDrawer: React.FC = () => {
               </button>
             </div>
           ) : (
-            cart.map(item => (
-              <div key={item.product.id} className="flex gap-4 p-4 rounded-2xl bg-gray-50 border border-gray-100 relative group">
-                <img
-                  src={item.product.image}
-                  alt={item.product.name}
-                  referrerPolicy="no-referrer"
-                  className="w-20 h-20 object-cover rounded-xl border border-gray-200"
-                />
+            cart.map(item => {
+              const lineKey = getCartLineKey(item.product.id, item.selectedVariant?.id);
+              const unitPrice = getEffectiveProductPrice(item.product, item.selectedVariant);
+              const lineImg = getEffectiveProductImage(item.product, item.selectedVariant);
+              const varLabel = formatVariantInlineLabel(item.product, item.selectedVariant);
+              const swatchHex = item.selectedVariant?.colorHex || item.product.colorHex;
+              return (
+                <div key={lineKey} className="flex gap-4 p-4 rounded-2xl bg-gray-50 border border-gray-100 relative group">
+                  <img
+                    src={lineImg}
+                    alt={item.product.name}
+                    referrerPolicy="no-referrer"
+                    className="w-20 h-20 object-cover rounded-xl border border-gray-200"
+                  />
 
-                <div className="flex-1 space-y-1">
-                  <div className="text-[10px] font-bold text-blue-700 uppercase">{item.product.brand}</div>
-                  <h4 className="font-bold text-gray-900 text-xs line-clamp-2">{item.product.name}</h4>
-                  <div className="text-sm font-black text-blue-800 tabular-nums">{item.product.price.toFixed(2)} €</div>
+                  <div className="flex-1 space-y-1 min-w-0">
+                    <div className="text-[10px] font-bold text-blue-700 uppercase">{item.product.brand}</div>
+                    <h4 className="font-bold text-gray-900 text-xs line-clamp-2">{item.product.name}</h4>
+                    {varLabel && (
+                      <div className="text-[11px] text-slate-600 flex items-center gap-1.5 min-w-0">
+                        {swatchHex && (
+                          <span
+                            className="w-2.5 h-2.5 rounded-full border border-slate-300 shrink-0"
+                            style={{ backgroundColor: swatchHex }}
+                          />
+                        )}
+                        <span className="truncate">{varLabel}</span>
+                      </div>
+                    )}
+                    <div className="text-sm font-black text-blue-800 tabular-nums">{unitPrice.toFixed(2)} €</div>
 
-                  <div className="flex items-center justify-between pt-2">
-                    <div className="flex items-center border border-gray-200 rounded-lg bg-white overflow-hidden">
+                    <div className="flex items-center justify-between pt-2">
+                      <div className="flex items-center border border-gray-200 rounded-lg bg-white overflow-hidden">
+                        <button
+                          onClick={() => updateCartQuantity(item.product.id, item.quantity - 1, item.selectedVariant?.id)}
+                          className="px-2.5 py-1 text-gray-600 hover:bg-gray-100 font-bold text-xs"
+                        >
+                          -
+                        </button>
+                        <span className="px-3 py-1 font-semibold text-xs text-gray-800 tabular-nums">{item.quantity}</span>
+                        <button
+                          onClick={() => updateCartQuantity(item.product.id, item.quantity + 1, item.selectedVariant?.id)}
+                          className="px-2.5 py-1 text-gray-600 hover:bg-gray-100 font-bold text-xs"
+                        >
+                          +
+                        </button>
+                      </div>
+
                       <button
-                        onClick={() => updateCartQuantity(item.product.id, item.quantity - 1)}
-                        className="px-2.5 py-1 text-gray-600 hover:bg-gray-100 font-bold text-xs"
+                        onClick={() => removeFromCart(item.product.id, item.selectedVariant?.id)}
+                        className="text-rose-500 hover:text-rose-700 p-1.5 rounded-lg hover:bg-rose-50 transition-colors"
+                        title="Supprimer"
                       >
-                        -
-                      </button>
-                      <span className="px-3 py-1 font-semibold text-xs text-gray-800 tabular-nums">{item.quantity}</span>
-                      <button
-                        onClick={() => updateCartQuantity(item.product.id, item.quantity + 1)}
-                        className="px-2.5 py-1 text-gray-600 hover:bg-gray-100 font-bold text-xs"
-                      >
-                        +
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
-
-                    <button
-                      onClick={() => removeFromCart(item.product.id)}
-                      className="text-rose-500 hover:text-rose-700 p-1.5 rounded-lg hover:bg-rose-50 transition-colors"
-                      title="Supprimer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
                   </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
 
           {/* Pharmacist Compatibility & Safety Checker */}

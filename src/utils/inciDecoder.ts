@@ -347,7 +347,7 @@ function decodeSingleIngredient(rawIngredient: string, product: Product): Decode
       role: 'Micronutriment actif contribuant à l’équilibre cutané ou nutritionnel.',
       tier: 'optimal',
       tierLabel: 'Optimal',
-      pregnancySafe: product.category !== 'Compléments Alimentaires',
+      pregnancySafe: !product.category.toLowerCase().includes('compléments'),
       sensitiveSafe: true
     };
   }

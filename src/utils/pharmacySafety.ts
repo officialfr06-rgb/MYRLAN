@@ -46,8 +46,8 @@ export function analyzeProductSafety(
     text.includes('sodium laureth sulfate') ||
     text.includes('sodium lauryl sulfate');
 
-  const isSupplement = product.category === 'Compléments Alimentaires';
-  const isBabyProduct = product.category === 'Bébé & Maman';
+  const isSupplement = product.category.toLowerCase().includes('compléments');
+  const isBabyProduct = product.category.toLowerCase().includes('bébé');
 
   let pregnancyStatus: 'compatible' | 'caution' = 'compatible';
   let pregnancyNote = 'Formule adaptée selon l’usage cosmétique ou parapharmaceutique courant.';
@@ -188,21 +188,21 @@ export function analyzeCartCompatibility(
   }
 
   const salicylicItems = items.filter(i => normalizedIngredientsText(i.product).includes('salicylic'));
-  const hasSpf = items.some(i => normalizedIngredientsText(i.product).includes('spf') || i.product.category === 'Solaire');
+  const hasSpf = items.some(i => normalizedIngredientsText(i.product).includes('spf') || i.product.category === 'Protection solaire');
   if (salicylicItems.length > 0 && !hasSpf) {
     timingTips.push(
       'Vous utilisez un soin purifiant à l’acide salicylique : appliquez une protection SPF 50+ le matin en cas d’exposition.'
     );
   }
 
-  const hasSupplements = items.some(i => i.product.category === 'Compléments Alimentaires');
+  const hasSupplements = items.some(i => i.product.category.toLowerCase().includes('compléments'));
   if (hasSupplements) {
     timingTips.push(
       'Compléments alimentaires : privilégiez la prise le matin au cours d’un repas et espacez de 2h avec le thé ou le café.'
     );
   }
 
-  if (items.some(i => i.product.category === 'Soin Visage') && hasSpf) {
+  if (items.some(i => i.product.category === 'Soins du visage') && hasSpf) {
     timingTips.push(
       'Ordre d’application conseillé le matin : Nettoyant doux → Sérum hydratant → Protection Solaire SPF 50+ en dernière étape.'
     );
@@ -275,7 +275,7 @@ export function buildPersonalizedRoutine(
   const steps: RoutineStepResult[] = [];
 
   if (input.goal === 'vitality') {
-    const p1 = pickBest(['kératine', 'magnésium', 'vitamine', 'zinc'], ['Compléments Alimentaires'], used);
+    const p1 = pickBest(['kératine', 'magnésium', 'vitamine', 'zinc'], ['Compléments alimentaires'], used);
     if (p1) {
       used.add(p1.id);
       steps.push({
@@ -286,7 +286,7 @@ export function buildPersonalizedRoutine(
         rationale: 'Apport quotidien sélectionné en parapharmacie pour soutenir votre énergie ou fortifier cheveux et ongles.'
       });
     }
-    const p2 = pickBest(['lavande', 'argan', 'eau de mer', 'doux'], ['Bio & Naturel', 'Hygiène & Santé', 'Corps & Cheveux'], used);
+    const p2 = pickBest(['lavande', 'argan', 'eau de mer', 'doux'], ['Bien-être et confort', 'Hygiène et soins lavants', 'Cheveux et cuir chevelu'], used);
     if (p2) {
       used.add(p2.id);
       steps.push({
@@ -297,7 +297,7 @@ export function buildPersonalizedRoutine(
         rationale: 'Complète votre cure interne par un rituel apaisant ou protecteur au quotidien.'
       });
     }
-    const p3 = pickBest(['hyaluronique', 'calendula', 'surgras', 'apaisant'], ['Soin Visage', 'Corps & Cheveux', 'Bébé & Maman'], used);
+    const p3 = pickBest(['hyaluronique', 'calendula', 'surgras', 'apaisant'], ['Soins du visage', 'Soins du corps', 'Bébé'], used);
     if (p3) {
       used.add(p3.id);
       steps.push({
@@ -317,7 +317,7 @@ export function buildPersonalizedRoutine(
     input.goal === 'purity' && input.skinType === 'combination'
       ? ['purifiant', 'salicylic', 'gel nettoyant']
       : ['micellaire', 'surgras', 'doux', 'apaisant'];
-  const step1 = pickBest(cleanserKeywords, ['Hygiène & Santé', 'Soin Visage', 'Corps & Cheveux'], used);
+  const step1 = pickBest(cleanserKeywords, ['Hygiène et soins lavants', 'Soins du visage', 'Soins du corps'], used);
   if (step1) {
     used.add(step1.id);
     steps.push({
@@ -339,7 +339,7 @@ export function buildPersonalizedRoutine(
       : input.goal === 'purity'
         ? ['salicylic', 'zinc', 'hyaluronique']
         : ['argan', 'nourrissante', 'calendula', 'hyaluronique'];
-  const step2 = pickBest(treatKeywords, ['Soin Visage', 'Bio & Naturel', 'Bébé & Maman'], used);
+  const step2 = pickBest(treatKeywords, ['Soins du visage', 'Soins du corps', 'Bébé'], used);
   if (step2) {
     used.add(step2.id);
     steps.push({
@@ -359,16 +359,16 @@ export function buildPersonalizedRoutine(
     input.goal === 'sun' || input.goal === 'anti_age' || input.goal === 'purity'
       ? ['spf', 'solaire', 'taches', 'invisible']
       : ['huile sèche', 'lait', 'spf', 'nourrissante'];
-  const step3 = pickBest(protectKeywords, ['Solaire', 'Bio & Naturel', 'Bébé & Maman'], used);
+  const step3 = pickBest(protectKeywords, ['Protection solaire', 'Soins du corps', 'Bébé'], used);
   if (step3) {
     used.add(step3.id);
     steps.push({
       stepNumber: 3,
       moment: 'Matin',
-      roleLabel: step3.category === 'Solaire' ? 'Haute protection UV quotidienne' : 'Sceller l’hydratation',
+      roleLabel: step3.category === 'Protection solaire' ? 'Haute protection UV quotidienne' : 'Sceller l’hydratation',
       product: step3,
       rationale:
-        step3.category === 'Solaire'
+        step3.category === 'Protection solaire'
           ? 'Bouclier SPF 50+ indispensable contre le photovieillissement et les marques pigmentaires.'
           : 'Nourrit durablement l’épiderme et protège des agressions extérieures.'
     });

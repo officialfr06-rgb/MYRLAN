@@ -10,6 +10,7 @@ import {
   getPaymentMethodLabel,
   isOrderInvoiceReady
 } from '../utils/shipping';
+import { formatVariantInlineLabel, getEffectiveProductPrice } from '../utils/productVariants';
 
 export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }) => {
   const { myOrders, orders, navigate } = useShop();
@@ -36,7 +37,9 @@ export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }
     );
   }
 
-  const computedSubtotal = order.subtotal ?? order.items.reduce((acc, i) => acc + i.product.price * i.quantity, 0);
+  const computedSubtotal =
+    order.subtotal ??
+    order.items.reduce((acc, i) => acc + getEffectiveProductPrice(i.product, i.selectedVariant) * i.quantity, 0);
   const tvaRate = 0.20;
   const totalHT = order.totalAmount / (1 + tvaRate);
   const totalTVA = order.totalAmount - totalHT;
@@ -183,17 +186,34 @@ export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {order.items.map((item, idx) => (
-                <tr key={idx}>
-                  <td className="p-3">
-                    <div className="font-bold text-gray-900">{item.product.name}</div>
-                    <div className="text-[11px] text-gray-500">{item.product.brand} • EAN {item.product.ean}</div>
-                  </td>
-                  <td className="p-3 text-right">{item.product.price.toFixed(2)} €</td>
-                  <td className="p-3 text-right font-bold">{item.quantity}</td>
-                  <td className="p-3 text-right font-bold text-gray-900">{(item.product.price * item.quantity).toFixed(2)} €</td>
-                </tr>
-              ))}
+              {order.items.map((item, idx) => {
+                const unitPrice = getEffectiveProductPrice(item.product, item.selectedVariant);
+                const varLabel = formatVariantInlineLabel(item.product, item.selectedVariant);
+                return (
+                  <tr key={idx}>
+                    <td className="p-3">
+                      <div className="font-bold text-gray-900">{item.product.name}</div>
+                      <div className="text-[11px] text-gray-500">
+                        {item.product.brand} • EAN {item.selectedVariant?.sku || item.product.ean}
+                      </div>
+                      {varLabel && (
+                        <div className="text-[11px] text-slate-600 flex items-center gap-1.5 mt-0.5">
+                          {item.selectedVariant?.colorHex && (
+                            <span
+                              className="w-2.5 h-2.5 rounded-full border border-slate-300 shrink-0"
+                              style={{ backgroundColor: item.selectedVariant.colorHex }}
+                            />
+                          )}
+                          <span>{varLabel}</span>
+                        </div>
+                      )}
+                    </td>
+                    <td className="p-3 text-right">{unitPrice.toFixed(2)} €</td>
+                    <td className="p-3 text-right font-bold">{item.quantity}</td>
+                    <td className="p-3 text-right font-bold text-gray-900">{(unitPrice * item.quantity).toFixed(2)} €</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

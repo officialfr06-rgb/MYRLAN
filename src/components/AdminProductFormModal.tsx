@@ -11,10 +11,13 @@ import {
   Search,
   EyeOff,
   Scale,
-  Trash2
+  Trash2,
+  Palette,
+  Plus
 } from 'lucide-react';
-import { Product } from '../types';
+import { Product, ProductVariant } from '../types';
 import { CATEGORIES } from '../data/mockProducts';
+import { useShop } from '../context/ShopContext';
 import {
   slugifyText,
   buildDefaultProductSlug,
@@ -23,6 +26,7 @@ import {
   buildDefaultImageAlt
 } from '../utils/seo';
 import { estimateWeightGramsFromVolume, formatWeight } from '../utils/shipping';
+import { MAKEUP_COLOR_PRESETS, sanitizeHexColor } from '../utils/productVariants';
 
 const PRODUCT_TAGS: Product['tags'][number][] = [
   'Bio',
@@ -44,10 +48,23 @@ interface AdminProductFormModalProps {
   uploadImageToServer: (file: File) => Promise<string | null>;
 }
 
+interface VariantDraft {
+  id: string;
+  variety: string;
+  model: string;
+  colorName: string;
+  colorHex: string;
+  price: string;
+  stock: string;
+  image: string;
+  sku: string;
+}
+
 interface FormState {
   name: string;
   brand: string;
   category: string;
+  subcategory: string;
   price: string;
   oldPrice: string;
   image: string;
@@ -62,6 +79,11 @@ interface FormState {
   ean: string;
   form: string;
   presentation: string;
+  variety: string;
+  model: string;
+  colorName: string;
+  colorHex: string;
+  variants: VariantDraft[];
   slug: string;
   metaTitle: string;
   metaDescription: string;
@@ -74,7 +96,8 @@ interface FormState {
 const DEFAULT_FORM_STATE: FormState = {
   name: '',
   brand: '',
-  category: 'Soin Visage',
+  category: 'Soins du visage',
+  subcategory: '',
   price: '19.90',
   oldPrice: '',
   image: 'https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&q=80&w=800',
@@ -89,6 +112,11 @@ const DEFAULT_FORM_STATE: FormState = {
   ean: '',
   form: '',
   presentation: '',
+  variety: '',
+  model: '',
+  colorName: '',
+  colorHex: '#EBBFA8',
+  variants: [],
   slug: '',
   metaTitle: '',
   metaDescription: '',
@@ -102,7 +130,8 @@ function productToFormState(p: Product): FormState {
   return {
     name: p.name || '',
     brand: p.brand || '',
-    category: p.category || 'Soin Visage',
+    category: p.category || 'Soins du visage',
+    subcategory: p.subcategory || '',
     price: String(p.price ?? ''),
     oldPrice: p.oldPrice !== undefined && p.oldPrice !== null ? String(p.oldPrice) : '',
     image: p.image || '',
@@ -121,6 +150,23 @@ function productToFormState(p: Product): FormState {
     ean: p.ean || '',
     form: p.form || '',
     presentation: p.presentation || '',
+    variety: p.variety || '',
+    model: p.model || '',
+    colorName: p.colorName || '',
+    colorHex: sanitizeHexColor(p.colorHex) || '#EBBFA8',
+    variants: Array.isArray(p.variants)
+      ? p.variants.map((v, idx) => ({
+          id: v.id || `var-${idx}-${Date.now().toString(36)}`,
+          variety: v.variety || '',
+          model: v.model || '',
+          colorName: v.colorName || '',
+          colorHex: sanitizeHexColor(v.colorHex) || '#EBBFA8',
+          price: v.price !== undefined && v.price !== null ? String(v.price) : '',
+          stock: String(v.stock ?? 0),
+          image: v.image || '',
+          sku: v.sku || ''
+        }))
+      : [],
     slug: p.slug || buildDefaultProductSlug(p.name, p.brand),
     metaTitle: p.metaTitle || '',
     metaDescription: p.metaDescription || '',
@@ -139,12 +185,31 @@ export const AdminProductFormModal: React.FC<AdminProductFormModalProps> = ({
   onSubmit,
   uploadImageToServer
 }) => {
+  const { catalogCategories } = useShop();
   const [activeTab, setActiveTab] = useState<'general' | 'seo'>('general');
   const [form, setForm] = useState<FormState>(DEFAULT_FORM_STATE);
   const [slugTouched, setSlugTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const availableCategories = useMemo(() => {
+    const dynamicNames = catalogCategories.filter(c => c.active).map(c => c.name);
+    const base = dynamicNames.length > 0 ? dynamicNames : CATEGORIES.filter(c => c !== 'Tous');
+    if (form.category && !base.includes(form.category)) {
+      return [...base, form.category];
+    }
+    return base;
+  }, [catalogCategories, form.category]);
+
+  const availableSubcategories = useMemo(() => {
+    const matched = catalogCategories.find(c => c.name === form.category);
+    const subs = (matched?.subcategories || []).filter(s => s.active).map(s => s.name);
+    if (form.subcategory && !subs.includes(form.subcategory)) {
+      return [...subs, form.subcategory];
+    }
+    return subs;
+  }, [catalogCategories, form.category, form.subcategory]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -281,14 +346,38 @@ export const AdminProductFormModal: React.FC<AdminProductFormModalProps> = ({
     setSubmitting(true);
     try {
       const cleanEan = form.ean.replace(/\s+/g, '').trim();
+      const cleanedVariants: ProductVariant[] = form.variants
+        .filter(v => v.variety.trim() || v.model.trim() || v.colorName.trim())
+        .map((v, idx) => {
+          const parsedVarPrice = v.price.trim() ? parseFloat(v.price) : undefined;
+          return {
+            id: v.id || `var-${Date.now().toString(36)}-${idx}`,
+            ...(v.variety.trim() ? { variety: v.variety.trim() } : {}),
+            ...(v.model.trim() ? { model: v.model.trim() } : {}),
+            ...(v.colorName.trim() ? { colorName: v.colorName.trim() } : {}),
+            ...(sanitizeHexColor(v.colorHex) ? { colorHex: sanitizeHexColor(v.colorHex) } : {}),
+            ...(parsedVarPrice && !Number.isNaN(parsedVarPrice) && parsedVarPrice > 0
+              ? { price: Number(parsedVarPrice.toFixed(2)) }
+              : {}),
+            stock: Math.max(0, parseInt(v.stock, 10) || 0),
+            ...(v.image.trim() ? { image: v.image.trim() } : {}),
+            ...(v.sku.trim() ? { sku: v.sku.trim() } : {})
+          };
+        });
+      const finalStock = cleanedVariants.length > 0
+        ? cleanedVariants.reduce((sum, v) => sum + v.stock, 0)
+        : Math.max(0, parseInt(form.stock, 10) || 0);
+
       const payload: ProductFormPayload = {
         name: form.name.trim(),
         brand: form.brand.trim(),
         category: form.category.trim(),
+        ...(form.subcategory.trim() ? { subcategory: form.subcategory.trim() } : { subcategory: '' }),
         price: priceNum,
         ...(oldPriceNum ? { oldPrice: oldPriceNum } : {}),
         image: form.image.trim(),
-        stock: Math.max(0, parseInt(form.stock, 10) || 0),
+        galleryImages: form.galleryImages,
+        stock: finalStock,
         description: form.description.trim(),
         ingredients: form.ingredients
           .split(',')
@@ -302,6 +391,11 @@ export const AdminProductFormModal: React.FC<AdminProductFormModalProps> = ({
         ean: cleanEan,
         form: form.form.trim() || 'Soin parapharmaceutique',
         presentation: form.presentation.trim() || form.volume.trim(),
+        variety: form.variety.trim() || cleanedVariants[0]?.variety || 'Formule Classique',
+        model: form.model.trim() || cleanedVariants[0]?.model || form.presentation.trim() || form.volume.trim(),
+        colorName: form.colorName.trim() || cleanedVariants[0]?.colorName || 'Naturel',
+        colorHex: sanitizeHexColor(form.colorHex) || cleanedVariants[0]?.colorHex || '#E2E8F0',
+        variants: cleanedVariants,
         slug: slugifyText(form.slug) || buildDefaultProductSlug(form.name, form.brand),
         metaTitle: form.metaTitle.trim() || buildDefaultMetaTitle(form.name, form.brand, form.volume),
         metaDescription:
@@ -462,13 +556,39 @@ export const AdminProductFormModal: React.FC<AdminProductFormModalProps> = ({
                     </label>
                     <select
                       value={form.category}
-                      onChange={(e) => setForm({ ...form, category: e.target.value })}
+                      onChange={(e) => setForm({ ...form, category: e.target.value, subcategory: '' })}
                       className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                     >
-                      {CATEGORIES.filter(c => c !== 'Tous').map(cat => (
+                      {availableCategories.map(cat => (
                         <option key={cat} value={cat}>{cat}</option>
                       ))}
                     </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Sous-catégorie <span className="text-slate-400 font-normal">(optionnel)</span>
+                    </label>
+                    {availableSubcategories.length > 0 ? (
+                      <select
+                        value={form.subcategory}
+                        onChange={(e) => setForm({ ...form, subcategory: e.target.value })}
+                        className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                      >
+                        <option value="">Aucune sous-catégorie</option>
+                        {availableSubcategories.map(sub => (
+                          <option key={sub} value={sub}>{sub}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        type="text"
+                        value={form.subcategory}
+                        onChange={(e) => setForm({ ...form, subcategory: e.target.value })}
+                        placeholder="Ex: Sérums, Crèmes hydratantes..."
+                        className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                      />
+                    )}
                   </div>
 
                   <div>
@@ -610,6 +730,326 @@ export const AdminProductFormModal: React.FC<AdminProductFormModalProps> = ({
                       className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                     />
                   </div>
+                </div>
+
+                {/* Variété, Modèle, Couleur & Déclinaisons (Maquillage / Formats / Teintes) */}
+                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="font-bold text-slate-900 flex items-center gap-1.5 text-xs">
+                        <Palette className="w-4 h-4 text-blue-700" />
+                        <span>Variété, Modèle, Couleur &amp; Déclinaisons (Maquillage / Teintes)</span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Renseignez les attributs principaux et ajoutez autant de teintes, modèles ou variétés que nécessaire.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const newVar: VariantDraft = {
+                          id: `var-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+                          variety: form.variety || 'Classique',
+                          model: form.model || form.presentation || form.volume || 'Standard',
+                          colorName: form.colorName || 'Beige Rosé 02',
+                          colorHex: form.colorHex || '#EBBFA8',
+                          price: form.price || '',
+                          stock: '10',
+                          image: '',
+                          sku: ''
+                        };
+                        setForm(prev => ({
+                          ...prev,
+                          variants: [...prev.variants, newVar]
+                        }));
+                      }}
+                      className="px-3 py-1.5 bg-blue-700 hover:bg-blue-800 text-white font-bold text-[11px] rounded-lg inline-flex items-center gap-1.5 shrink-0"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Ajouter une déclinaison / teinte</span>
+                    </button>
+                  </div>
+
+                  {/* Base product attributes */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white p-3 rounded-xl border border-slate-200">
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Variété</label>
+                      <input
+                        type="text"
+                        value={form.variety}
+                        onChange={(e) => setForm({ ...form, variety: e.target.value })}
+                        placeholder="Ex: Mat Velours, Teintée, Bio..."
+                        className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Modèle / Format</label>
+                      <input
+                        type="text"
+                        value={form.model}
+                        onChange={(e) => setForm({ ...form, model: e.target.value })}
+                        placeholder="Ex: Stick 4 g, Compact, Flacon 30 ml..."
+                        className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Couleur / Teinte principale</label>
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="color"
+                          value={sanitizeHexColor(form.colorHex) || '#EBBFA8'}
+                          onChange={(e) => setForm({ ...form, colorHex: e.target.value.toUpperCase() })}
+                          className="w-9 h-9 p-0.5 rounded-lg border border-slate-200 bg-white cursor-pointer shrink-0"
+                          title="Choisir la couleur"
+                        />
+                        <input
+                          type="text"
+                          value={form.colorName}
+                          onChange={(e) => setForm({ ...form, colorName: e.target.value })}
+                          placeholder="Ex: Rose Nude, Beige 02..."
+                          className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Quick color swatches */}
+                    <div className="sm:col-span-3 flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">
+                      <span className="text-[10px] font-semibold text-slate-500 mr-1">Nuancier rapide :</span>
+                      {MAKEUP_COLOR_PRESETS.map(preset => (
+                        <button
+                          key={preset.name}
+                          type="button"
+                          onClick={() => setForm(prev => ({ ...prev, colorName: preset.name, colorHex: preset.hex }))}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 text-[10px] font-medium text-slate-700 transition-colors"
+                          title={`Appliquer ${preset.name}`}
+                        >
+                          <span
+                            className="w-2.5 h-2.5 rounded-full border border-slate-300 shrink-0"
+                            style={{ backgroundColor: preset.hex }}
+                          />
+                          <span>{preset.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Multi-variants list */}
+                  {form.variants.length > 0 && (
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between text-[11px] font-bold text-blue-900 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2">
+                        <span>{form.variants.length} déclinaison(s) configurée(s)</span>
+                        <span className="tabular-nums">
+                          Stock cumulé : {form.variants.reduce((s, v) => s + (parseInt(v.stock, 10) || 0), 0)} u.
+                        </span>
+                      </div>
+
+                      {form.variants.map((variant, vIdx) => (
+                        <div key={variant.id} className="p-3 bg-white rounded-xl border border-slate-200 space-y-2.5">
+                          <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                            <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
+                              <span
+                                className="w-4 h-4 rounded-full border border-slate-300 shrink-0"
+                                style={{ backgroundColor: sanitizeHexColor(variant.colorHex) || '#E2E8F0' }}
+                              />
+                              <span>Variante #{vIdx + 1}</span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setForm(prev => ({
+                                  ...prev,
+                                  variants: prev.variants.filter((_, idx) => idx !== vIdx)
+                                }));
+                              }}
+                              className="text-rose-600 hover:text-rose-800 p-1 rounded hover:bg-rose-50 inline-flex items-center gap-1 text-[11px] font-semibold"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" /> Supprimer
+                            </button>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-600 mb-0.5">Variété / Finition</label>
+                              <input
+                                type="text"
+                                value={variant.variety}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setForm(prev => ({
+                                    ...prev,
+                                    variants: prev.variants.map((item, idx) => idx === vIdx ? { ...item, variety: val } : item)
+                                  }));
+                                }}
+                                placeholder="Ex: Mat, Satiné, N°01..."
+                                className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-600 mb-0.5">Modèle</label>
+                              <input
+                                type="text"
+                                value={variant.model}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setForm(prev => ({
+                                    ...prev,
+                                    variants: prev.variants.map((item, idx) => idx === vIdx ? { ...item, model: val } : item)
+                                  }));
+                                }}
+                                placeholder="Ex: Stick 4 g, Tube 30 ml..."
+                                className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-600 mb-0.5">Couleur / Teinte</label>
+                              <div className="flex items-center gap-1.5">
+                                <input
+                                  type="color"
+                                  value={sanitizeHexColor(variant.colorHex) || '#EBBFA8'}
+                                  onChange={(e) => {
+                                    const hex = e.target.value.toUpperCase();
+                                    setForm(prev => ({
+                                      ...prev,
+                                      variants: prev.variants.map((item, idx) => idx === vIdx ? { ...item, colorHex: hex } : item)
+                                    }));
+                                  }}
+                                  className="w-8 h-8 p-0.5 rounded-lg border border-slate-200 bg-white cursor-pointer shrink-0"
+                                />
+                                <input
+                                  type="text"
+                                  value={variant.colorName}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    setForm(prev => ({
+                                      ...prev,
+                                      variants: prev.variants.map((item, idx) => idx === vIdx ? { ...item, colorName: val } : item)
+                                    }));
+                                  }}
+                                  placeholder="Ex: Rose Nude"
+                                  className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs"
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-600 mb-0.5">Stock variante</label>
+                              <input
+                                type="number"
+                                min="0"
+                                value={variant.stock}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setForm(prev => ({
+                                    ...prev,
+                                    variants: prev.variants.map((item, idx) => idx === vIdx ? { ...item, stock: val } : item)
+                                  }));
+                                }}
+                                className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs tabular-nums"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-600 mb-0.5">Prix € (optionnel)</label>
+                              <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                value={variant.price}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setForm(prev => ({
+                                    ...prev,
+                                    variants: prev.variants.map((item, idx) => idx === vIdx ? { ...item, price: val } : item)
+                                  }));
+                                }}
+                                placeholder={form.price || 'Prix base'}
+                                className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs tabular-nums"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-600 mb-0.5">Réf / SKU (opt.)</label>
+                              <input
+                                type="text"
+                                value={variant.sku}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setForm(prev => ({
+                                    ...prev,
+                                    variants: prev.variants.map((item, idx) => idx === vIdx ? { ...item, sku: val } : item)
+                                  }));
+                                }}
+                                placeholder="Ex: TEINTE-02"
+                                className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs font-mono"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-600 mb-0.5">Photo variante (opt.)</label>
+                              <div className="flex items-center gap-1">
+                                <input
+                                  type="text"
+                                  value={variant.image}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    setForm(prev => ({
+                                      ...prev,
+                                      variants: prev.variants.map((item, idx) => idx === vIdx ? { ...item, image: val } : item)
+                                    }));
+                                  }}
+                                  placeholder="URL..."
+                                  className="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-[11px] font-mono"
+                                />
+                                <label className="p-1.5 bg-slate-100 hover:bg-blue-50 border border-slate-200 rounded-lg cursor-pointer shrink-0" title="Importer une photo pour cette teinte">
+                                  <Upload className="w-3.5 h-3.5 text-blue-700" />
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    className="hidden"
+                                    onChange={async (e) => {
+                                      const f = e.target.files?.[0];
+                                      if (!f) return;
+                                      setUploadingImage(true);
+                                      try {
+                                        const url = await uploadImageToServer(f);
+                                        if (url) {
+                                          setForm(prev => ({
+                                            ...prev,
+                                            variants: prev.variants.map((item, idx) => idx === vIdx ? { ...item, image: url } : item)
+                                          }));
+                                        }
+                                      } finally {
+                                        setUploadingImage(false);
+                                      }
+                                    }}
+                                  />
+                                </label>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1 pt-1">
+                            {MAKEUP_COLOR_PRESETS.slice(0, 8).map(preset => (
+                              <button
+                                key={preset.name}
+                                type="button"
+                                onClick={() => {
+                                  setForm(prev => ({
+                                    ...prev,
+                                    variants: prev.variants.map((item, idx) =>
+                                      idx === vIdx ? { ...item, colorName: preset.name, colorHex: preset.hex } : item
+                                    )
+                                  }));
+                                }}
+                                className="w-4 h-4 rounded-full border border-slate-300 hover:scale-110 transition-transform"
+                                style={{ backgroundColor: preset.hex }}
+                                title={preset.name}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 {/* Image upload + URL + Multi-images Gallery */}

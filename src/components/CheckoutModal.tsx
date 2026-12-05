@@ -25,6 +25,11 @@ import {
   isPostalCodeInDraguignanZone,
   normalizePostalCode5
 } from '../utils/shipping';
+import {
+  formatVariantInlineLabel,
+  getCartLineKey,
+  getEffectiveProductPrice
+} from '../utils/productVariants';
 
 export const CheckoutModal: React.FC = () => {
   const {
@@ -91,7 +96,7 @@ export const CheckoutModal: React.FC = () => {
   const [selectedPickupSlot, setSelectedPickupSlot] = useState<ClickCollectPickupSlot | null>(null);
 
   const subtotal = useMemo(
-    () => cart.reduce((acc, item) => acc + item.product.price * item.quantity, 0),
+    () => cart.reduce((acc, item) => acc + getEffectiveProductPrice(item.product, item.selectedVariant) * item.quantity, 0),
     [cart]
   );
 
@@ -498,10 +503,14 @@ export const CheckoutModal: React.FC = () => {
                   {cart.map(item => {
                     const unitG = getProductEffectiveWeightGrams(item.product, shippingConfig.defaultProductWeightGrams);
                     const lineG = unitG * item.quantity;
+                    const varLabel = formatVariantInlineLabel(item.product, item.selectedVariant);
                     return (
-                      <div key={item.product.id} className="flex items-center justify-between gap-2 text-[11px] text-slate-600">
+                      <div key={getCartLineKey(item.product.id, item.selectedVariant?.id)} className="flex items-center justify-between gap-2 text-[11px] text-slate-600">
                         <span className="truncate">
-                          {item.product.name} <span className="text-slate-400">({item.quantity} × {formatWeight(unitG)})</span>
+                          {item.product.name}
+                          {varLabel ? ` (${varLabel})` : ''}
+                          {' '}
+                          <span className="text-slate-400">({item.quantity} × {formatWeight(unitG)})</span>
                         </span>
                         <span className="font-mono font-semibold text-slate-800 shrink-0">
                           {formatWeight(lineG)}

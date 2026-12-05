@@ -7,7 +7,7 @@ import { useShop } from '../context/ShopContext';
 type LegalRoute = '/cgv' | '/livraison-retours' | '/confidentialite' | '/mentions-legales';
 
 export const LegalPages: React.FC<{ route: LegalRoute }> = ({ route }) => {
-  const { navigate, showToast } = useShop();
+  const { navigate, showToast, customPages } = useShop();
 
   const [cookieConsent, setCookieConsent] = useState<{ analytics: boolean; personalization: boolean }>(() => {
     const saved = localStorage.getItem('myrlan_cookies_prefs');
@@ -25,6 +25,11 @@ export const LegalPages: React.FC<{ route: LegalRoute }> = ({ route }) => {
     { path: '/confidentialite', label: 'Confidentialité & Cookies' },
     { path: '/mentions-legales', label: 'Mentions Légales' }
   ];
+
+  const routeSlug = route.slice(1);
+  const pageConfig = customPages.find(p => p.slug === routeSlug && p.published);
+  const heroSec = pageConfig?.sections.find(s => s.type === 'hero');
+  const contentSecs = pageConfig ? pageConfig.sections.filter(s => s.type !== 'hero') : [];
 
   return (
     <div className="max-w-5xl mx-auto py-8 space-y-6">
@@ -59,35 +64,34 @@ export const LegalPages: React.FC<{ route: LegalRoute }> = ({ route }) => {
               <FileCheck className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-2xl font-black text-gray-900">Conditions Générales de Vente (CGV)</h1>
-              <p className="text-xs text-gray-500">En vigueur au 1er novembre 2026 • Myrlan Parapharmacie</p>
+              <h1 className="text-2xl font-black text-gray-900">
+                {heroSec?.heading || 'Conditions Générales de Vente (CGV)'}
+              </h1>
+              <p className="text-xs text-gray-500">
+                {heroSec?.subheading || 'En vigueur au 1er novembre 2026 • Myrlan Parapharmacie'}
+              </p>
             </div>
           </div>
 
-          <section className="space-y-2">
-            <h2 className="font-bold text-base text-gray-900">1. Objet et champ d’application</h2>
-            <p>Les présentes Conditions Générales de Vente régissent l’ensemble des ventes de produits de parapharmacie, dermo-cosmétique, hygiène, beauté et compléments alimentaires conclues sur le site Myrlan entre la société Myrlan Parapharmacie et tout client consommateur ou professionnel. Myrlan ne vend aucun médicament soumis à prescription médicale.</p>
-          </section>
-
-          <section className="space-y-2">
-            <h2 className="font-bold text-base text-gray-900">2. Prix, TVA et disponibilité</h2>
-            <p>Les prix affichés sont indiqués en euros (€) toutes taxes comprises (TTC), hors frais de livraison. Les taux de TVA appliqués respectent la législation française en vigueur (20%, 10% ou 5,5% selon la catégorie réglementaire). Les stocks sont mis à jour en temps réel depuis notre entrepôt de Draguignan.</p>
-          </section>
-
-          <section className="space-y-2">
-            <h2 className="font-bold text-base text-gray-900">3. Commande &amp; Paiement sécurisé</h2>
-            <p>Le client valide sa commande après vérification du panier, choix du mode de livraison ou Click &amp; Collect, et acceptation des présentes CGV. Le règlement par carte bancaire est entièrement chiffré. Le paiement au comptoir est possible exclusivement pour le mode Click &amp; Collect.</p>
-          </section>
-
-          <section className="space-y-2">
-            <h2 className="font-bold text-base text-gray-900">4. Droit de rétractation &amp; Garanties légales</h2>
-            <p>Conformément à l’article L.221-18 du Code de la consommation, vous disposez d’un délai de 14 jours à compter de la réception de votre colis pour exercer votre droit de rétractation sur les produits non ouverts, non descellés et dans leur emballage d’origine (pour des raisons d’hygiène et de protection de la santé, les produits descellés ne peuvent être repris).</p>
-          </section>
-
-          <section className="space-y-2">
-            <h2 className="font-bold text-base text-gray-900">5. Médiation de la consommation</h2>
-            <p>En cas de litige non résolu avec notre service client, le consommateur peut saisir gratuitement le médiateur de la consommation compétent conformément aux articles L.612-1 et suivants du Code de la consommation.</p>
-          </section>
+          {contentSecs.length > 0 ? (
+            contentSecs.map(sec => (
+              <section key={sec.id} className="space-y-2">
+                <h2 className="font-bold text-base text-gray-900">{sec.heading}</h2>
+                <p className="whitespace-pre-line">{sec.content}</p>
+              </section>
+            ))
+          ) : (
+            <>
+              <section className="space-y-2">
+                <h2 className="font-bold text-base text-gray-900">1. Objet et champ d’application</h2>
+                <p>Les présentes Conditions Générales de Vente régissent l’ensemble des ventes de produits de parapharmacie, dermo-cosmétique, hygiène, beauté et compléments alimentaires conclues sur le site Myrlan entre la société Myrlan Parapharmacie et tout client consommateur ou professionnel. Myrlan ne vend aucun médicament soumis à prescription médicale.</p>
+              </section>
+              <section className="space-y-2">
+                <h2 className="font-bold text-base text-gray-900">2. Prix, TVA et disponibilité</h2>
+                <p>Les prix affichés sont indiqués en euros (€) toutes taxes comprises (TTC), hors frais de livraison. Les taux de TVA appliqués respectent la législation française en vigueur (20%, 10% ou 5,5% selon la catégorie réglementaire). Les stocks sont mis à jour en temps réel depuis notre entrepôt de Draguignan.</p>
+              </section>
+            </>
+          )}
         </article>
       )}
 
@@ -98,10 +102,18 @@ export const LegalPages: React.FC<{ route: LegalRoute }> = ({ route }) => {
               <Truck className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-2xl font-black text-gray-900">Livraison, Délais &amp; Politique de Retours</h1>
-              <p className="text-xs text-gray-500">Expédition depuis Draguignan sous 24h ouvrées</p>
+              <h1 className="text-2xl font-black text-gray-900">
+                {heroSec?.heading || 'Livraison, Délais & Politique de Retours'}
+              </h1>
+              <p className="text-xs text-gray-500">
+                {heroSec?.subheading || 'Expédition depuis Draguignan sous 24h ouvrées'}
+              </p>
             </div>
           </div>
+
+          {heroSec?.content && (
+            <p className="text-sm text-gray-600 whitespace-pre-line">{heroSec.content}</p>
+          )}
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border border-gray-200 rounded-2xl overflow-hidden tabular-nums">
@@ -142,10 +154,19 @@ export const LegalPages: React.FC<{ route: LegalRoute }> = ({ route }) => {
             </table>
           </div>
 
-          <section className="space-y-2">
-            <h2 className="font-bold text-base text-gray-900">Comment effectuer un retour ou signaler un colis endommagé ?</h2>
-            <p>Connectez-vous à votre espace <button onClick={() => navigate('/commandes')} className="text-blue-700 font-bold underline">Mes Commandes</button> et cliquez sur « Demander un retour / SAV » sur la commande concernée dans un délai de 14 jours. Après validation par notre équipe, vous recevez une étiquette de retour prépayée.</p>
-          </section>
+          {contentSecs.length > 0 ? (
+            contentSecs.map(sec => (
+              <section key={sec.id} className="space-y-2">
+                <h2 className="font-bold text-base text-gray-900">{sec.heading}</h2>
+                <p className="whitespace-pre-line">{sec.content}</p>
+              </section>
+            ))
+          ) : (
+            <section className="space-y-2">
+              <h2 className="font-bold text-base text-gray-900">Comment effectuer un retour ou signaler un colis endommagé ?</h2>
+              <p>Connectez-vous à votre espace <button onClick={() => navigate('/commandes')} className="text-blue-700 font-bold underline">Mes Commandes</button> et cliquez sur « Demander un retour / SAV » sur la commande concernée dans un délai de 14 jours. Après validation par notre équipe, vous recevez une étiquette de retour prépayée.</p>
+            </section>
+          )}
         </article>
       )}
 
@@ -156,20 +177,34 @@ export const LegalPages: React.FC<{ route: LegalRoute }> = ({ route }) => {
               <Cookie className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-2xl font-black text-gray-900">Politique de Confidentialité (RGPD) &amp; Cookies</h1>
-              <p className="text-xs text-gray-500">Protection de vos données personnelles et préférences de navigation</p>
+              <h1 className="text-2xl font-black text-gray-900">
+                {heroSec?.heading || 'Politique de Confidentialité (RGPD) & Cookies'}
+              </h1>
+              <p className="text-xs text-gray-500">
+                {heroSec?.subheading || 'Protection de vos données personnelles et préférences de navigation'}
+              </p>
             </div>
           </div>
 
-          <section className="space-y-2">
-            <h2 className="font-bold text-base text-gray-900">1. Collecte et finalité des données</h2>
-            <p>Les informations collectées lors de la création de compte ou du passage de commande sont traitées exclusivement par Myrlan Parapharmacie pour l’exécution de vos commandes, le service client et la gestion de votre programme de fidélité.</p>
-          </section>
-
-          <section className="space-y-2">
-            <h2 className="font-bold text-base text-gray-900">2. Vos droits RGPD</h2>
-            <p>Conformément au Règlement (UE) 2016/679 (RGPD), vous disposez d’un droit d’accès, de rectification, de portabilité et d’effacement de vos données en écrivant à <span className="font-mono text-blue-800">dpo@myrlan.fr</span>.</p>
-          </section>
+          {contentSecs.length > 0 ? (
+            contentSecs.map(sec => (
+              <section key={sec.id} className="space-y-2">
+                <h2 className="font-bold text-base text-gray-900">{sec.heading}</h2>
+                <p className="whitespace-pre-line">{sec.content}</p>
+              </section>
+            ))
+          ) : (
+            <>
+              <section className="space-y-2">
+                <h2 className="font-bold text-base text-gray-900">1. Collecte et finalité des données</h2>
+                <p>Les informations collectées lors de la création de compte ou du passage de commande sont traitées exclusivement par Myrlan Parapharmacie pour l’exécution de vos commandes, le service client et la gestion de votre programme de fidélité.</p>
+              </section>
+              <section className="space-y-2">
+                <h2 className="font-bold text-base text-gray-900">2. Vos droits RGPD</h2>
+                <p>Conformément au Règlement (UE) 2016/679 (RGPD), vous disposez d’un droit d’accès, de rectification, de portabilité et d’effacement de vos données en écrivant à <span className="font-mono text-blue-800">dpo@myrlan.fr</span>.</p>
+              </section>
+            </>
+          )}
 
           <section className="bg-gray-50 border border-gray-200 rounded-2xl p-6 space-y-4">
             <h2 className="font-bold text-base text-gray-900 flex items-center gap-2">
@@ -229,31 +264,35 @@ export const LegalPages: React.FC<{ route: LegalRoute }> = ({ route }) => {
               <Scale className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-2xl font-black text-gray-900">Mentions Légales</h1>
-              <p className="text-xs text-gray-500">Informations réglementaires françaises et européennes</p>
+              <h1 className="text-2xl font-black text-gray-900">
+                {heroSec?.heading || 'Mentions Légales'}
+              </h1>
+              <p className="text-xs text-gray-500">
+                {heroSec?.subheading || 'Informations réglementaires françaises et européennes'}
+              </p>
             </div>
           </div>
 
-          <section className="space-y-1.5">
-            <h2 className="font-bold text-base text-gray-900">Éditeur du site</h2>
-            <p>Myrlan Parapharmacie — RCS Draguignan 984 231 092 — TVA intracommunautaire : FR32984231092.</p>
-            <p>Siège social et boutique : 6 boulevard Général Leclerc, 83300 Draguignan, France. Téléphone : 04 78 00 42 18.</p>
-          </section>
-
-          <section className="space-y-1.5">
-            <h2 className="font-bold text-base text-gray-900">Activité réglementaire</h2>
-            <p>Myrlan est une parapharmacie en ligne spécialisée dans la vente de produits cosmétiques, dermo-cosmétiques, d’hygiène, de bien-être et de compléments alimentaires. Aucun médicament soumis à prescription médicale n’est commercialisé sur ce site.</p>
-          </section>
-
-          <section className="space-y-1.5">
-            <h2 className="font-bold text-base text-gray-900">Direction de la publication</h2>
-            <p>Direction Générale Myrlan Parapharmacie — Contact : contact@myrlan.com.</p>
-          </section>
-
-          <section className="space-y-1.5">
-            <h2 className="font-bold text-base text-gray-900">Propriété intellectuelle</h2>
-            <p>Tous les contenus, visuels, fiches techniques et marques affichés sur Myrlan demeurent la propriété exclusive de Myrlan Parapharmacie ou de leurs laboratoires partenaires respectifs.</p>
-          </section>
+          {contentSecs.length > 0 ? (
+            contentSecs.map(sec => (
+              <section key={sec.id} className="space-y-1.5">
+                <h2 className="font-bold text-base text-gray-900">{sec.heading}</h2>
+                <p className="whitespace-pre-line">{sec.content}</p>
+              </section>
+            ))
+          ) : (
+            <>
+              <section className="space-y-1.5">
+                <h2 className="font-bold text-base text-gray-900">Éditeur du site</h2>
+                <p>Myrlan Parapharmacie — RCS Draguignan 984 231 092 — TVA intracommunautaire : FR32984231092.</p>
+                <p>Siège social et boutique : 6 boulevard Général Leclerc, 83300 Draguignan, France. Téléphone : 04 78 00 42 18.</p>
+              </section>
+              <section className="space-y-1.5">
+                <h2 className="font-bold text-base text-gray-900">Activité réglementaire</h2>
+                <p>Myrlan est une parapharmacie en ligne spécialisée dans la vente de produits cosmétiques, dermo-cosmétiques, d’hygiène, de bien-être et de compléments alimentaires. Aucun médicament soumis à prescription médicale n’est commercialisé sur ce site.</p>
+              </section>
+            </>
+          )}
         </article>
       )}
     </div>

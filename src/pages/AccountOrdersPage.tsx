@@ -7,6 +7,7 @@ import { useShop } from '../context/ShopContext';
 import { SavedAddress, Order, ReferralSummary } from '../types';
 import { authFetch } from '../utils/authToken';
 import { downloadOrderInvoicePdf } from '../utils/invoicePdf';
+import { formatVariantInlineLabel, getEffectiveProductPrice } from '../utils/productVariants';
 import {
   formatPickupSlotSummary,
   getPaymentMethodBadgeClass,
@@ -622,13 +623,30 @@ export const OrdersPage: React.FC = () => {
                 </div>
 
                 {/* Items */}
-                <div className="bg-gray-50 rounded-2xl p-4 space-y-1.5 text-xs text-gray-700">
-                  {order.items.map((item, idx) => (
-                    <div key={idx} className="flex justify-between">
-                      <span>{item.product.name} × {item.quantity}</span>
-                      <span className="font-bold tabular-nums">{(item.product.price * item.quantity).toFixed(2)} €</span>
-                    </div>
-                  ))}
+                <div className="bg-gray-50 rounded-2xl p-4 space-y-2 text-xs text-gray-700">
+                  {order.items.map((item, idx) => {
+                    const unitPrice = getEffectiveProductPrice(item.product, item.selectedVariant);
+                    const varLabel = formatVariantInlineLabel(item.product, item.selectedVariant);
+                    return (
+                      <div key={idx} className="flex justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="font-medium text-gray-900">{item.product.name} × {item.quantity}</div>
+                          {varLabel && (
+                            <div className="text-[11px] text-slate-500 flex items-center gap-1.5 mt-0.5">
+                              {item.selectedVariant?.colorHex && (
+                                <span
+                                  className="w-2.5 h-2.5 rounded-full border border-slate-300 shrink-0"
+                                  style={{ backgroundColor: item.selectedVariant.colorHex }}
+                                />
+                              )}
+                              <span>{varLabel}</span>
+                            </div>
+                          )}
+                        </div>
+                        <span className="font-bold tabular-nums shrink-0">{(unitPrice * item.quantity).toFixed(2)} €</span>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 {/* Actions */}

@@ -258,7 +258,8 @@ const StoreContent: React.FC = () => {
     isAccountOpen,
     isCompareOpen,
     currentUser,
-    maintenanceConfig
+    maintenanceConfig,
+    customPages
   } = useShop();
 
   const isAdmin = currentUser?.role === 'admin';
@@ -351,6 +352,90 @@ const StoreContent: React.FC = () => {
     if (currentPath.startsWith('/commande-confirmee/')) {
       const orderId = decodeURIComponent(currentPath.replace('/commande-confirmee/', ''));
       return <OrderConfirmationPage orderId={orderId} />;
+    }
+
+    const matchedCustomPage =
+      currentPath !== '/'
+        ? customPages.find(
+            p => p.published && (currentPath === `/${p.slug}` || currentPath === `/page/${p.slug}`)
+          )
+        : undefined;
+
+    if (matchedCustomPage) {
+      return (
+        <div className="max-w-5xl mx-auto py-8 space-y-8">
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            className="inline-flex items-center gap-2 text-xs font-bold text-blue-700 hover:text-blue-900"
+          >
+            ← Retour à la boutique
+          </button>
+
+          <div className="space-y-6">
+            {matchedCustomPage.sections.map(sec => {
+              const safeLink =
+                sec.buttonLink && sec.buttonLink.startsWith('/') ? sec.buttonLink : '/';
+
+              if (sec.type === 'hero') {
+                return (
+                  <section
+                    key={sec.id}
+                    className="bg-gradient-to-r from-blue-900 to-sky-900 text-white rounded-3xl p-8 sm:p-10 shadow-lg space-y-3"
+                  >
+                    <h1 className="text-2xl sm:text-4xl font-black tracking-tight">{sec.heading}</h1>
+                    {sec.subheading && <p className="text-base text-blue-100 font-medium">{sec.subheading}</p>}
+                    {sec.content && <p className="text-sm text-blue-200 leading-relaxed whitespace-pre-line">{sec.content}</p>}
+                    {sec.buttonText && (
+                      <div className="pt-2">
+                        <button
+                          type="button"
+                          onClick={() => navigate(safeLink)}
+                          className="px-5 py-2.5 bg-white text-blue-900 font-bold text-xs rounded-xl hover:bg-blue-50 transition-colors"
+                        >
+                          {sec.buttonText}
+                        </button>
+                      </div>
+                    )}
+                  </section>
+                );
+              }
+
+              if (sec.type === 'cta') {
+                return (
+                  <section
+                    key={sec.id}
+                    className="bg-blue-50 border border-blue-200 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  >
+                    <div className="space-y-1">
+                      <h2 className="text-lg font-black text-blue-950">{sec.heading}</h2>
+                      {sec.subheading && <p className="text-xs font-semibold text-blue-800">{sec.subheading}</p>}
+                      {sec.content && <p className="text-sm text-slate-700 whitespace-pre-line">{sec.content}</p>}
+                    </div>
+                    {sec.buttonText && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(safeLink)}
+                        className="px-5 py-3 bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs rounded-xl shrink-0"
+                      >
+                        {sec.buttonText}
+                      </button>
+                    )}
+                  </section>
+                );
+              }
+
+              return (
+                <section key={sec.id} className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 space-y-3 shadow-xs">
+                  <h2 className="text-xl font-black text-slate-900">{sec.heading}</h2>
+                  {sec.subheading && <p className="text-sm font-semibold text-blue-800">{sec.subheading}</p>}
+                  {sec.content && <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">{sec.content}</p>}
+                </section>
+              );
+            })}
+          </div>
+        </div>
+      );
     }
 
     return (

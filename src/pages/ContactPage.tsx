@@ -6,7 +6,12 @@ import {
 import { useShop } from '../context/ShopContext';
 
 export const ContactPage: React.FC = () => {
-  const { currentUser, navigate, setIsChatOpen, showToast } = useShop();
+  const { currentUser, navigate, setIsChatOpen, showToast, customPages } = useShop();
+  const pageConfig = customPages.find(p => p.slug === 'contact' && p.published);
+  const heroSec = pageConfig?.sections.find(s => s.type === 'hero');
+  const textSecs = pageConfig ? pageConfig.sections.filter(s => s.type === 'text' || s.type === 'features') : [];
+  const primaryNoticeSec = textSecs[0];
+  const extraSecs = textSecs.slice(1);
 
   const [name, setName] = useState(currentUser?.name || '');
   const [email, setEmail] = useState(currentUser?.email || '');
@@ -51,10 +56,14 @@ export const ContactPage: React.FC = () => {
       </button>
 
       <div className="bg-gradient-to-r from-blue-900 to-sky-900 text-white rounded-3xl p-8 shadow-lg">
-        <span className="text-xs font-bold uppercase tracking-widest text-sky-300">Parapharmacie &amp; Service Client</span>
-        <h1 className="text-3xl font-black tracking-tight mt-1">Contacter Myrlan Parapharmacie</h1>
-        <p className="text-sm text-blue-200 mt-2 max-w-2xl">
-          Une question sur votre commande, un besoin de conseil dermo-cosmétique ou un retrait Click &amp; Collect ? Notre équipe vous répond 6j/7.
+        <span className="text-xs font-bold uppercase tracking-widest text-sky-300">
+          {heroSec?.subheading || 'Parapharmacie & Service Client'}
+        </span>
+        <h1 className="text-3xl font-black tracking-tight mt-1">
+          {heroSec?.heading || 'Contacter Myrlan Parapharmacie'}
+        </h1>
+        <p className="text-sm text-blue-200 mt-2 max-w-2xl whitespace-pre-line">
+          {heroSec?.content || 'Une question sur votre commande, un besoin de conseil dermo-cosmétique ou un retrait Click & Collect ? Notre équipe vous répond 6j/7.'}
         </p>
       </div>
 
@@ -116,12 +125,20 @@ export const ContactPage: React.FC = () => {
           <div className="bg-blue-50 border border-blue-100 rounded-3xl p-5 flex items-start gap-3 text-xs text-blue-900">
             <ShieldCheck className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
             <div>
-              <div className="font-bold">Cosmétovigilance &amp; Qualité Produits</div>
-              <p className="text-blue-800/80 mt-1">
-                Pour signaler toute réaction indésirable liée à un soin cosmétique ou complément alimentaire, précisez le numéro de lot dans votre message.
+              <div className="font-bold">{primaryNoticeSec?.heading || 'Cosmétovigilance & Qualité Produits'}</div>
+              <p className="text-blue-800/80 mt-1 whitespace-pre-line">
+                {primaryNoticeSec?.content || 'Pour signaler toute réaction indésirable liée à un soin cosmétique ou complément alimentaire, précisez le numéro de lot dans votre message.'}
               </p>
             </div>
           </div>
+
+          {extraSecs.map(sec => (
+            <div key={sec.id} className="bg-white border border-gray-200 rounded-3xl p-5 space-y-1.5 text-xs">
+              <div className="font-bold text-gray-900">{sec.heading}</div>
+              {sec.subheading && <div className="text-blue-700 font-semibold">{sec.subheading}</div>}
+              <p className="text-gray-600 whitespace-pre-line leading-relaxed">{sec.content}</p>
+            </div>
+          ))}
         </div>
 
         {/* Contact Form */}

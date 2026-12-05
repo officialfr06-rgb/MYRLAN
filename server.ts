@@ -207,7 +207,8 @@ const INITIAL_PRODUCTS = [
     id: 'p-1',
     name: 'Sérum Booster Acide Hyaluronique Pur',
     brand: 'La Roche-Glow',
-    category: 'Soin Visage',
+    category: 'Soins du visage',
+    subcategory: 'Sérums',
     price: 29.90,
     oldPrice: 38.00,
     image: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=800',
@@ -223,13 +224,22 @@ const INITIAL_PRODUCTS = [
     form: 'Sérum aqueux fluide',
     presentation: 'Flacon pipette en verre recyclable',
     contenance: '30 ml',
-    weightGrams: 110
+    weightGrams: 110,
+    variety: 'Hydratation Intense B5',
+    model: 'Flacon Pipette 30 ml',
+    colorName: 'Transparent / Incolore',
+    colorHex: '#F1F5F9',
+    variants: [
+      { id: 'v-p1-30', variety: 'Hydratation Intense B5', model: 'Flacon Pipette 30 ml', colorName: 'Transparent / Incolore', colorHex: '#F1F5F9', price: 29.90, stock: 14 },
+      { id: 'v-p1-50', variety: 'Format Éco-Recharge', model: 'Flacon Pompe 50 ml', colorName: 'Transparent / Incolore', colorHex: '#F1F5F9', price: 42.90, stock: 10 }
+    ]
   },
   {
     id: 'p-2',
     name: 'Crème Solaire Anti-Âge SPF 50+',
     brand: 'Solaire Derm',
-    category: 'Solaire',
+    category: 'Protection solaire',
+    subcategory: 'Protection solaire visage',
     price: 21.50,
     oldPrice: 26.90,
     image: 'https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?auto=format&fit=crop&q=80&w=800',
@@ -245,13 +255,22 @@ const INITIAL_PRODUCTS = [
     form: 'Crème protectrice invisible',
     presentation: 'Tube canule pompe 50 ml',
     contenance: '50 ml',
-    weightGrams: 85
+    weightGrams: 85,
+    variety: 'Fini Invisible',
+    model: 'Tube Canule 50 ml',
+    colorName: 'Transparent / Incolore',
+    colorHex: '#F1F5F9',
+    variants: [
+      { id: 'v-p2-inv', variety: 'Fini Invisible', model: 'Tube Canule 50 ml', colorName: 'Transparent / Incolore', colorHex: '#F1F5F9', price: 21.50, stock: 18 },
+      { id: 'v-p2-clair', variety: 'Teintée Unifiante', model: 'Tube Canule 50 ml', colorName: 'Beige Rosé 02', colorHex: '#EBBFA8', price: 22.90, stock: 14 },
+      { id: 'v-p2-dore', variety: 'Teintée Bonne Mine', model: 'Tube Canule 50 ml', colorName: 'Beige Doré 03', colorHex: '#D8A47F', price: 22.90, stock: 10 }
+    ]
   },
   {
     id: 'p-3',
     name: 'Complément Alimentaire Cheveux & Ongles Kératine',
     brand: 'NutriPharma',
-    category: 'Compléments Alimentaires',
+    category: 'Compléments alimentaires',
     price: 24.90,
     oldPrice: 31.00,
     image: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&q=80&w=800',
@@ -267,13 +286,18 @@ const INITIAL_PRODUCTS = [
     form: 'Gélules végétales',
     presentation: 'Pilulier éco-responsable de 60 gélules',
     contenance: '60 gélules',
-    weightGrams: 120
+    weightGrams: 120,
+    variety: 'Cure Nutritionnelle Kératine',
+    model: 'Pilulier 60 Gélules',
+    colorName: 'Blanc Nacré',
+    colorHex: '#FAF8F4'
   },
   {
     id: 'p-4',
     name: 'Eau Micellaire Apaisante 3-en-1',
     brand: 'DermAura',
-    category: 'Hygiène & Santé',
+    category: 'Soins du visage',
+    subcategory: 'Nettoyants et démaquillants',
     price: 14.90,
     image: 'https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&q=80&w=800',
     rating: 4.8,
@@ -288,13 +312,18 @@ const INITIAL_PRODUCTS = [
     form: 'Solution micellaire limpide',
     presentation: 'Flacon pompe grand format 400 ml',
     contenance: '400 ml',
-    weightGrams: 465
+    weightGrams: 465,
+    variety: 'Haute Tolérance Peaux Sensibles',
+    model: 'Flacon Pompe 400 ml',
+    colorName: 'Transparent / Incolore',
+    colorHex: '#F1F5F9'
   },
   {
     id: 'p-5',
     name: 'Huile Sèche Nourrissante Visage, Corps & Cheveux',
     brand: 'PharmaBotanica',
-    category: 'Bio & Naturel',
+    category: 'Soins du corps',
+    subcategory: 'Hydratants et nourrissants',
     price: 26.00,
     oldPrice: 32.00,
     image: 'https://images.unsplash.com/photo-1608248597359-f53835f42629?auto=format&fit=crop&q=80&w=800',
@@ -310,13 +339,18 @@ const INITIAL_PRODUCTS = [
     form: 'Huile sèche vaporisateur',
     presentation: 'Flacon spray en verre 100 ml',
     contenance: '100 ml',
-    weightGrams: 245
+    weightGrams: 245,
+    variety: 'Fini Satiné Florale',
+    model: 'Flacon Spray 100 ml',
+    colorName: 'Or Ambré',
+    colorHex: '#D49B4B'
   },
   {
     id: 'p-6',
     name: 'Gel Douche Surgras Dermoprotecteur',
     brand: 'DermAura',
-    category: 'Corps & Cheveux',
+    category: 'Hygiène et soins lavants',
+    subcategory: 'Gels lavants corps',
     price: 9.90,
     image: 'https://images.unsplash.com/photo-1535585209827-a15fcdbc4c2d?auto=format&fit=crop&q=80&w=800',
     rating: 4.6,
@@ -331,7 +365,11 @@ const INITIAL_PRODUCTS = [
     form: 'Gel moussant onctueux',
     presentation: 'Flacon pompe ergonomique 500 ml',
     contenance: '500 ml',
-    weightGrams: 575
+    weightGrams: 575,
+    variety: 'Surgras Familial pH Neutre',
+    model: 'Flacon Pompe 500 ml',
+    colorName: 'Blanc Nacré',
+    colorHex: '#FAF8F4'
   }
 ];
 
@@ -1582,6 +1620,704 @@ async function fetchGooglePlaceReviewsLive(placeId: string, forceRefresh = false
   }
 }
 
+// ------------------------------------------------------------------
+// Menu Navigation, Catalog Categories & Subcategories, Custom Pages & Blog
+// ------------------------------------------------------------------
+const DEFAULT_CATALOG_CATEGORIES = [
+  {
+    id: 'cat-maquillage-correcteur',
+    name: 'Maquillage correcteur',
+    active: true,
+    subcategories: [
+      { id: 'sub-mc-base', name: 'Base hydratante visage', active: true },
+      { id: 'sub-mc-teint', name: 'Fonds de teint correcteurs', active: true },
+      { id: 'sub-mc-cernes', name: 'Anti-cernes', active: true },
+      { id: 'sub-mc-poudres', name: 'Poudres compactes et fixatrices', active: true },
+      { id: 'sub-mc-cc', name: 'CC crème', active: true },
+      { id: 'sub-mc-yeux', name: 'Maquillage des yeux', active: true },
+      { id: 'sub-mc-corps', name: 'Maquillage correcteur corps et jambes', active: true },
+      { id: 'sub-mc-2en1', name: 'Maquillage et traitements 2-en-1', active: true }
+    ]
+  },
+  {
+    id: 'cat-soins-visage',
+    name: 'Soins du visage',
+    active: true,
+    subcategories: [
+      { id: 'sub-sv-nettoyants', name: 'Nettoyants et démaquillants', active: true },
+      { id: 'sub-sv-lotion', name: 'Lotion tonique', active: true },
+      { id: 'sub-sv-hydratants', name: 'Hydratants', active: true },
+      { id: 'sub-sv-serums', name: 'Sérums', active: true },
+      { id: 'sub-sv-anti-age', name: 'Anti-âge et fermeté', active: true },
+      { id: 'sub-sv-yeux', name: 'Yeux', active: true },
+      { id: 'sub-sv-imperfections', name: 'Imperfections et peau à tendance acnéique', active: true },
+      { id: 'sub-sv-taches', name: 'Taches pigmentaires et éclat', active: true },
+      { id: 'sub-sv-sensibles', name: 'Peaux sensibles et atopiques', active: true },
+      { id: 'sub-sv-exfoliants', name: 'Exfoliants, peelings et masques', active: true },
+      { id: 'sub-sv-rougeurs', name: 'Anti-rougeurs', active: true },
+      { id: 'sub-sv-traitements', name: 'Traitements ciblés', active: true },
+      { id: 'sub-sv-coffret', name: 'Coffret', active: true }
+    ]
+  },
+  {
+    id: 'cat-soins-corps',
+    name: 'Soins du corps',
+    active: true,
+    subcategories: [
+      { id: 'sub-sc-hydratants', name: 'Hydratants et nourrissants', active: true },
+      { id: 'sub-sc-seches', name: 'Peaux sèches, sensibles ou atopiques', active: true },
+      { id: 'sub-sc-apaisants', name: 'Soins apaisants et anti-démangeaisons', active: true },
+      { id: 'sub-sc-fermete', name: 'Fermeté', active: true },
+      { id: 'sub-sc-cou', name: 'Cou et décolleté', active: true },
+      { id: 'sub-sc-mains', name: 'Mains et soins ciblés', active: true },
+      { id: 'sub-sc-eclaircissants', name: 'Éclaircissants', active: true },
+      { id: 'sub-sc-traitements', name: 'Traitements ciblés', active: true },
+      { id: 'sub-sc-hyperkeratose', name: 'Hyperkératose', active: true },
+      { id: 'sub-sc-varices', name: 'Varices', active: true },
+      { id: 'sub-sc-coffret', name: 'Coffret', active: true }
+    ]
+  },
+  {
+    id: 'cat-cheveux-cuir-chevelu',
+    name: 'Cheveux et cuir chevelu',
+    active: true,
+    subcategories: [
+      { id: 'sub-ch-shampoings', name: 'Shampoings', active: true },
+      { id: 'sub-ch-apres-shampoings', name: 'Après-shampoings', active: true },
+      { id: 'sub-ch-anti-chute', name: 'Soins anti-chute', active: true },
+      { id: 'sub-ch-fortifiants', name: 'Soins fortifiants et volume', active: true },
+      { id: 'sub-ch-sensible', name: 'Cuir chevelu sensible', active: true },
+      { id: 'sub-ch-traitements', name: 'Traitements du cuir chevelu', active: true }
+    ]
+  },
+  {
+    id: 'cat-protection-solaire',
+    name: 'Protection solaire',
+    active: true,
+    subcategories: [
+      { id: 'sub-ps-visage', name: 'Protection solaire visage', active: true },
+      { id: 'sub-ps-corps', name: 'Protection solaire corps', active: true },
+      { id: 'sub-ps-apres-soleil', name: 'Après-soleil et réparation', active: true },
+      { id: 'sub-ps-enfants', name: 'Enfants', active: true }
+    ]
+  },
+  {
+    id: 'cat-complements-alimentaires',
+    name: 'Compléments alimentaires',
+    active: true,
+    subcategories: []
+  },
+  {
+    id: 'cat-hygiene-soins-lavants',
+    name: 'Hygiène et soins lavants',
+    active: true,
+    subcategories: [
+      { id: 'sub-hy-visage', name: 'Nettoyants visage', active: true },
+      { id: 'sub-hy-corps', name: 'Gels lavants corps', active: true },
+      { id: 'sub-hy-bain', name: 'Huiles de bain', active: true },
+      { id: 'sub-hy-intime', name: 'Hygiène intime', active: true },
+      { id: 'sub-hy-deo', name: 'Déodorants', active: true },
+      { id: 'sub-hy-levres', name: 'Baumes à lèvres', active: true },
+      { id: 'sub-hy-pansements', name: 'Pansements', active: true },
+      { id: 'sub-hy-traitements', name: 'Traitements', active: true },
+      { id: 'sub-hy-cicatrisants', name: 'Soins cicatrisants', active: true }
+    ]
+  },
+  {
+    id: 'cat-bien-etre-confort',
+    name: 'Bien-être et confort',
+    active: true,
+    subcategories: [
+      { id: 'sub-be-articulaire', name: 'Confort articulaire et musculaire', active: true },
+      { id: 'sub-be-cibles', name: 'Soins de confort ciblés', active: true }
+    ]
+  },
+  {
+    id: 'cat-bebe',
+    name: 'Bébé',
+    active: true,
+    subcategories: [
+      { id: 'sub-bb-soins', name: 'Soins bébé', active: true },
+      { id: 'sub-bb-hygiene', name: 'Hygiène bébé', active: true }
+    ]
+  }
+];
+
+const DEFAULT_CATALOG_MENU_CHILDREN = DEFAULT_CATALOG_CATEGORIES.map((cat, idx) => ({
+  id: `ms-${idx + 1}`,
+  label: cat.name,
+  path: `/?categorie=${encodeURIComponent(cat.name)}`,
+  active: true,
+  categoryFilter: cat.name
+}));
+
+const DEFAULT_MENU_ITEMS = [
+  {
+    id: 'm-1',
+    label: 'Catalogue',
+    path: '/',
+    active: true,
+    children: DEFAULT_CATALOG_MENU_CHILDREN
+  },
+  { id: 'm-2', label: 'Routine -10%', path: '/routine', active: true, children: [] },
+  { id: 'm-3', label: 'Express Photo/Liste', path: '/click-collect-express', active: true, children: [] },
+  { id: 'm-4', label: 'Diagnostic', path: '/diagnostic', active: true, children: [] },
+  { id: 'm-5', label: 'Rendez-vous', path: '/rendez-vous', active: true, children: [] },
+  { id: 'm-6', label: 'Marques', path: '/marques', active: true, children: [] },
+  { id: 'm-7', label: 'Promotions', path: '/promotions', active: true, children: [] },
+  { id: 'm-8', label: 'Conseils Beauté & Santé', path: '/conseils', active: true, children: [] },
+  { id: 'm-9', label: 'À propos', path: '/a-propos', active: true, children: [] },
+  { id: 'm-10', label: 'Contact', path: '/contact', active: true, children: [] }
+];
+
+const LEGACY_CATEGORY_NAMES = new Set([
+  'Soin Visage',
+  'Corps & Cheveux',
+  'Solaire',
+  'Compléments Alimentaires',
+  'Bébé & Maman',
+  'Bio & Naturel',
+  'Hygiène & Santé'
+]);
+
+function mapLegacyProductCategory(product: any): { category: string; subcategory?: string } | null {
+  const cat = String(product?.category || '').trim();
+  if (!LEGACY_CATEGORY_NAMES.has(cat)) return null;
+  const hay = `${product?.name || ''} ${product?.description || ''}`.toLowerCase();
+
+  if (cat === 'Soin Visage') {
+    let sub = product?.subcategory;
+    if (!sub) {
+      if (hay.includes('sérum') || hay.includes('serum')) sub = 'Sérums';
+      else if (hay.includes('nettoyant') || hay.includes('micellaire') || hay.includes('démaquillant')) sub = 'Nettoyants et démaquillants';
+      else if (hay.includes('anti-âge') || hay.includes('fermeté') || hay.includes('ride')) sub = 'Anti-âge et fermeté';
+      else sub = 'Hydratants';
+    }
+    return { category: 'Soins du visage', subcategory: sub };
+  }
+  if (cat === 'Solaire') {
+    return {
+      category: 'Protection solaire',
+      subcategory: product?.subcategory || (hay.includes('enfant') ? 'Enfants' : hay.includes('corps') ? 'Protection solaire corps' : 'Protection solaire visage')
+    };
+  }
+  if (cat === 'Compléments Alimentaires') {
+    return { category: 'Compléments alimentaires' };
+  }
+  if (cat === 'Bébé & Maman') {
+    return {
+      category: 'Bébé',
+      subcategory: product?.subcategory || (hay.includes('lavant') || hay.includes('gel') || hay.includes('bain') ? 'Hygiène bébé' : 'Soins bébé')
+    };
+  }
+  if (cat === 'Hygiène & Santé') {
+    let sub = product?.subcategory;
+    if (!sub) {
+      if (hay.includes('micellaire') || hay.includes('visage')) sub = 'Nettoyants visage';
+      else if (hay.includes('gel') || hay.includes('douche')) sub = 'Gels lavants corps';
+      else sub = 'Traitements';
+    }
+    return { category: 'Hygiène et soins lavants', subcategory: sub };
+  }
+  if (cat === 'Corps & Cheveux') {
+    if (hay.includes('shampoing') || hay.includes('cheveu') || hay.includes('capillaire')) {
+      return { category: 'Cheveux et cuir chevelu', subcategory: product?.subcategory || 'Shampoings' };
+    }
+    if (hay.includes('douche') || hay.includes('lavant')) {
+      return { category: 'Hygiène et soins lavants', subcategory: product?.subcategory || 'Gels lavants corps' };
+    }
+    return { category: 'Soins du corps', subcategory: product?.subcategory || 'Hydratants et nourrissants' };
+  }
+  if (cat === 'Bio & Naturel') {
+    if (hay.includes('lavande') || hay.includes('massage') || hay.includes('articulaire')) {
+      return { category: 'Bien-être et confort', subcategory: product?.subcategory || 'Soins de confort ciblés' };
+    }
+    return { category: 'Soins du corps', subcategory: product?.subcategory || 'Hydratants et nourrissants' };
+  }
+  return null;
+}
+
+const DEFAULT_BLOG_POSTS = [
+  {
+    id: 'history-myrlan',
+    slug: 'histoire-de-la-parapharmacie-myrlan-draguignan',
+    title: 'L’Histoire de la Parapharmacie Myrlan : De l’officine dracénoise aux soins d’experts en ligne',
+    category: 'Histoire & Engagements',
+    author: 'Dr. Myriam Lans, Fondatrice & Pharmacienne',
+    date: '15 novembre 2026',
+    readTime: '6 min de lecture',
+    summary: 'Fondée au 6 boulevard Général Leclerc à Draguignan, notre parapharmacie s’engage chaque jour pour l’accessibilité des meilleurs laboratoires dermo-cosmétiques.',
+    content: `Fondée en 2018 au cœur de Draguignan (Var) par une équipe de pharmaciens passionnés, la Parapharmacie Myrlan est née d’une conviction simple : la santé de la peau et le bien-être au naturel méritent un conseil de proximité rigoureux, allié à la praticité du numérique.\n\n### Nos débuts au 6 boulevard Général Leclerc\nDès l'ouverture de notre officine dracénoise, notre volonté a été de sélectionner uniquement les plus grands laboratoires officiels (La Roche-Posay, Avène, Bioderma, Nuxe, Caudalie, CeraVe, Sanoflore...) et de garantir une traçabilité irréprochable de chaque flacon et de chaque boîte de compléments alimentaires.\n\n### L’évolution vers le service en ligne\nFace à la demande de nos patients souhaitant retrouver leurs conseils personnalisés et leurs routines dermo-cosmétiques favorites depuis chez eux, nous avons développé notre plateforme en ligne. Elle intègre des outils uniques :\n- Le Décodeur d’étiquettes INCI pour décrypter vos formules en un clin d’œil.\n- Le Créateur de Routine Matin / Soir avec remise pack -10%.\n- Le Click & Collect Express permettant de déposer une photo de votre ordonnance ou de votre liste pour une préparation immédiate au comptoir.\n\n### Nos engagements pour l'avenir\nAujourd'hui, l'équipe Myrlan continue d'évoluer en vous garantissant un service humain, des prix justes et une conservation thermique rigoureuse de tous vos produits de santé et de beauté.`,
+    published: true
+  },
+  {
+    id: 'hyaluronic-acid',
+    slug: 'comment-bien-choisir-et-appliquer-son-serum-acide-hyaluronique',
+    title: 'Comment bien choisir et appliquer son sérum à l’acide hyaluronique ?',
+    category: 'Dermo-Cosmétique',
+    author: 'Claire Moreau, Experte Dermo-Cosmétique',
+    date: '18 novembre 2026',
+    readTime: '4 min de lecture',
+    summary: 'Poids moléculaire, concentration idéale et gestes d’application pour une peau visiblement repulpée sans tiraillement.',
+    content: `### Haut poids vs bas poids moléculaire : quelle différence ?\nL’acide hyaluronique de haut poids moléculaire reste en surface pour former un voile hydratant protecteur immédiat. Celui de bas poids moléculaire pénètre plus profondément dans l’épiderme pour stimuler la souplesse cutanée et lisser les ridules de déshydratation.\n\n### La règle d’or : l’appliquer sur peau humide\nMolécule hygroscopique capable de retenir jusqu’à 1 000 fois son poids en eau, l’acide hyaluronique donne de meilleurs résultats lorsqu’il est appliqué sur une peau légèrement brumisée, suivi immédiatement d’une crème hydratante pour sceller l’hydratation.\n\n### Compatibilité avec les autres actifs\nIl s’associe sans risque avec la vitamine C le matin, le rétinol le soir et la niacinamide pour apaiser les rougeurs des peaux sensibles.`,
+    published: true
+  },
+  {
+    id: 'uv-protection',
+    slug: 'proteger-sa-peau-des-uva-et-uvb-toute-lannee',
+    title: 'Protéger sa peau des UVA et UVB toute l’année : le guide expert',
+    category: 'Protection Solaire',
+    author: 'Claire Moreau, Experte Dermo-Cosmétique',
+    date: '10 novembre 2026',
+    readTime: '5 min de lecture',
+    summary: 'Pourquoi les UVA traversent les nuages et les vitres, et comment choisir un SPF 50+ agréable au quotidien.',
+    content: `### UVA, UVB et lumière bleue\nSi les UVB sont responsables des coups de soleil en été, les UVA représentent 95% des UV qui atteignent la surface terrestre toute l’année. Ils pénètrent jusqu’au derme et accélèrent le photovieillissement et les taches pigmentaires.\n\n### Quelle quantité appliquer réellement ?\nPour obtenir la protection affichée sur le flacon (SPF 50+), la règle des deux doigts sur le visage et le cou reste la référence dermatologique. Renouvelez toutes les 2 heures en cas d’exposition directe.`,
+    published: true
+  },
+  {
+    id: 'magnesium-fatigue',
+    slug: 'fatigue-passagere-stress-et-sommeil-cure-magnesium',
+    title: 'Fatigue passagère, stress et sommeil : bien réussir sa cure de magnésium',
+    category: 'Micronutrition',
+    author: 'Thomas Girard, Conseiller Micronutrition',
+    date: '4 novembre 2026',
+    readTime: '4 min de lecture',
+    summary: 'Comment distinguer les sels de magnésium (marin, bisglycinate) et l’importance des cofacteurs B6 et taurine.',
+    content: `### Pourquoi la vitamine B6 est-elle indispensable ?\nLa vitamine B6 facilite l’absorption cellulaire du magnésium et participe à la synthèse des neurotransmetteurs impliqués dans la détente nerveuse. Une cure efficace s’étend généralement sur 1 à 3 mois.\n\n### Tolérance digestive et moment de prise\nPrivilégiez la prise au cours du repas du matin ou du midi avec un grand verre d’eau pour optimiser l’assimilation et éviter tout inconfort digestif.`,
+    published: true
+  },
+  {
+    id: 'baby-skin',
+    slug: 'prendre-soin-de-la-peau-fragile-du-nourrisson',
+    title: 'Prendre soin de la peau fragile du nourrisson dès la naissance',
+    category: 'Bébé',
+    author: 'Sophie Laurent, Conseillère Bébé & Maman',
+    date: '29 octobre 2026',
+    readTime: '3 min de lecture',
+    summary: 'Les réflexes simples pour préserver le film hydrolipidique immature des tout-petits lors du bain et de l’hydratation.',
+    content: `### Des formules minimalistes sans parfum agressif\nLa peau du bébé est plus fine et plus perméable que celle de l’adulte. Choisissez des soins lavants sans savon à pH physiologique et des laits corporels enrichis en calendula ou amande douce.\n\n### Température du bain et séchage\nMaintenez l’eau autour de 37°C, limitez le bain à 5–10 minutes et séchez en tamponnant délicatement avant d’appliquer un lait hydratant.`,
+    published: true
+  }
+];
+
+function sanitizeMenuPath(rawPath: any): string {
+  const s = String(rawPath || '/').trim();
+  if (!s) return '/';
+  if (/^(javascript|data|vbscript):/i.test(s)) return '/';
+  if (s.startsWith('/')) return s.slice(0, 240);
+  return `/${s.slice(0, 239)}`;
+}
+
+function normalizeMenuItems(rawItems: any): any[] {
+  if (!Array.isArray(rawItems)) return JSON.parse(JSON.stringify(DEFAULT_MENU_ITEMS));
+  return rawItems
+    .filter((it: any) => it && typeof it === 'object' && String(it.label || '').trim())
+    .slice(0, 50)
+    .map((it: any, idx: number) => {
+      const children = Array.isArray(it.children)
+        ? it.children
+            .filter((ch: any) => ch && typeof ch === 'object' && String(ch.label || '').trim())
+            .slice(0, 150)
+            .map((ch: any, cIdx: number) => ({
+              id: String(ch.id || `ms-${Date.now()}-${idx}-${cIdx}`).trim(),
+              label: String(ch.label).trim().slice(0, 80),
+              path: sanitizeMenuPath(ch.path),
+              active: ch.active !== undefined ? Boolean(ch.active) : true,
+              ...(ch.categoryFilter ? { categoryFilter: String(ch.categoryFilter).trim().slice(0, 80) } : {}),
+              ...(ch.subcategoryFilter ? { subcategoryFilter: String(ch.subcategoryFilter).trim().slice(0, 80) } : {})
+            }))
+        : [];
+      return {
+        id: String(it.id || `m-${Date.now()}-${idx}`).trim(),
+        label: String(it.label).trim().slice(0, 80),
+        path: sanitizeMenuPath(it.path),
+        active: it.active !== undefined ? Boolean(it.active) : true,
+        isCustom: Boolean(it.isCustom),
+        ...(it.categoryFilter ? { categoryFilter: String(it.categoryFilter).trim().slice(0, 80) } : {}),
+        ...(it.subcategoryFilter ? { subcategoryFilter: String(it.subcategoryFilter).trim().slice(0, 80) } : {}),
+        children
+      };
+    });
+}
+
+function normalizeCatalogCategories(rawCats: any): any[] {
+  if (!Array.isArray(rawCats)) return JSON.parse(JSON.stringify(DEFAULT_CATALOG_CATEGORIES));
+  return rawCats
+    .filter((c: any) => c && typeof c === 'object' && String(c.name || '').trim())
+    .slice(0, 50)
+    .map((c: any, idx: number) => ({
+      id: String(c.id || `cat-${Date.now()}-${idx}`).trim(),
+      name: String(c.name).trim().slice(0, 80),
+      active: c.active !== undefined ? Boolean(c.active) : true,
+      subcategories: Array.isArray(c.subcategories)
+        ? c.subcategories
+            .filter((s: any) => s && typeof s === 'object' && String(s.name || '').trim())
+            .slice(0, 40)
+            .map((s: any, sIdx: number) => ({
+              id: String(s.id || `sub-${Date.now()}-${idx}-${sIdx}`).trim(),
+              name: String(s.name).trim().slice(0, 80),
+              active: s.active !== undefined ? Boolean(s.active) : true
+            }))
+        : []
+    }));
+}
+
+const DEFAULT_SYSTEM_PAGES = [
+  {
+    id: 'sys-a-propos',
+    slug: 'a-propos',
+    title: 'À propos de la Parapharmacie Myrlan',
+    metaDescription: 'Découvrez Myrlan Parapharmacie, notre équipe de conseillers spécialisés et nos engagements qualité à Draguignan.',
+    isSystemPage: true,
+    published: true,
+    createdAt: '2026-11-01 09:00',
+    sections: [
+      {
+        id: 'sec-about-hero',
+        type: 'hero',
+        heading: 'À propos de la Parapharmacie Myrlan',
+        subheading: 'Parapharmacie Française • 100% Laboratoires Officiels',
+        content: 'Basée au cœur de Draguignan, Myrlan réunit l’expertise de conseillers spécialisés en dermo-cosmétique et bien-être avec la praticité d’une parapharmacie en ligne transparente et sécurisée.'
+      },
+      {
+        id: 'sec-about-p1',
+        type: 'features',
+        heading: '100% Laboratoires Officiels',
+        subheading: 'Approvisionnement direct et traçabilité',
+        content: 'Tous nos soins, compléments et dispositifs sont approvisionnés directement auprès des laboratoires agréés, avec traçabilité complète des lots et codes EAN.'
+      },
+      {
+        id: 'sec-about-p2',
+        type: 'features',
+        heading: 'Conservation Contrôlée',
+        subheading: 'Contrôle thermique permanent (15°C – 22°C)',
+        content: 'Nos réserves sont maintenues sous contrôle thermique permanent (15°C – 22°C) afin de préserver l’efficacité des actifs fragiles comme la vitamine C ou les probiotiques.'
+      },
+      {
+        id: 'sec-about-p3',
+        type: 'features',
+        heading: 'Conseil Humain & Personnalisé',
+        subheading: 'En ligne et en boutique Click & Collect',
+        content: 'Chaque commande et chaque message bénéficie du regard de notre équipe de conseillers parapharmacie, joignables en ligne comme en boutique Click & Collect.'
+      },
+      {
+        id: 'sec-about-cta',
+        type: 'cta',
+        heading: 'Besoin d’une routine personnalisée ?',
+        subheading: 'Diagnostic peau & bien-être en 1 minute',
+        content: 'Réalisez notre diagnostic peau & bien-être en 1 minute pour trouver les soins adaptés.',
+        buttonText: 'Faire mon diagnostic',
+        buttonLink: '/diagnostic'
+      }
+    ]
+  },
+  {
+    id: 'sys-contact',
+    slug: 'contact',
+    title: 'Contacter Myrlan Parapharmacie',
+    metaDescription: 'Contactez nos conseillers par message ou tchat en direct, consultez nos horaires et notre point Click & Collect à Draguignan.',
+    isSystemPage: true,
+    published: true,
+    createdAt: '2026-11-01 09:00',
+    sections: [
+      {
+        id: 'sec-contact-hero',
+        type: 'hero',
+        heading: 'Contacter Myrlan Parapharmacie',
+        subheading: 'Parapharmacie & Service Client',
+        content: 'Une question sur votre commande, un besoin de conseil dermo-cosmétique ou un retrait Click & Collect ? Notre équipe vous répond 6j/7.'
+      },
+      {
+        id: 'sec-contact-info',
+        type: 'text',
+        heading: 'Cosmétovigilance & Qualité Produits',
+        subheading: 'Suivi qualité permanent',
+        content: 'Pour signaler toute réaction indésirable liée à un soin cosmétique ou complément alimentaire, précisez le numéro de lot dans votre message.'
+      }
+    ]
+  },
+  {
+    id: 'sys-marques',
+    slug: 'marques',
+    title: 'Nos Marques & Laboratoires',
+    metaDescription: 'Découvrez tous les laboratoires dermo-cosmétiques et marques bien-être sélectionnés par Myrlan Parapharmacie.',
+    isSystemPage: true,
+    published: true,
+    createdAt: '2026-11-01 09:00',
+    sections: [
+      {
+        id: 'sec-marques-hero',
+        type: 'hero',
+        heading: 'Nos Marques & Laboratoires',
+        subheading: 'Laboratoires Partenaires Agréés',
+        content: 'Découvrez l’ensemble des marques dermo-cosmétiques, solaires et nutritionnelles sélectionnées par nos experts parapharmacie.'
+      }
+    ]
+  },
+  {
+    id: 'sys-promotions',
+    slug: 'promotions',
+    title: 'Promotions & Bons Plans Myrlan',
+    metaDescription: 'Profitez des offres spéciales, remises immédiates et codes promo exclusifs sur vos soins de parapharmacie.',
+    isSystemPage: true,
+    published: true,
+    createdAt: '2026-11-01 09:00',
+    sections: [
+      {
+        id: 'sec-promos-hero',
+        type: 'hero',
+        heading: 'Promotions & Bons Plans Myrlan',
+        subheading: 'Offres Parapharmacie & Codes Avantages',
+        content: 'Profitez de nos remises immédiates sur vos soins favoris et copiez nos codes promo actifs en un clic.'
+      }
+    ]
+  },
+  {
+    id: 'sys-conseils',
+    slug: 'conseils',
+    title: 'Conseils Santé, Beauté & Prévention',
+    metaDescription: 'Guides pratiques, routines de soins et recommandations rédigés par nos spécialistes en dermo-cosmétique et micronutrition.',
+    isSystemPage: true,
+    published: true,
+    createdAt: '2026-11-01 09:00',
+    sections: [
+      {
+        id: 'sec-conseils-hero',
+        type: 'hero',
+        heading: 'Conseils Santé, Beauté & Prévention',
+        subheading: 'Dossiers Rédigés par nos Experts Parapharmacie',
+        content: 'Des guides pratiques et fiables pour comprendre vos actifs, ajuster votre routine dermo-cosmétique et optimiser votre bien-être au quotidien.'
+      }
+    ]
+  },
+  {
+    id: 'sys-cgv',
+    slug: 'cgv',
+    title: 'Conditions Générales de Vente (CGV)',
+    metaDescription: 'Consultez les conditions générales de vente applicables aux commandes passées sur la parapharmacie Myrlan.',
+    isSystemPage: true,
+    published: true,
+    createdAt: '2026-11-01 09:00',
+    sections: [
+      {
+        id: 'sec-cgv-hero',
+        type: 'hero',
+        heading: 'Conditions Générales de Vente (CGV)',
+        subheading: 'En vigueur au 1er novembre 2026 • Myrlan Parapharmacie',
+        content: 'Cadre contractuel régissant vos commandes en ligne et retraits en boutique à Draguignan.'
+      },
+      {
+        id: 'sec-cgv-1',
+        type: 'text',
+        heading: '1. Objet et champ d’application',
+        subheading: '',
+        content: 'Les présentes Conditions Générales de Vente régissent l’ensemble des ventes de produits de parapharmacie, dermo-cosmétique, hygiène, beauté et compléments alimentaires conclues sur le site Myrlan entre la société Myrlan Parapharmacie et tout client consommateur ou professionnel. Myrlan ne vend aucun médicament soumis à prescription médicale.'
+      },
+      {
+        id: 'sec-cgv-2',
+        type: 'text',
+        heading: '2. Prix, TVA et disponibilité',
+        subheading: '',
+        content: 'Les prix affichés sont indiqués en euros (€) toutes taxes comprises (TTC), hors frais de livraison. Les taux de TVA appliqués respectent la législation française en vigueur (20%, 10% ou 5,5% selon la catégorie réglementaire). Les stocks sont mis à jour en temps réel depuis notre entrepôt de Draguignan.'
+      },
+      {
+        id: 'sec-cgv-3',
+        type: 'text',
+        heading: '3. Commande & Paiement sécurisé',
+        subheading: '',
+        content: 'Le client valide sa commande après vérification du panier, choix du mode de livraison ou Click & Collect, et acceptation des présentes CGV. Le règlement par carte bancaire est entièrement chiffré. Le paiement au comptoir est possible exclusivement pour le mode Click & Collect.'
+      },
+      {
+        id: 'sec-cgv-4',
+        type: 'text',
+        heading: '4. Droit de rétractation & Garanties légales',
+        subheading: '',
+        content: 'Conformément à l’article L.221-18 du Code de la consommation, vous disposez d’un délai de 14 jours à compter de la réception de votre colis pour exercer votre droit de rétractation sur les produits non ouverts, non descellés et dans leur emballage d’origine (pour des raisons d’hygiène et de protection de la santé, les produits descellés ne peuvent être repris).'
+      },
+      {
+        id: 'sec-cgv-5',
+        type: 'text',
+        heading: '5. Médiation de la consommation',
+        subheading: '',
+        content: 'En cas de litige non résolu avec notre service client, le consommateur peut saisir gratuitement le médiateur de la consommation compétent conformément aux articles L.612-1 et suivants du Code de la consommation.'
+      }
+    ]
+  },
+  {
+    id: 'sys-livraison-retours',
+    slug: 'livraison-retours',
+    title: 'Livraison, Délais & Politique de Retours',
+    metaDescription: 'Informations sur nos modes de livraison Colissimo, Chronopost, Mondial Relay, Click & Collect et retours sous 14 jours.',
+    isSystemPage: true,
+    published: true,
+    createdAt: '2026-11-01 09:00',
+    sections: [
+      {
+        id: 'sec-liv-hero',
+        type: 'hero',
+        heading: 'Livraison, Délais & Politique de Retours',
+        subheading: 'Expédition depuis Draguignan sous 24h ouvrées',
+        content: 'Consultez nos tarifs, délais indicatifs et conditions de retour sous 14 jours.'
+      },
+      {
+        id: 'sec-liv-1',
+        type: 'text',
+        heading: 'Comment effectuer un retour ou signaler un colis endommagé ?',
+        subheading: '',
+        content: 'Connectez-vous à votre espace Mes Commandes et cliquez sur « Demander un retour / SAV » sur la commande concernée dans un délai de 14 jours. Après validation par notre équipe, vous recevez une étiquette de retour prépayée.'
+      }
+    ]
+  },
+  {
+    id: 'sys-confidentialite',
+    slug: 'confidentialite',
+    title: 'Politique de Confidentialité (RGPD) & Cookies',
+    metaDescription: 'Protection de vos données personnelles et gestion des cookies sur la parapharmacie en ligne Myrlan.',
+    isSystemPage: true,
+    published: true,
+    createdAt: '2026-11-01 09:00',
+    sections: [
+      {
+        id: 'sec-conf-hero',
+        type: 'hero',
+        heading: 'Politique de Confidentialité (RGPD) & Cookies',
+        subheading: 'Protection de vos données personnelles et préférences de navigation',
+        content: 'Myrlan s’engage à traiter vos données personnelles en toute transparence et conformément au RGPD.'
+      },
+      {
+        id: 'sec-conf-1',
+        type: 'text',
+        heading: '1. Collecte et finalité des données',
+        subheading: '',
+        content: 'Les informations collectées lors de la création de compte ou du passage de commande sont traitées exclusivement par Myrlan Parapharmacie pour l’exécution de vos commandes, le service client et la gestion de votre programme de fidélité.'
+      },
+      {
+        id: 'sec-conf-2',
+        type: 'text',
+        heading: '2. Vos droits RGPD',
+        subheading: '',
+        content: 'Conformément au Règlement (UE) 2016/679 (RGPD), vous disposez d’un droit d’accès, de rectification, de portabilité et d’effacement de vos données en écrivant à dpo@myrlan.fr.'
+      }
+    ]
+  },
+  {
+    id: 'sys-mentions-legales',
+    slug: 'mentions-legales',
+    title: 'Mentions Légales',
+    metaDescription: 'Mentions légales, informations réglementaires et coordonnées de Myrlan Parapharmacie à Draguignan.',
+    isSystemPage: true,
+    published: true,
+    createdAt: '2026-11-01 09:00',
+    sections: [
+      {
+        id: 'sec-ml-hero',
+        type: 'hero',
+        heading: 'Mentions Légales',
+        subheading: 'Informations réglementaires françaises et européennes',
+        content: 'Informations légales officielles de la Parapharmacie Myrlan.'
+      },
+      {
+        id: 'sec-ml-1',
+        type: 'text',
+        heading: 'Éditeur du site',
+        subheading: '',
+        content: 'Myrlan Parapharmacie — RCS Draguignan 984 231 092 — TVA intracommunautaire : FR32984231092.\nSiège social et boutique : 6 boulevard Général Leclerc, 83300 Draguignan, France. Téléphone : 04 78 00 42 18.'
+      },
+      {
+        id: 'sec-ml-2',
+        type: 'text',
+        heading: 'Activité réglementaire',
+        subheading: '',
+        content: 'Myrlan est une parapharmacie en ligne spécialisée dans la vente de produits cosmétiques, dermo-cosmétiques, d’hygiène, de bien-être et de compléments alimentaires. Aucun médicament soumis à prescription médicale n’est commercialisé sur ce site.'
+      },
+      {
+        id: 'sec-ml-3',
+        type: 'text',
+        heading: 'Direction de la publication',
+        subheading: '',
+        content: 'Direction Générale Myrlan Parapharmacie — Contact : contact@myrlan.com.'
+      },
+      {
+        id: 'sec-ml-4',
+        type: 'text',
+        heading: 'Propriété intellectuelle',
+        subheading: '',
+        content: 'Tous les contenus, visuels, fiches techniques et marques affichés sur Myrlan demeurent la propriété exclusive de Myrlan Parapharmacie ou de leurs laboratoires partenaires respectifs.'
+      }
+    ]
+  }
+];
+
+function normalizeCustomPages(rawPages: any): any[] {
+  if (!Array.isArray(rawPages)) return [];
+  return rawPages
+    .filter((p: any) => p && typeof p === 'object' && String(p.title || '').trim())
+    .slice(0, 100)
+    .map((p: any, idx: number) => {
+      const cleanSlug = String(p.slug || `page-${idx + 1}`)
+        .toLowerCase()
+        .replace(/[^a-z0-9-]/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 80) || `page-${idx + 1}`;
+      const sections = Array.isArray(p.sections)
+        ? p.sections.slice(0, 30).map((s: any, sIdx: number) => ({
+            id: String(s?.id || `sec-${Date.now()}-${sIdx}`),
+            type: ['hero', 'text', 'features', 'cta'].includes(s?.type) ? s.type : 'text',
+            heading: String(s?.heading || '').trim().slice(0, 160),
+            subheading: String(s?.subheading || '').trim().slice(0, 300),
+            content: String(s?.content || '').trim().slice(0, 8000),
+            ...(s?.buttonText ? { buttonText: String(s.buttonText).trim().slice(0, 60) } : {}),
+            ...(s?.buttonLink ? { buttonLink: sanitizeMenuPath(s.buttonLink) } : {})
+          }))
+        : [];
+      return {
+        id: String(p.id || `pg-${Date.now()}-${idx}`),
+        slug: cleanSlug,
+        title: String(p.title).trim().slice(0, 140),
+        metaDescription: String(p.metaDescription || '').trim().slice(0, 260),
+        sections,
+        isSystemPage: Boolean(p.isSystemPage) || DEFAULT_SYSTEM_PAGES.some(sp => sp.slug === cleanSlug),
+        published: p.published !== undefined ? Boolean(p.published) : true,
+        createdAt: String(p.createdAt || new Date().toISOString().replace('T', ' ').substring(0, 16))
+      };
+    });
+}
+
+function ensureDefaultSystemPages(rawPages: any[]): { pages: any[]; changed: boolean } {
+  const normalized = normalizeCustomPages(rawPages);
+  const existingSlugs = new Set(normalized.map(p => p.slug));
+  let changed = normalized.length !== (Array.isArray(rawPages) ? rawPages.length : 0);
+  const result = [...normalized];
+  for (const sysPage of DEFAULT_SYSTEM_PAGES) {
+    if (!existingSlugs.has(sysPage.slug)) {
+      result.push(JSON.parse(JSON.stringify(sysPage)));
+      changed = true;
+    }
+  }
+  return { pages: result, changed };
+}
+
+function normalizeBlogPosts(rawPosts: any): any[] {
+  if (!Array.isArray(rawPosts)) return JSON.parse(JSON.stringify(DEFAULT_BLOG_POSTS));
+  return rawPosts
+    .filter((p: any) => p && typeof p === 'object' && String(p.title || '').trim())
+    .slice(0, 150)
+    .map((p: any, idx: number) => ({
+      id: String(p.id || `post-${Date.now()}-${idx}`),
+      slug: String(p.slug || `article-${idx + 1}`).trim().slice(0, 120),
+      title: String(p.title).trim().slice(0, 180),
+      category: String(p.category || 'Conseils').trim().slice(0, 80),
+      author: String(p.author || 'Équipe Myrlan').trim().slice(0, 100),
+      date: String(p.date || TODAY_ISO).trim().slice(0, 60),
+      readTime: String(p.readTime || '4 min de lecture').trim().slice(0, 40),
+      summary: String(p.summary || '').trim().slice(0, 500),
+      content: String(p.content || '').trim().slice(0, 20000),
+      ...(p.image ? { image: String(p.image).trim().slice(0, 500) } : {}),
+      published: p.published !== undefined ? Boolean(p.published) : true
+    }));
+}
+
 function formatWeightServer(grams: number): string {
   const safe = Math.max(0, Math.round(Number(grams) || 0));
   if (safe >= 1000) return `${(safe / 1000).toFixed(2).replace('.', ',')} kg`;
@@ -1679,6 +2415,95 @@ function calculateShippingQuotesServer(
   };
 }
 
+function sanitizeHexColorServer(hex: any): string | undefined {
+  const raw = String(hex || '').trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(raw) || /^#[0-9a-fA-F]{3}$/.test(raw)) {
+    return raw.toUpperCase();
+  }
+  return undefined;
+}
+
+function buildDefaultProductAttributesServer(p: any) {
+  const cat = String(p?.category || '').toLowerCase();
+  const form = String(p?.form || '').toLowerCase();
+  const presentation = String(p?.presentation || '').trim();
+  const volume = String(p?.volume || p?.contenance || '').trim();
+
+  let variety = String(p?.variety || '').trim();
+  if (!variety) {
+    if (cat.includes('solaire')) variety = 'Haute Protection UV';
+    else if (cat.includes('maquillage') || cat.includes('teint')) variety = 'Fini Naturel Satiné';
+    else if (cat.includes('complément')) variety = 'Cure Nutritionnelle';
+    else if (cat.includes('bébé')) variety = 'Formule Pédiatrique Douce';
+    else if (cat.includes('bio')) variety = 'Extrait Botanique Pur';
+    else if (cat.includes('corps')) variety = 'Soin Quotidien';
+    else if (cat.includes('hygiène')) variety = 'Tolérance Optimale';
+    else variety = 'Formule Dermo-Active';
+  }
+
+  let model = String(p?.model || '').trim();
+  if (!model) {
+    if (presentation && volume && !presentation.toLowerCase().includes(volume.toLowerCase())) {
+      model = `${presentation} (${volume})`;
+    } else {
+      model = presentation || (volume ? `Format ${volume}` : 'Modèle Standard');
+    }
+  }
+
+  let colorName = String(p?.colorName || '').trim();
+  let colorHex = sanitizeHexColorServer(p?.colorHex) || '';
+  if (!colorName) {
+    if (form.includes('invisible') || form.includes('limpide') || form.includes('aqueux') || form.includes('solution')) {
+      colorName = 'Transparent / Incolore';
+      colorHex = colorHex || '#F1F5F9';
+    } else if (form.includes('huile') || cat.includes('solaire')) {
+      colorName = 'Doré Naturel';
+      colorHex = colorHex || '#E6C29F';
+    } else if (form.includes('lait') || form.includes('crème') || form.includes('émulsion')) {
+      colorName = 'Blanc Nacré';
+      colorHex = colorHex || '#FAF8F4';
+    } else {
+      colorName = 'Naturel';
+      colorHex = colorHex || '#E2E8F0';
+    }
+  } else if (!colorHex) {
+    colorHex = '#E2E8F0';
+  }
+
+  return { variety, model, colorName, colorHex };
+}
+
+function sanitizeProductVariantsServer(rawVariants: any): any[] {
+  if (!Array.isArray(rawVariants)) return [];
+  const cleaned: any[] = [];
+  for (let i = 0; i < rawVariants.length && cleaned.length < 30; i++) {
+    const v = rawVariants[i];
+    if (!v || typeof v !== 'object') continue;
+    const variety = String(v.variety || '').trim().slice(0, 80);
+    const model = String(v.model || '').trim().slice(0, 80);
+    const colorName = String(v.colorName || '').trim().slice(0, 80);
+    const colorHex = sanitizeHexColorServer(v.colorHex);
+    if (!variety && !model && !colorName) continue;
+    const parsedPrice = v.price !== undefined && v.price !== null && v.price !== '' ? Number(v.price) : undefined;
+    const stock = Math.max(0, Math.floor(Number(v.stock ?? 0) || 0));
+    const image = String(v.image || '').trim().slice(0, 500);
+    const sku = String(v.sku || '').trim().slice(0, 40);
+    const id = String(v.id || '').trim() || `var-${Date.now().toString(36)}-${i}`;
+    cleaned.push({
+      id,
+      ...(variety ? { variety } : {}),
+      ...(model ? { model } : {}),
+      ...(colorName ? { colorName } : {}),
+      ...(colorHex ? { colorHex } : {}),
+      ...(parsedPrice && !Number.isNaN(parsedPrice) && parsedPrice > 0 ? { price: Number(parsedPrice.toFixed(2)) } : {}),
+      stock,
+      ...(image ? { image } : {}),
+      ...(sku ? { sku } : {})
+    });
+  }
+  return cleaned;
+}
+
 let cachedDb: any = null;
 let cachedDbMtimeMs = -1;
 
@@ -1717,6 +2542,12 @@ function getDatabase() {
       maintenanceConfig: { ...DEFAULT_MAINTENANCE_CONFIG },
       shippingConfig: cloneDefaultShippingConfig(),
       googleReviewsConfig: normalizeGoogleReviewsConfig(null),
+      menuItems: normalizeMenuItems(null),
+      catalogCategories: normalizeCatalogCategories(null),
+      myrlanCategoriesVersion: 2,
+      customPages: ensureDefaultSystemPages([]).pages,
+      blogPosts: normalizeBlogPosts(null),
+      myrlanBlogVersion: 2,
       _sessionSecret: runtimeSessionSecret || (runtimeSessionSecret = crypto.randomBytes(32).toString('hex'))
     };
     for (const p of initialDb.products) {
@@ -1841,6 +2672,82 @@ function getDatabase() {
     } else {
       parsed.googleReviewsConfig = normalizeGoogleReviewsConfig(parsed.googleReviewsConfig);
     }
+    if (!Array.isArray(parsed.menuItems) || parsed.menuItems.length === 0) {
+      parsed.menuItems = normalizeMenuItems(null);
+      dirty = true;
+    } else {
+      parsed.menuItems = normalizeMenuItems(parsed.menuItems);
+    }
+    if (!Array.isArray(parsed.catalogCategories) || parsed.catalogCategories.length === 0) {
+      parsed.catalogCategories = normalizeCatalogCategories(null);
+      dirty = true;
+    } else {
+      parsed.catalogCategories = normalizeCatalogCategories(parsed.catalogCategories);
+    }
+    if (parsed.myrlanCategoriesVersion !== 2) {
+      const officialCats = normalizeCatalogCategories(null);
+      const officialNamesLower = new Set(officialCats.map((c: any) => String(c.name).toLowerCase()));
+      const extraCustomCats = Array.isArray(parsed.catalogCategories)
+        ? parsed.catalogCategories.filter(
+            (c: any) =>
+              c &&
+              c.name &&
+              !LEGACY_CATEGORY_NAMES.has(String(c.name).trim()) &&
+              !officialNamesLower.has(String(c.name).trim().toLowerCase())
+          )
+        : [];
+      parsed.catalogCategories = [...officialCats, ...extraCustomCats];
+
+      if (Array.isArray(parsed.menuItems)) {
+        const catalogueIdx = parsed.menuItems.findIndex((it: any) => it.id === 'm-1' || it.path === '/');
+        if (catalogueIdx >= 0) {
+          parsed.menuItems[catalogueIdx] = {
+            ...parsed.menuItems[catalogueIdx],
+            children: JSON.parse(JSON.stringify(DEFAULT_CATALOG_MENU_CHILDREN))
+          };
+        }
+      }
+
+      if (Array.isArray(parsed.products)) {
+        for (const p of parsed.products) {
+          const mapped = mapLegacyProductCategory(p);
+          if (mapped) {
+            p.category = mapped.category;
+            if (mapped.subcategory) {
+              p.subcategory = mapped.subcategory;
+            } else {
+              delete p.subcategory;
+            }
+          }
+        }
+      }
+      parsed.myrlanCategoriesVersion = 2;
+      dirty = true;
+    }
+    if (!Array.isArray(parsed.customPages)) {
+      parsed.customPages = ensureDefaultSystemPages([]).pages;
+      dirty = true;
+    } else {
+      const migrated = ensureDefaultSystemPages(parsed.customPages);
+      if (migrated.changed) {
+        parsed.customPages = migrated.pages;
+        dirty = true;
+      }
+    }
+    if (!Array.isArray(parsed.blogPosts)) {
+      parsed.blogPosts = normalizeBlogPosts(null);
+      parsed.myrlanBlogVersion = 2;
+      dirty = true;
+    } else if (parsed.myrlanBlogVersion !== 2) {
+      const existingIds = new Set(parsed.blogPosts.map((p: any) => p?.id));
+      for (const defPost of DEFAULT_BLOG_POSTS) {
+        if (!existingIds.has(defPost.id)) {
+          parsed.blogPosts.push(JSON.parse(JSON.stringify(defPost)));
+        }
+      }
+      parsed.myrlanBlogVersion = 2;
+      dirty = true;
+    }
     if (!Array.isArray(parsed.restockNotifications)) { parsed.restockNotifications = []; dirty = true; }
     if (!Array.isArray(parsed.restockEmails)) { parsed.restockEmails = []; dirty = true; }
     if (Array.isArray(parsed.users)) {
@@ -1916,6 +2823,30 @@ function getDatabase() {
         if (!p.weightGrams || Number.isNaN(Number(p.weightGrams)) || Number(p.weightGrams) <= 0) {
           p.weightGrams = estimateWeightGramsFromVolume(p.volume || p.contenance, parsed.shippingConfig?.defaultProductWeightGrams || 200);
           dirty = true;
+        }
+        const defAttrs = buildDefaultProductAttributesServer(p);
+        if (!p.variety || !String(p.variety).trim()) {
+          p.variety = defAttrs.variety;
+          dirty = true;
+        }
+        if (!p.model || !String(p.model).trim()) {
+          p.model = defAttrs.model;
+          dirty = true;
+        }
+        if (!p.colorName || !String(p.colorName).trim()) {
+          p.colorName = defAttrs.colorName;
+          dirty = true;
+        }
+        if (!p.colorHex || !sanitizeHexColorServer(p.colorHex)) {
+          p.colorHex = defAttrs.colorHex;
+          dirty = true;
+        }
+        if (Array.isArray(p.variants)) {
+          const cleanVars = sanitizeProductVariantsServer(p.variants);
+          if (cleanVars.length !== p.variants.length) {
+            p.variants = cleanVars;
+            dirty = true;
+          }
         }
         const addedRev = ensureMinimumVerifiedReviewsForProduct(parsed, p);
         if (addedRev > 0) dirty = true;
@@ -2431,19 +3362,34 @@ async function startServer() {
     const parsedOldPrice = body.oldPrice !== undefined && body.oldPrice !== null && body.oldPrice !== ''
       ? Number(body.oldPrice)
       : undefined;
+    const cleanVariants = sanitizeProductVariantsServer(body.variants);
+    const defAttrs = buildDefaultProductAttributesServer({
+      category,
+      form: body.form,
+      presentation: body.presentation,
+      volume,
+      variety: body.variety,
+      model: body.model,
+      colorName: body.colorName,
+      colorHex: body.colorHex
+    });
+    const computedStock = cleanVariants.length > 0
+      ? cleanVariants.reduce((sum, v) => sum + Math.max(0, Number(v.stock || 0)), 0)
+      : Math.max(0, Math.floor(stock));
 
     const newProduct: any = {
       id,
       name,
       brand,
       category,
+      ...(body.subcategory ? { subcategory: String(body.subcategory).trim().slice(0, 80) } : {}),
       price: Math.max(0.1, price),
       ...(parsedOldPrice && !Number.isNaN(parsedOldPrice) && parsedOldPrice > price ? { oldPrice: parsedOldPrice } : {}),
       image,
       galleryImages: Array.isArray(body.galleryImages)
         ? body.galleryImages.map((u: any) => String(u || '').trim()).filter(Boolean).slice(0, 12)
         : [],
-      stock: Math.max(0, Math.floor(stock)),
+      stock: computedStock,
       description,
       ingredients: Array.isArray(body.ingredients)
         ? body.ingredients.map((s: any) => String(s || '').trim()).filter(Boolean)
@@ -2456,6 +3402,11 @@ async function startServer() {
       form: String(body.form || 'Soin parapharmaceutique').trim(),
       presentation: String(body.presentation || volume).trim(),
       contenance: String(body.contenance || volume).trim(),
+      variety: defAttrs.variety,
+      model: defAttrs.model,
+      colorName: defAttrs.colorName,
+      colorHex: defAttrs.colorHex,
+      ...(cleanVariants.length > 0 ? { variants: cleanVariants } : {}),
       slug,
       metaTitle,
       metaDescription,
@@ -2489,8 +3440,9 @@ async function startServer() {
     const current = db.products[idx];
     const prevStock = Number(current.stock || 0);
     const allowedFields = [
-      'name', 'brand', 'category', 'price', 'oldPrice', 'image', 'galleryImages', 'stock',
+      'name', 'brand', 'category', 'subcategory', 'price', 'oldPrice', 'image', 'galleryImages', 'stock',
       'description', 'ingredients', 'usage', 'tags', 'volume', 'weightGrams', 'ean', 'form', 'presentation', 'contenance',
+      'variety', 'model', 'colorName', 'colorHex', 'variants',
       'slug', 'metaTitle', 'metaDescription', 'seoKeywords', 'imageAlt', 'noIndex', 'canonicalUrl'
     ];
     const updated: any = { ...current };
@@ -2502,7 +3454,12 @@ async function startServer() {
 
     updated.name = String(updated.name || '').trim();
     updated.brand = String(updated.brand || '').trim();
-    updated.category = String(updated.category || 'Soin Visage').trim();
+    updated.category = String(updated.category || 'Soins du visage').trim();
+    if (updated.subcategory) {
+      updated.subcategory = String(updated.subcategory).trim().slice(0, 80);
+    } else {
+      delete updated.subcategory;
+    }
     updated.volume = String(updated.volume || updated.contenance || '').trim();
     updated.contenance = String(updated.contenance || updated.volume || '').trim();
     updated.ean = String(updated.ean || '').replace(/\s+/g, '').trim();
@@ -2526,7 +3483,23 @@ async function startServer() {
     }
 
     updated.price = Math.max(0.1, Number(updated.price));
-    updated.stock = Math.max(0, Math.floor(Number(updated.stock)));
+    if (req.body.variants !== undefined) {
+      const cleanVariants = sanitizeProductVariantsServer(req.body.variants);
+      if (cleanVariants.length > 0) {
+        updated.variants = cleanVariants;
+        updated.stock = cleanVariants.reduce((sum, v) => sum + Math.max(0, Number(v.stock || 0)), 0);
+      } else {
+        delete updated.variants;
+        updated.stock = Math.max(0, Math.floor(Number(updated.stock)));
+      }
+    } else {
+      updated.stock = Math.max(0, Math.floor(Number(updated.stock)));
+    }
+    const defAttrs = buildDefaultProductAttributesServer(updated);
+    updated.variety = String(updated.variety || defAttrs.variety).trim().slice(0, 80);
+    updated.model = String(updated.model || defAttrs.model).trim().slice(0, 80);
+    updated.colorName = String(updated.colorName || defAttrs.colorName).trim().slice(0, 80);
+    updated.colorHex = sanitizeHexColorServer(updated.colorHex) || defAttrs.colorHex;
     if (updated.oldPrice !== undefined && updated.oldPrice !== null && updated.oldPrice !== '' && Number(updated.oldPrice) > updated.price) {
       updated.oldPrice = Number(updated.oldPrice);
     } else {
@@ -2896,11 +3869,19 @@ async function startServer() {
 
     // Recompute prices server-side from authoritative catalog without draining stock before final validation
     let serverSubtotal = 0;
-    const normalizedItems: { product: any; quantity: number }[] = [];
+    const normalizedItems: { product: any; quantity: number; selectedVariant?: any; _variantRef?: any; _prodRef?: any }[] = [];
     for (const cartItem of incoming.items) {
       const targetProdId = cartItem.product?.id || cartItem.productId;
       const prod = db.products.find((p: any) => p.id === targetProdId);
-      if (!prod || prod.stock <= 0) continue;
+      if (!prod) continue;
+      const hasVariants = Array.isArray(prod.variants) && prod.variants.length > 0;
+      const reqVarId = cartItem.selectedVariant?.id ? String(cartItem.selectedVariant.id) : '';
+      const matchedVariant = hasVariants
+        ? (prod.variants.find((v: any) => v.id === reqVarId) || prod.variants.find((v: any) => Number(v.stock || 0) > 0) || prod.variants[0])
+        : undefined;
+      const availableStock = matchedVariant ? Math.max(0, Number(matchedVariant.stock || 0)) : Math.max(0, Number(prod.stock || 0));
+      if (availableStock <= 0) continue;
+
       const requestedQty = Math.max(1, Number(cartItem.quantity) || 1);
       if (requestedQty > maxPerItem) {
         recordSecurityEvent(db, {
@@ -2917,9 +3898,32 @@ async function startServer() {
           error: `Maximum ${maxPerItem} unité(s) autorisées par produit (${prod.name}).`
         });
       }
-      const qty = Math.min(prod.stock, requestedQty);
-      serverSubtotal += prod.price * qty;
-      normalizedItems.push({ product: prod, quantity: qty });
+      const qty = Math.min(availableStock, requestedQty);
+      const unitPrice = matchedVariant && typeof matchedVariant.price === 'number' && matchedVariant.price > 0
+        ? Number(matchedVariant.price)
+        : Number(prod.price);
+      serverSubtotal += unitPrice * qty;
+      const productSnapshot = { ...prod, price: unitPrice };
+      const selectedVariantSnapshot = matchedVariant
+        ? { ...matchedVariant }
+        : (prod.variety || prod.model || prod.colorName
+            ? {
+                id: `base-${prod.id}`,
+                variety: prod.variety,
+                model: prod.model,
+                colorName: prod.colorName,
+                colorHex: prod.colorHex,
+                price: unitPrice,
+                stock: availableStock
+              }
+            : undefined);
+      normalizedItems.push({
+        product: productSnapshot,
+        quantity: qty,
+        ...(selectedVariantSnapshot ? { selectedVariant: selectedVariantSnapshot } : {}),
+        _variantRef: matchedVariant,
+        _prodRef: prod
+      });
     }
 
     if (normalizedItems.length === 0) {
@@ -3088,10 +4092,22 @@ async function startServer() {
     const totalWeightGrams = shippingQuote.totalWeightGrams;
 
     // Commit stock decrements now that all checks passed
+    const touchedProducts: any[] = [];
     for (const item of normalizedItems) {
-      item.product.stock = Math.max(0, item.product.stock - item.quantity);
+      const prodRef = item._prodRef || db.products.find((p: any) => p.id === item.product.id);
+      if (!prodRef) continue;
+      if (item._variantRef) {
+        item._variantRef.stock = Math.max(0, Number(item._variantRef.stock || 0) - item.quantity);
+        if (Array.isArray(prodRef.variants) && prodRef.variants.length > 0) {
+          prodRef.stock = prodRef.variants.reduce((sum: number, v: any) => sum + Math.max(0, Number(v.stock || 0)), 0);
+        }
+      } else {
+        prodRef.stock = Math.max(0, Number(prodRef.stock || 0) - item.quantity);
+      }
+      if (!touchedProducts.includes(prodRef)) touchedProducts.push(prodRef);
     }
-    syncCriticalStockNotifications(db, normalizedItems.map(it => it.product));
+    const cleanOrderItems = normalizedItems.map(({ _variantRef, _prodRef, ...rest }) => rest);
+    syncCriticalStockNotifications(db, touchedProducts);
 
     let discountAmount = 0;
     let appliedPromoCode: string | undefined;
@@ -3140,7 +4156,7 @@ async function startServer() {
     const newOrder = {
       id: orderId,
       date: orderDate,
-      items: normalizedItems,
+      items: cleanOrderItems,
       subtotal: Number(serverSubtotal.toFixed(2)),
       discountAmount,
       shippingFee,
@@ -4061,6 +5077,204 @@ async function startServer() {
       success: true,
       config: updated
     });
+  });
+
+  // ------------------------------------------------------------------
+  // Navigation Menu, Catalog Categories/Subcategories, Custom Pages & Blog APIs
+  // ------------------------------------------------------------------
+  app.get('/api/menu', (_req, res) => {
+    const db = getDatabase();
+    res.json({ items: normalizeMenuItems(db.menuItems) });
+  });
+
+  app.get('/api/admin/menu', requireAdmin, (_req, res) => {
+    const db = getDatabase();
+    res.json({ items: normalizeMenuItems(db.menuItems) });
+  });
+
+  app.put('/api/admin/menu', requireAdmin, (req, res) => {
+    const db = getDatabase();
+    const incoming = req.body?.items;
+    if (!Array.isArray(incoming)) {
+      return res.status(400).json({ success: false, error: 'Liste de rubriques invalide.' });
+    }
+    const items = normalizeMenuItems(incoming);
+    db.menuItems = items;
+    saveDatabase(db);
+    io.emit('menu-updated', items);
+    res.json({ success: true, items });
+  });
+
+  app.get('/api/categories', (_req, res) => {
+    const db = getDatabase();
+    res.json({ categories: normalizeCatalogCategories(db.catalogCategories) });
+  });
+
+  app.get('/api/admin/categories', requireAdmin, (_req, res) => {
+    const db = getDatabase();
+    res.json({ categories: normalizeCatalogCategories(db.catalogCategories) });
+  });
+
+  app.put('/api/admin/categories', requireAdmin, (req, res) => {
+    const db = getDatabase();
+    const incoming = req.body?.categories;
+    if (!Array.isArray(incoming)) {
+      return res.status(400).json({ success: false, error: 'Liste de catégories invalide.' });
+    }
+    const prevCategories = normalizeCatalogCategories(db.catalogCategories);
+    const categories = normalizeCatalogCategories(incoming);
+
+    // Detect renamed categories & subcategories by matching id
+    const renamedCategories = new Map<string, string>();
+    const renamedSubcategories = new Map<string, { oldCat: string; newCat: string; oldSub: string; newSub: string }>();
+    for (const oldCat of prevCategories) {
+      const matched = categories.find((c: any) => c.id === oldCat.id);
+      if (!matched) continue;
+      if (oldCat.name !== matched.name) {
+        renamedCategories.set(oldCat.name, matched.name);
+      }
+      for (const oldSub of (oldCat.subcategories || [])) {
+        const matchedSub = (matched.subcategories || []).find((s: any) => s.id === oldSub.id);
+        if (matchedSub && oldSub.name !== matchedSub.name) {
+          renamedSubcategories.set(`${oldCat.name}::${oldSub.name}`, {
+            oldCat: oldCat.name,
+            newCat: matched.name,
+            oldSub: oldSub.name,
+            newSub: matchedSub.name
+          });
+        }
+      }
+    }
+
+    let productsChanged = false;
+    if ((renamedCategories.size > 0 || renamedSubcategories.size > 0) && Array.isArray(db.products)) {
+      for (const p of db.products) {
+        const subRename = p.subcategory ? renamedSubcategories.get(`${p.category}::${p.subcategory}`) : undefined;
+        if (subRename) {
+          p.category = subRename.newCat;
+          p.subcategory = subRename.newSub;
+          productsChanged = true;
+          continue;
+        }
+        const catRename = renamedCategories.get(p.category);
+        if (catRename) {
+          p.category = catRename;
+          productsChanged = true;
+        }
+      }
+    }
+
+    // Keep Catalogue dropdown children synchronized with active catalog categories
+    let menuChanged = false;
+    if (Array.isArray(db.menuItems)) {
+      const catalogueIdx = db.menuItems.findIndex((it: any) => it.id === 'm-1' || it.path === '/');
+      if (catalogueIdx >= 0) {
+        const currentChildren = Array.isArray(db.menuItems[catalogueIdx].children)
+          ? db.menuItems[catalogueIdx].children
+          : [];
+        const customChildren = currentChildren.filter(
+          (ch: any) => ch && !ch.categoryFilter
+        );
+        const categoryChildren = categories
+          .filter((c: any) => c.active)
+          .map((cat: any, idx: number) => ({
+            id: `ms-${cat.id || idx + 1}`,
+            label: cat.name,
+            path: `/?categorie=${encodeURIComponent(cat.name)}`,
+            active: true,
+            categoryFilter: cat.name
+          }));
+        db.menuItems[catalogueIdx] = {
+          ...db.menuItems[catalogueIdx],
+          children: [...categoryChildren, ...customChildren]
+        };
+        menuChanged = true;
+      }
+    }
+
+    db.catalogCategories = categories;
+    saveDatabase(db);
+    io.emit('categories-updated', categories);
+    if (productsChanged) {
+      io.emit('products-updated', db.products);
+    }
+    if (menuChanged) {
+      io.emit('menu-updated', normalizeMenuItems(db.menuItems));
+    }
+    res.json({
+      success: true,
+      categories,
+      menuItems: normalizeMenuItems(db.menuItems)
+    });
+  });
+
+  app.get('/api/custom-pages', (_req, res) => {
+    const db = getDatabase();
+    const pages = normalizeCustomPages(db.customPages).filter((p: any) => p.published);
+    res.json({ pages });
+  });
+
+  app.get('/api/admin/custom-pages', requireAdmin, (_req, res) => {
+    const db = getDatabase();
+    res.json(normalizeCustomPages(db.customPages));
+  });
+
+  app.put('/api/admin/custom-pages', requireAdmin, (req, res) => {
+    const db = getDatabase();
+    const incoming = req.body?.pages;
+    if (!Array.isArray(incoming)) {
+      return res.status(400).json({ success: false, error: 'Format de pages invalide.' });
+    }
+    const pages = normalizeCustomPages(incoming);
+    db.customPages = pages;
+    saveDatabase(db);
+    io.emit('custom-pages-updated', pages.filter((p: any) => p.published));
+    res.json({ success: true, pages });
+  });
+
+  app.post('/api/admin/custom-pages/:slug/reset', requireAdmin, (req, res) => {
+    const slug = String(req.params.slug || '').trim().toLowerCase();
+    const defPage = DEFAULT_SYSTEM_PAGES.find(p => p.slug === slug);
+    if (!defPage) {
+      return res.status(404).json({ success: false, error: 'Page système introuvable.' });
+    }
+    const db = getDatabase();
+    const current = normalizeCustomPages(db.customPages);
+    const freshClone = JSON.parse(JSON.stringify(defPage));
+    const existsIdx = current.findIndex(p => p.slug === slug);
+    if (existsIdx >= 0) {
+      current[existsIdx] = freshClone;
+    } else {
+      current.push(freshClone);
+    }
+    db.customPages = current;
+    saveDatabase(db);
+    io.emit('custom-pages-updated', current.filter((p: any) => p.published));
+    res.json({ success: true, pages: current });
+  });
+
+  app.get('/api/blog', (_req, res) => {
+    const db = getDatabase();
+    const posts = normalizeBlogPosts(db.blogPosts).filter((p: any) => p.published);
+    res.json({ posts });
+  });
+
+  app.get('/api/admin/blog', requireAdmin, (_req, res) => {
+    const db = getDatabase();
+    res.json({ posts: normalizeBlogPosts(db.blogPosts) });
+  });
+
+  app.put('/api/admin/blog', requireAdmin, (req, res) => {
+    const db = getDatabase();
+    const incoming = req.body?.posts;
+    if (!Array.isArray(incoming)) {
+      return res.status(400).json({ success: false, error: 'Format d’articles invalide.' });
+    }
+    const posts = normalizeBlogPosts(incoming);
+    db.blogPosts = posts;
+    saveDatabase(db);
+    io.emit('blog-updated', posts.filter((p: any) => p.published));
+    res.json({ success: true, posts });
   });
 
   // ------------------------------------------------------------------

@@ -6,6 +6,7 @@ import {
   getPaymentMethodPdfLabel,
   isOrderInvoiceReady
 } from './shipping';
+import { formatVariantInlineLabel, getEffectiveProductPrice } from './productVariants';
 
 export function downloadOrderInvoicePdf(order: Order): boolean {
   if (!isOrderInvoiceReady(order)) {
@@ -112,17 +113,21 @@ export function downloadOrderInvoicePdf(order: Order): boolean {
       doc.addPage();
       y = 20;
     }
-    const unitPrice = Number(item.product?.price ?? 0);
+    const unitPrice = getEffectiveProductPrice(item.product, item.selectedVariant);
     const qty = Number(item.quantity ?? 1);
     const lineTotal = unitPrice * qty;
     const title = `${item.product?.name || 'Produit'} (${item.product?.brand || ''})`;
+    const varLabel = formatVariantInlineLabel(item.product, item.selectedVariant);
 
     doc.setFont('helvetica', 'bold');
     doc.text(title.slice(0, 58), marginX + 3, y);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(100, 116, 139);
-    doc.text(`EAN : ${item.product?.ean || '-'}`, marginX + 3, y + 4);
+    const subtitle = varLabel
+      ? `EAN : ${item.selectedVariant?.sku || item.product?.ean || '-'} | ${varLabel}`
+      : `EAN : ${item.product?.ean || '-'}`;
+    doc.text(subtitle.slice(0, 88), marginX + 3, y + 4);
 
     doc.setTextColor(15, 23, 42);
     doc.setFontSize(8.5);
@@ -146,7 +151,7 @@ export function downloadOrderInvoicePdf(order: Order): boolean {
 
   const computedSubtotal =
     order.subtotal ??
-    order.items.reduce((acc, i) => acc + Number(i.product?.price ?? 0) * Number(i.quantity ?? 1), 0);
+    order.items.reduce((acc, i) => acc + getEffectiveProductPrice(i.product, i.selectedVariant) * Number(i.quantity ?? 1), 0);
   const shippingFee = Number(order.shippingFee ?? 0);
   const discount = Number(order.discountAmount ?? 0);
   const totalTTC = Number(order.totalAmount ?? computedSubtotal);

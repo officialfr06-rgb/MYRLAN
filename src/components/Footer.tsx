@@ -110,9 +110,10 @@ export const Footer: React.FC = () => {
           <div>
             <h4 className="font-bold text-white text-sm uppercase tracking-wider mb-4">Catalogue &amp; Découverte</h4>
             <ul className="space-y-2.5 text-xs text-blue-300">
-              <li><button onClick={() => openCategory('Soin Visage')} className="hover:text-white transition-colors">Soin Visage &amp; Anti-âge</button></li>
-              <li><button onClick={() => openCategory('Solaire')} className="hover:text-white transition-colors">Solaire &amp; Protection</button></li>
-              <li><button onClick={() => openCategory('Compléments Alimentaires')} className="hover:text-white transition-colors">Compléments Alimentaires</button></li>
+              <li><button onClick={() => openCategory('Maquillage correcteur')} className="hover:text-white transition-colors">Maquillage correcteur</button></li>
+              <li><button onClick={() => openCategory('Soins du visage')} className="hover:text-white transition-colors">Soins du visage</button></li>
+              <li><button onClick={() => openCategory('Protection solaire')} className="hover:text-white transition-colors">Protection solaire</button></li>
+              <li><button onClick={() => openCategory('Compléments alimentaires')} className="hover:text-white transition-colors">Compléments alimentaires</button></li>
               <li><button onClick={() => navigate('/marques')} className="hover:text-white transition-colors">Toutes nos Marques</button></li>
               <li><button onClick={() => navigate('/promotions')} className="hover:text-white transition-colors">Promotions &amp; Codes Promo</button></li>
             </ul>

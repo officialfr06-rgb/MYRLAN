@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, Package, Printer, ArrowRight } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
+import { formatVariantInlineLabel, getEffectiveProductPrice } from '../utils/productVariants';
 
 export const OrderTrackingModal: React.FC = () => {
   const { myOrders, isOrderTrackingOpen, setIsOrderTrackingOpen, navigate } = useShop();
@@ -79,13 +80,22 @@ export const OrderTrackingModal: React.FC = () => {
                   </div>
 
                   {/* Items summary */}
-                  <div className="text-xs text-gray-600 space-y-1 pt-2">
-                    {order.items.map((item, idx) => (
-                      <div key={idx} className="flex justify-between">
-                        <span>• {item.product.name} (×{item.quantity})</span>
-                        <span className="font-bold tabular-nums">{(item.product.price * item.quantity).toFixed(2)} €</span>
-                      </div>
-                    ))}
+                  <div className="text-xs text-gray-600 space-y-1.5 pt-2">
+                    {order.items.map((item, idx) => {
+                      const unitPrice = getEffectiveProductPrice(item.product, item.selectedVariant);
+                      const varLabel = formatVariantInlineLabel(item.product, item.selectedVariant);
+                      return (
+                        <div key={idx} className="flex justify-between gap-2">
+                          <span className="min-w-0">
+                            • {item.product.name} (×{item.quantity})
+                            {varLabel && (
+                              <span className="block text-[11px] text-slate-500 pl-3">{varLabel}</span>
+                            )}
+                          </span>
+                          <span className="font-bold tabular-nums shrink-0">{(unitPrice * item.quantity).toFixed(2)} €</span>
+                        </div>
+                      );
+                    })}
                   </div>
 
                   <div className="flex justify-end pt-2">

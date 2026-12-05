@@ -5,7 +5,10 @@ import {
 import { useShop } from '../context/ShopContext';
 
 export const BrandsPage: React.FC = () => {
-  const { products, navigate, setSelectedBrand, setSelectedCategory, setSelectedTag } = useShop();
+  const { products, navigate, setSelectedBrand, setSelectedCategory, setSelectedTag, customPages } = useShop();
+  const pageConfig = customPages.find(p => p.slug === 'marques' && p.published);
+  const heroSec = pageConfig?.sections.find(s => s.type === 'hero');
+  const extraSecs = pageConfig ? pageConfig.sections.filter(s => s.type !== 'hero') : [];
 
   const brandMap = products.reduce<Record<string, { count: number; categories: Set<string>; sampleImage: string }>>((acc, p) => {
     if (!acc[p.brand]) {
@@ -39,13 +42,21 @@ export const BrandsPage: React.FC = () => {
 
       <div className="bg-gradient-to-r from-blue-900 to-sky-900 text-white rounded-3xl p-8 shadow-lg">
         <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 text-sky-200 text-xs font-bold rounded-full mb-3">
-          <Award className="w-3.5 h-3.5 text-amber-300" /> Laboratoires Partenaires Agréés
+          <Award className="w-3.5 h-3.5 text-amber-300" /> {heroSec?.subheading || 'Laboratoires Partenaires Agréés'}
         </div>
-        <h1 className="text-3xl font-black tracking-tight">Nos Marques &amp; Laboratoires</h1>
-        <p className="text-sm text-blue-200 mt-2 max-w-2xl">
-          Découvrez l’ensemble des marques dermo-cosmétiques, solaires et nutritionnelles sélectionnées par nos experts parapharmacie.
+        <h1 className="text-3xl font-black tracking-tight">{heroSec?.heading || 'Nos Marques & Laboratoires'}</h1>
+        <p className="text-sm text-blue-200 mt-2 max-w-2xl whitespace-pre-line">
+          {heroSec?.content || 'Découvrez l’ensemble des marques dermo-cosmétiques, solaires et nutritionnelles sélectionnées par nos experts parapharmacie.'}
         </p>
       </div>
+
+      {extraSecs.map(sec => (
+        <div key={sec.id} className="bg-white rounded-3xl border border-gray-200 p-6 space-y-2">
+          <h2 className="font-black text-gray-900 text-lg">{sec.heading}</h2>
+          {sec.subheading && <div className="text-xs font-semibold text-blue-700">{sec.subheading}</div>}
+          <p className="text-sm text-gray-600 whitespace-pre-line">{sec.content}</p>
+        </div>
+      ))}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {brands.map(([brandName, info]) => (
@@ -80,7 +91,10 @@ export const BrandsPage: React.FC = () => {
 };
 
 export const PromotionsPage: React.FC = () => {
-  const { products, promoCodes, addToCart, setSelectedProductForDetail, navigate, showToast, compareList, toggleCompare } = useShop();
+  const { products, promoCodes, addToCart, setSelectedProductForDetail, navigate, showToast, compareList, toggleCompare, customPages } = useShop();
+  const pageConfig = customPages.find(p => p.slug === 'promotions' && p.published);
+  const heroSec = pageConfig?.sections.find(s => s.type === 'hero');
+  const extraSecs = pageConfig ? pageConfig.sections.filter(s => s.type !== 'hero') : [];
 
   const discountedProducts = products.filter(
     p => (p.oldPrice && p.oldPrice > p.price) || p.tags.includes('Promo')
@@ -103,13 +117,21 @@ export const PromotionsPage: React.FC = () => {
 
       <div className="bg-gradient-to-r from-blue-900 to-sky-900 text-white rounded-3xl p-8 shadow-lg">
         <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 text-amber-300 text-xs font-bold rounded-full mb-3">
-          <Tag className="w-3.5 h-3.5" /> Offres Parapharmacie &amp; Codes Avantages
+          <Tag className="w-3.5 h-3.5" /> {heroSec?.subheading || 'Offres Parapharmacie & Codes Avantages'}
         </div>
-        <h1 className="text-3xl font-black tracking-tight">Promotions &amp; Bons Plans Myrlan</h1>
-        <p className="text-sm text-blue-200 mt-2 max-w-2xl">
-          Profitez de nos remises immédiates sur vos soins favoris et copiez nos codes promo actifs en un clic.
+        <h1 className="text-3xl font-black tracking-tight">{heroSec?.heading || 'Promotions & Bons Plans Myrlan'}</h1>
+        <p className="text-sm text-blue-200 mt-2 max-w-2xl whitespace-pre-line">
+          {heroSec?.content || 'Profitez de nos remises immédiates sur vos soins favoris et copiez nos codes promo actifs en un clic.'}
         </p>
       </div>
+
+      {extraSecs.map(sec => (
+        <div key={sec.id} className="bg-white rounded-3xl border border-gray-200 p-6 space-y-2">
+          <h2 className="font-black text-gray-900 text-lg">{sec.heading}</h2>
+          {sec.subheading && <div className="text-xs font-semibold text-blue-700">{sec.subheading}</div>}
+          <p className="text-sm text-gray-600 whitespace-pre-line">{sec.content}</p>
+        </div>
+      ))}
 
       {/* Active Promo Codes */}
       {activePromos.length > 0 && (

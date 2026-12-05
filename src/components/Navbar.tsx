@@ -1,10 +1,11 @@
 import React from 'react';
 import {
   ShoppingBag, Heart, Award, Sparkles, MessageCircle,
-  Package, ShieldCheck, Search, User, Settings, Store, Menu, X
+  Package, ShieldCheck, Search, User, Settings, Store, Menu, X, ChevronDown
 } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { useBodyScrollLock } from '../utils/scrollLock';
+import { MenuItemConfig, MenuSubItemConfig } from '../types';
 
 export const Navbar: React.FC = () => {
   const {
@@ -23,8 +24,18 @@ export const Navbar: React.FC = () => {
     setIsAdminMode,
     currentUser,
     currentPath,
-    navigate
+    currentSearch,
+    navigate,
+    menuItems,
+    catalogCategories,
+    setSelectedCategory,
+    setSelectedSubcategory
   } = useShop();
+
+  const [openDropdownId, setOpenDropdownId] = React.useState<string | null>(null);
+  const [hoveredDropdownCategory, setHoveredDropdownCategory] = React.useState<string | null>(null);
+  const [expandedMobileMenuIds, setExpandedMobileMenuIds] = React.useState<Record<string, boolean>>({});
+  const [expandedMobileSubCats, setExpandedMobileSubCats] = React.useState<Record<string, boolean>>({});
 
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
 
@@ -41,18 +52,43 @@ export const Navbar: React.FC = () => {
 
   const totalCartItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  const navLinks = [
-    { path: '/', label: 'Catalogue' },
-    { path: '/routine', label: 'Routine -10%' },
-    { path: '/click-collect-express', label: 'Express Photo/Liste' },
-    { path: '/diagnostic', label: 'Diagnostic' },
-    { path: '/rendez-vous', label: 'Rendez-vous' },
-    { path: '/marques', label: 'Marques' },
-    { path: '/promotions', label: 'Promotions' },
-    { path: '/conseils', label: 'Conseils Beauté & Santé' },
-    { path: '/a-propos', label: 'À propos' },
-    { path: '/contact', label: 'Contact' }
-  ];
+  const visibleMenuItems = React.useMemo(
+    () => (menuItems || []).filter(item => item.active),
+    [menuItems]
+  );
+
+  const getSubcategoriesForCategory = React.useCallback(
+    (categoryName?: string) => {
+      if (!categoryName) return [];
+      const cat = (catalogCategories || []).find(c => c.active && c.name === categoryName);
+      return (cat?.subcategories || []).filter(s => s.active);
+    },
+    [catalogCategories]
+  );
+
+  const handleMenuNavigation = (link: Pick<MenuItemConfig | MenuSubItemConfig, 'path' | 'categoryFilter' | 'subcategoryFilter'>) => {
+    setOpenDropdownId(null);
+    setHoveredDropdownCategory(null);
+    setMobileMenuOpen(false);
+    if (link.categoryFilter) {
+      navigate(link.path || '/');
+      setSelectedCategory(link.categoryFilter);
+      if (link.subcategoryFilter) {
+        setSelectedSubcategory(link.subcategoryFilter);
+      } else {
+        setSelectedSubcategory('Toutes');
+      }
+      setTimeout(() => {
+        document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth' });
+      }, 90);
+      return;
+    }
+    if (link.path === '/') {
+      setSelectedCategory('Tous');
+      setSelectedSubcategory('Toutes');
+    }
+    navigate(link.path);
+  };
 
   const handleSearchChange = (val: string) => {
     setSearchQuery(val);
@@ -226,22 +262,126 @@ export const Navbar: React.FC = () => {
           </div>
         </div>
 
-        {/* Desktop Sub-navigation bar for pages */}
-        <nav className="hidden md:flex items-center gap-1 py-2 border-t border-gray-100 overflow-x-auto scrollbar-none">
-          {navLinks.map(link => {
-            const active = currentPath === link.path;
+        {/* Desktop Sub-navigation bar with dropdown subcategories */}
+        <nav className="hidden md:flex flex-wrap items-center gap-1 py-2 border-t border-gray-100">
+          {visibleMenuItems.map(link => {
+            const activeChildren = (link.children || []).filter(c => c.active);
+            const active =
+              (currentPath + (currentSearch || '')) === link.path ||
+              (!link.path.includes('?') && currentPath === link.path && !currentSearch);
+            const isOpen = openDropdownId === link.id;
+            const hoveredSubs = isOpen && hoveredDropdownCategory
+              ? getSubcategoriesForCategory(hoveredDropdownCategory)
+              : [];
+
             return (
-              <button
-                key={link.path}
-                onClick={() => navigate(link.path)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors ${
-                  active
-                    ? 'bg-blue-50 text-blue-800'
-                    : 'text-gray-600 hover:text-blue-700 hover:bg-gray-50'
-                }`}
+              <div
+                key={link.id}
+                className="relative"
+                onMouseEnter={() => {
+                  if (activeChildren.length > 0) {
+                    setOpenDropdownId(link.id);
+                    const firstCat = activeChildren.find(c => c.categoryFilter && !c.subcategoryFilter)?.categoryFilter || null;
+                    setHoveredDropdownCategory(firstCat);
+                  }
+                }}
+                onMouseLeave={() => {
+                  if (activeChildren.length > 0) {
+                    setOpenDropdownId(null);
+                    setHoveredDropdownCategory(null);
+                  }
+                }}
               >
-                {link.label}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => handleMenuNavigation(link)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors inline-flex items-center gap-1 ${
+                    active
+                      ? 'bg-blue-50 text-blue-800'
+                      : 'text-gray-600 hover:text-blue-700 hover:bg-gray-50'
+                  }`}
+                >
+                  <span>{link.label}</span>
+                  {activeChildren.length > 0 && (
+                    <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                  )}
+                </button>
+
+                {activeChildren.length > 0 && isOpen && (
+                  <div className="absolute left-0 top-full pt-1 z-50">
+                    <div className="bg-white rounded-2xl border border-blue-100 shadow-xl flex overflow-hidden">
+                      <div className="min-w-[250px] py-2 px-1.5 space-y-0.5 max-h-[70vh] overflow-y-auto">
+                        {activeChildren.map(child => {
+                          const childSubs = !child.subcategoryFilter ? getSubcategoriesForCategory(child.categoryFilter) : [];
+                          const isHoveredCat = child.categoryFilter && hoveredDropdownCategory === child.categoryFilter;
+                          return (
+                            <button
+                              key={child.id}
+                              type="button"
+                              onMouseEnter={() => {
+                                if (child.categoryFilter && !child.subcategoryFilter) {
+                                  setHoveredDropdownCategory(child.categoryFilter);
+                                }
+                              }}
+                              onClick={() => handleMenuNavigation(child)}
+                              className={`w-full text-left px-3 py-2 rounded-xl text-xs transition-colors flex items-center justify-between gap-2 ${
+                                child.subcategoryFilter
+                                  ? 'text-slate-600 hover:bg-blue-50 hover:text-blue-800 pl-5 font-medium'
+                                  : isHoveredCat
+                                    ? 'bg-blue-50 text-blue-800 font-bold'
+                                    : 'text-slate-800 hover:bg-blue-50 hover:text-blue-800 font-bold'
+                              }`}
+                            >
+                              <span className="truncate">{child.label}</span>
+                              {childSubs.length > 0 && (
+                                <span className="text-[10px] text-blue-500 font-semibold shrink-0">›</span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {hoveredSubs.length > 0 && hoveredDropdownCategory && (
+                        <div className="w-[290px] border-l border-blue-50 bg-slate-50/70 py-2.5 px-2.5 max-h-[70vh] overflow-y-auto space-y-1">
+                          <div className="px-2 pb-1.5 border-b border-blue-100/70 flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-black uppercase tracking-wider text-blue-900 truncate">
+                              {hoveredDropdownCategory}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleMenuNavigation({
+                                  path: `/?categorie=${encodeURIComponent(hoveredDropdownCategory)}`,
+                                  categoryFilter: hoveredDropdownCategory
+                                })
+                              }
+                              className="text-[10px] font-bold text-blue-600 hover:underline shrink-0"
+                            >
+                              Tout voir
+                            </button>
+                          </div>
+                          {hoveredSubs.map(sub => (
+                            <button
+                              key={sub.id}
+                              type="button"
+                              onClick={() =>
+                                handleMenuNavigation({
+                                  path: `/?categorie=${encodeURIComponent(hoveredDropdownCategory)}&sous_categorie=${encodeURIComponent(sub.name)}`,
+                                  categoryFilter: hoveredDropdownCategory,
+                                  subcategoryFilter: sub.name
+                                })
+                              }
+                              className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 hover:bg-white hover:text-blue-800 hover:shadow-2xs transition-all block truncate"
+                            >
+                              {sub.name}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
             );
           })}
         </nav>
@@ -261,18 +401,91 @@ export const Navbar: React.FC = () => {
                 className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-full text-sm text-gray-800"
               />
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              {navLinks.map(link => (
-                <button
-                  key={link.path}
-                  onClick={() => { navigate(link.path); setMobileMenuOpen(false); }}
-                  className={`px-3 py-2 rounded-xl text-xs font-bold text-left ${
-                    currentPath === link.path ? 'bg-blue-50 text-blue-800' : 'bg-gray-50 text-gray-700'
-                  }`}
-                >
-                  {link.label}
-                </button>
-              ))}
+            <div className="space-y-1.5">
+              {visibleMenuItems.map(link => {
+                const activeChildren = (link.children || []).filter(c => c.active);
+                const isExpanded = Boolean(expandedMobileMenuIds[link.id]);
+                return (
+                  <div key={link.id} className="rounded-xl bg-gray-50 overflow-hidden">
+                    <div className="flex items-center">
+                      <button
+                        type="button"
+                        onClick={() => handleMenuNavigation(link)}
+                        className={`flex-1 px-3 py-2.5 text-xs font-bold text-left ${
+                          currentPath === link.path ? 'bg-blue-50 text-blue-800' : 'text-gray-700'
+                        }`}
+                      >
+                        {link.label}
+                      </button>
+                      {activeChildren.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedMobileMenuIds(prev => ({ ...prev, [link.id]: !prev[link.id] }))
+                          }
+                          className="px-3 py-2.5 text-gray-500 hover:text-blue-700 border-l border-gray-200/70"
+                          aria-label={`Sous-menus de ${link.label}`}
+                        >
+                          <ChevronDown className={`w-4 h-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                        </button>
+                      )}
+                    </div>
+                    {activeChildren.length > 0 && isExpanded && (
+                      <div className="bg-white border-t border-gray-100 px-3 py-2 space-y-1">
+                        {activeChildren.map(child => {
+                          const childSubs = !child.subcategoryFilter ? getSubcategoriesForCategory(child.categoryFilter) : [];
+                          const isSubExpanded = Boolean(expandedMobileSubCats[child.id]);
+                          return (
+                            <div key={child.id} className="rounded-lg overflow-hidden">
+                              <div className="flex items-center">
+                                <button
+                                  type="button"
+                                  onClick={() => handleMenuNavigation(child)}
+                                  className="flex-1 text-left px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-800"
+                                >
+                                  {child.label}
+                                </button>
+                                {childSubs.length > 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setExpandedMobileSubCats(prev => ({ ...prev, [child.id]: !prev[child.id] }))
+                                    }
+                                    className="px-2 py-1 text-slate-400 hover:text-blue-700"
+                                    aria-label={`Sous-catégories de ${child.label}`}
+                                  >
+                                    <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isSubExpanded ? 'rotate-180' : ''}`} />
+                                  </button>
+                                )}
+                              </div>
+                              {childSubs.length > 0 && isSubExpanded && child.categoryFilter && (
+                                <div className="pl-4 pr-1 pb-1.5 space-y-0.5">
+                                  {childSubs.map(sub => (
+                                    <button
+                                      key={sub.id}
+                                      type="button"
+                                      onClick={() =>
+                                        handleMenuNavigation({
+                                          path: `/?categorie=${encodeURIComponent(child.categoryFilter!)}&sous_categorie=${encodeURIComponent(sub.name)}`,
+                                          categoryFilter: child.categoryFilter,
+                                          subcategoryFilter: sub.name
+                                        })
+                                      }
+                                      className="w-full text-left px-2 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:bg-blue-50 hover:text-blue-800"
+                                    >
+                                      • {sub.name}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
             <div className="grid grid-cols-2 gap-2 pt-1">
               <button

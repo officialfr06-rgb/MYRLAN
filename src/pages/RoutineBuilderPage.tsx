@@ -27,7 +27,7 @@ const SKINCARE_SLOTS: RoutineSlotDef[] = [
     title: 'Nettoyant doux',
     moment: 'Matin & Soir',
     tip: 'Appliquez sur peau humide puis rincez à l’eau tiède sans frotter pour préserver le film hydrolipidique.',
-    preferredCategories: ['Hygiène & Santé', 'Soin Visage', 'Bio & Naturel'],
+    preferredCategories: ['Hygiène et soins lavants', 'Soins du visage'],
     keywords: ['micellaire', 'nettoyant', 'gel', 'surgras', 'doux']
   },
   {
@@ -36,7 +36,7 @@ const SKINCARE_SLOTS: RoutineSlotDef[] = [
     title: 'Sérum actif ciblé',
     moment: 'Matin & Soir',
     tip: 'Déposez 3 à 4 gouttes sur peau encore légèrement humide et patientez 60 secondes avant la crème.',
-    preferredCategories: ['Soin Visage', 'Bio & Naturel'],
+    preferredCategories: ['Soins du visage'],
     keywords: ['sérum', 'hyaluronique', 'b5', 'niacinamide', 'booster', 'concentré']
   },
   {
@@ -45,7 +45,7 @@ const SKINCARE_SLOTS: RoutineSlotDef[] = [
     title: 'Crème ou Soin réparateur',
     moment: 'Matin & Soir',
     tip: 'Scelle l’hydratation du sérum et renforce la barrière cutanée (texture plus riche le soir si besoin).',
-    preferredCategories: ['Soin Visage', 'Corps & Cheveux', 'Bébé & Maman', 'Bio & Naturel'],
+    preferredCategories: ['Soins du visage', 'Soins du corps', 'Bébé', 'Maquillage correcteur'],
     keywords: ['crème', 'baume', 'fluide', 'lait', 'huile', 'apaisant']
   },
   {
@@ -54,7 +54,7 @@ const SKINCARE_SLOTS: RoutineSlotDef[] = [
     title: 'Protection Solaire SPF',
     moment: 'Matin',
     tip: 'Toujours en dernière étape de la routine du matin pour bloquer les UVA/UVB et prévenir les taches.',
-    preferredCategories: ['Solaire', 'Soin Visage'],
+    preferredCategories: ['Protection solaire', 'Soins du visage', 'Maquillage correcteur'],
     keywords: ['spf', 'solaire', 'uv', 'invisible', 'protection']
   }
 ];
@@ -66,7 +66,7 @@ const CURE_SLOTS: RoutineSlotDef[] = [
     title: 'Complément alimentaire ciblé',
     moment: 'Cure Quotidienne',
     tip: 'À prendre le matin au cours d’un repas avec un grand verre d’eau (espacer de 2h avec thé ou café).',
-    preferredCategories: ['Compléments Alimentaires'],
+    preferredCategories: ['Compléments alimentaires'],
     keywords: ['magnésium', 'vitamine', 'kératine', 'probiotique', 'zinc', 'gélule', 'cure']
   },
   {
@@ -75,8 +75,8 @@ const CURE_SLOTS: RoutineSlotDef[] = [
     title: 'Soin corps ou capillaire',
     moment: 'Soir',
     tip: 'Appliquez le soir sur peau propre ou cuir chevelu pour accompagner l’action de la cure interne.',
-    preferredCategories: ['Corps & Cheveux', 'Bio & Naturel', 'Soin Visage'],
-    keywords: ['huile', 'baume', 'shampooing', 'lait', 'lotion', 'argan']
+    preferredCategories: ['Soins du corps', 'Cheveux et cuir chevelu', 'Soins du visage'],
+    keywords: ['huile', 'baume', 'shampooing', 'shampoing', 'lait', 'lotion', 'argan']
   },
   {
     id: 'hygiene_comfort',
@@ -84,7 +84,7 @@ const CURE_SLOTS: RoutineSlotDef[] = [
     title: 'Hygiène & Confort quotidien',
     moment: 'Matin & Soir',
     tip: 'Nettoyage physiologique doux ou geste d’hygiène quotidienne adapté à toute la famille.',
-    preferredCategories: ['Hygiène & Santé', 'Bébé & Maman', 'Bio & Naturel'],
+    preferredCategories: ['Hygiène et soins lavants', 'Bien-être et confort', 'Bébé'],
     keywords: ['lavant', 'doux', 'eau', 'spray', 'hygiène', 'surgras']
   }
 ];
@@ -139,7 +139,7 @@ export const RoutineBuilderPage: React.FC = () => {
       ? inStockProducts.find(p => p.id === requestedProductId || p.slug === requestedProductId)
       : undefined;
 
-    if (requestedProd && requestedProd.category === 'Compléments Alimentaires' && mode !== 'cure') {
+    if (requestedProd && requestedProd.category.toLowerCase().includes('compléments') && mode !== 'cure') {
       setMode('cure');
       return;
     }

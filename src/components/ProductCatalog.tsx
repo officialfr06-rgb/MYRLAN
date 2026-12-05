@@ -5,6 +5,13 @@ import {
 } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { CATEGORIES } from '../data/mockProducts';
+import {
+  getDefaultVariant,
+  getEffectiveProductImage,
+  getEffectiveProductPrice,
+  getEffectiveProductStock,
+  getVariantAttributes
+} from '../utils/productVariants';
 
 export const ProductCatalog: React.FC = () => {
   const {
@@ -12,6 +19,9 @@ export const ProductCatalog: React.FC = () => {
     searchQuery,
     selectedCategory,
     setSelectedCategory,
+    selectedSubcategory,
+    setSelectedSubcategory,
+    catalogCategories,
     selectedTag,
     setSelectedTag,
     selectedBrand,
@@ -25,8 +35,22 @@ export const ProductCatalog: React.FC = () => {
   } = useShop();
 
   const [sortBy, setSortBy] = useState<'popular' | 'price-asc' | 'price-desc' | 'rating'>('popular');
+  const [selectedCardVariants, setSelectedCardVariants] = useState<Record<string, string>>({});
 
   const tagsList = ['Tous', 'Bio', 'Vegan', 'Sans Paraben', 'Promo', 'Best-seller'];
+
+  const dynamicCategories = React.useMemo(() => {
+    const activeNames = catalogCategories.filter(c => c.active).map(c => c.name);
+    const base = activeNames.length > 0 ? activeNames : CATEGORIES.filter(c => c !== 'Tous');
+    return ['Tous', ...base];
+  }, [catalogCategories]);
+
+  const activeSubcategories = React.useMemo(() => {
+    if (selectedCategory === 'Tous') return [];
+    const cat = catalogCategories.find(c => c.name === selectedCategory);
+    if (!cat) return [];
+    return (cat.subcategories || []).filter(s => s.active);
+  }, [catalogCategories, selectedCategory]);
 
   // Filter products
   const filteredProducts = products.filter(product => {
@@ -37,11 +61,14 @@ export const ProductCatalog: React.FC = () => {
 
     const matchesCategory = selectedCategory === 'Tous' || product.category === selectedCategory;
 
+    const matchesSubcategory =
+      selectedSubcategory === 'Toutes' || (product.subcategory || '') === selectedSubcategory;
+
     const matchesTag = selectedTag === 'Tous' || product.tags.includes(selectedTag as any);
 
     const matchesBrand = selectedBrand === 'Toutes' || product.brand === selectedBrand;
 
-    return matchesSearch && matchesCategory && matchesTag && matchesBrand;
+    return matchesSearch && matchesCategory && matchesSubcategory && matchesTag && matchesBrand;
   });
 
   // Sort products
@@ -88,8 +115,8 @@ export const ProductCatalog: React.FC = () => {
       </div>
 
       {/* Categories Horizontal Filter */}
-      <div className="flex items-center gap-2 overflow-x-auto max-w-full pb-4 scrollbar-none mb-4">
-        {CATEGORIES.map(cat => (
+      <div className="flex items-center gap-2 overflow-x-auto max-w-full pb-3 scrollbar-none mb-2">
+        {dynamicCategories.map(cat => (
           <button
             key={cat}
             onClick={() => setSelectedCategory(cat)}
@@ -103,6 +130,38 @@ export const ProductCatalog: React.FC = () => {
           </button>
         ))}
       </div>
+
+      {/* Subcategories Horizontal Filter (when active category has subcategories) */}
+      {activeSubcategories.length > 0 && (
+        <div className="flex items-center gap-2 overflow-x-auto max-w-full pb-3 scrollbar-none mb-3">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-blue-800 shrink-0">
+            Sous-catégories :
+          </span>
+          <button
+            onClick={() => setSelectedSubcategory('Toutes')}
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+              selectedSubcategory === 'Toutes'
+                ? 'bg-blue-100 text-blue-900 border border-blue-300'
+                : 'bg-white hover:bg-gray-100 text-gray-600 border border-gray-200'
+            }`}
+          >
+            Toutes
+          </button>
+          {activeSubcategories.map(sub => (
+            <button
+              key={sub.id}
+              onClick={() => setSelectedSubcategory(sub.name)}
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+                selectedSubcategory === sub.name
+                  ? 'bg-blue-100 text-blue-900 border border-blue-300'
+                  : 'bg-white hover:bg-gray-100 text-gray-600 border border-gray-200'
+              }`}
+            >
+              {sub.name}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Tags & Active Brand Filter */}
       <div className="flex flex-wrap items-center gap-2 pb-6 text-xs">
@@ -142,7 +201,7 @@ export const ProductCatalog: React.FC = () => {
           <h3 className="text-lg font-bold text-gray-800">Aucun produit trouvé</h3>
           <p className="text-sm text-gray-500 mt-1">Essayez de modifier vos critères de recherche ou réinitialisez les filtres.</p>
           <button
-            onClick={() => { setSelectedCategory('Tous'); setSelectedTag('Tous'); setSelectedBrand('Toutes'); }}
+            onClick={() => { setSelectedCategory('Tous'); setSelectedSubcategory('Toutes'); setSelectedTag('Tous'); setSelectedBrand('Toutes'); }}
             className="mt-4 px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-xl shadow-md hover:bg-blue-700 transition-colors"
           >
             Voir tous les produits
@@ -153,6 +212,14 @@ export const ProductCatalog: React.FC = () => {
           {sortedProducts.map(product => {
             const isWishlisted = wishlist.includes(product.id);
             const isCompared = compareList.includes(product.id);
+            const cardVariants = Array.isArray(product.variants) ? product.variants : [];
+            const chosenVariantId = selectedCardVariants[product.id];
+            const activeVariant =
+              cardVariants.find(v => v.id === chosenVariantId) || getDefaultVariant(product);
+            const cardImage = getEffectiveProductImage(product, activeVariant);
+            const cardPrice = getEffectiveProductPrice(product, activeVariant);
+            const cardStock = getEffectiveProductStock(product, activeVariant);
+            const cardAttrs = getVariantAttributes(product, activeVariant);
             return (
               <div
                 key={product.id}
@@ -165,7 +232,7 @@ export const ProductCatalog: React.FC = () => {
                     className="relative aspect-square overflow-hidden bg-gray-50 cursor-pointer"
                   >
                     <img
-                      src={product.image}
+                      src={cardImage}
                       alt={product.imageAlt || product.name}
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
@@ -220,15 +287,56 @@ export const ProductCatalog: React.FC = () => {
                       <span className="text-[11px] text-gray-400">({product.reviewsCount})</span>
                     </div>
 
+                    {/* Variété / Modèle / Couleur (et pastilles maquillage cliquables) */}
+                    <div className="pt-1 space-y-1.5">
+                      <div className="text-[11px] text-slate-600 flex items-center gap-1.5 min-w-0">
+                        {cardAttrs.colorHex && (
+                          <span
+                            className="w-3 h-3 rounded-full border border-slate-300 shrink-0"
+                            style={{ backgroundColor: cardAttrs.colorHex }}
+                            title={cardAttrs.colorName}
+                          />
+                        )}
+                        <span className="truncate">
+                          {[cardAttrs.variety, cardAttrs.model, cardAttrs.colorName].filter(Boolean).join(' · ')}
+                        </span>
+                      </div>
+
+                      {cardVariants.length > 1 && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {cardVariants.slice(0, 6).map(v => {
+                            const selected = activeVariant?.id === v.id;
+                            return (
+                              <button
+                                key={v.id}
+                                type="button"
+                                onClick={() => setSelectedCardVariants(prev => ({ ...prev, [product.id]: v.id }))}
+                                title={`${v.colorName || v.variety || v.model}${v.variety ? ` (${v.variety})` : ''}`}
+                                className={`w-5 h-5 rounded-full border transition-all shrink-0 ${
+                                  selected
+                                    ? 'border-blue-700 ring-2 ring-blue-300 scale-110'
+                                    : 'border-slate-300 hover:scale-105'
+                                }`}
+                                style={{ backgroundColor: v.colorHex || '#E2E8F0' }}
+                              />
+                            );
+                          })}
+                          {cardVariants.length > 6 && (
+                            <span className="text-[10px] font-bold text-slate-500">+{cardVariants.length - 6}</span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
                     {/* Stock status indicator */}
                     <div className="pt-1">
-                      {product.stock > 5 ? (
+                      {cardStock > 5 ? (
                         <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md">
-                          <CheckCircle className="w-3 h-3" /> En stock ({product.stock})
+                          <CheckCircle className="w-3 h-3" /> En stock ({cardStock})
                         </span>
-                      ) : product.stock > 0 ? (
+                      ) : cardStock > 0 ? (
                         <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md">
-                          <AlertTriangle className="w-3 h-3" /> Plus que {product.stock} !
+                          <AlertTriangle className="w-3 h-3" /> Plus que {cardStock} !
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-md">
@@ -242,7 +350,7 @@ export const ProductCatalog: React.FC = () => {
                 {/* Price, Compare and Add to Cart */}
                 <div className="p-5 pt-0 flex items-center justify-between gap-2 border-t border-gray-50 mt-2 tabular-nums">
                   <div>
-                    <div className="text-lg font-black text-blue-800">{product.price.toFixed(2)} €</div>
+                    <div className="text-lg font-black text-blue-800">{cardPrice.toFixed(2)} €</div>
                     {product.oldPrice && (
                       <div className="text-xs text-gray-400 line-through">{product.oldPrice.toFixed(2)} €</div>
                     )}
@@ -265,10 +373,10 @@ export const ProductCatalog: React.FC = () => {
                     </button>
 
                     <button
-                      onClick={() => addToCart(product)}
-                      disabled={product.stock <= 0}
+                      onClick={() => addToCart(product, 1, activeVariant)}
+                      disabled={cardStock <= 0}
                       className={`p-3 rounded-xl font-bold transition-all shadow-md flex items-center gap-1.5 ${
-                        product.stock > 0
+                        cardStock > 0
                           ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20 hover:scale-105'
                           : 'bg-gray-200 text-gray-400 cursor-not-allowed shadow-none'
                       }`}

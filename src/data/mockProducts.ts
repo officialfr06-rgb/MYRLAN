@@ -2,13 +2,15 @@ import { Product } from '../types';
 
 export const CATEGORIES = [
   'Tous',
-  'Soin Visage',
-  'Corps & Cheveux',
-  'Solaire',
-  'Compléments Alimentaires',
-  'Bébé & Maman',
-  'Bio & Naturel',
-  'Hygiène & Santé'
+  'Maquillage correcteur',
+  'Soins du visage',
+  'Soins du corps',
+  'Cheveux et cuir chevelu',
+  'Protection solaire',
+  'Compléments alimentaires',
+  'Hygiène et soins lavants',
+  'Bien-être et confort',
+  'Bébé'
 ];
 
 export const MOCK_PRODUCTS: Product[] = [
@@ -16,7 +18,8 @@ export const MOCK_PRODUCTS: Product[] = [
     id: 'p1',
     name: 'Sérum Hydratant Acide Hyaluronique Pur',
     brand: 'La Roche-Glow',
-    category: 'Soin Visage',
+    category: 'Soins du visage',
+    subcategory: 'Sérums',
     price: 24.90,
     oldPrice: 29.90,
     image: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=800',
@@ -32,13 +35,22 @@ export const MOCK_PRODUCTS: Product[] = [
     form: 'Sérum fluide aqueux',
     presentation: 'Flacon pipette en verre recyclable',
     contenance: '30 ml',
-    weightGrams: 110
+    weightGrams: 110,
+    variety: 'Hydratation Intense B5',
+    model: 'Flacon Pipette 30 ml',
+    colorName: 'Transparent / Incolore',
+    colorHex: '#F1F5F9',
+    variants: [
+      { id: 'v-p1-30', variety: 'Hydratation Intense B5', model: 'Flacon Pipette 30 ml', colorName: 'Transparent / Incolore', colorHex: '#F1F5F9', price: 24.90, stock: 15 },
+      { id: 'v-p1-50', variety: 'Format Éco-Recharge', model: 'Flacon Pompe 50 ml', colorName: 'Transparent / Incolore', colorHex: '#F1F5F9', price: 34.90, stock: 10 }
+    ]
   },
   {
     id: 'p2',
     name: 'Crème Solaire Visage SPF 50+ Invisible',
     brand: 'AveneSun',
-    category: 'Solaire',
+    category: 'Protection solaire',
+    subcategory: 'Protection solaire visage',
     price: 16.50,
     image: 'https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?auto=format&fit=crop&q=80&w=800',
     rating: 4.9,
@@ -53,13 +65,22 @@ export const MOCK_PRODUCTS: Product[] = [
     form: 'Émulsion légère anti-brillance',
     presentation: 'Tube souple canule',
     contenance: '50 ml',
-    weightGrams: 85
+    weightGrams: 85,
+    variety: 'Fini Invisible',
+    model: 'Tube Canule 50 ml',
+    colorName: 'Transparent / Incolore',
+    colorHex: '#F1F5F9',
+    variants: [
+      { id: 'v-p2-inv', variety: 'Fini Invisible', model: 'Tube Canule 50 ml', colorName: 'Transparent / Incolore', colorHex: '#F1F5F9', price: 16.50, stock: 5 },
+      { id: 'v-p2-clair', variety: 'Teintée Unifiante', model: 'Tube Canule 50 ml', colorName: 'Beige Rosé 02', colorHex: '#EBBFA8', price: 17.50, stock: 4 },
+      { id: 'v-p2-dore', variety: 'Teintée Bonne Mine', model: 'Tube Canule 50 ml', colorName: 'Beige Doré 03', colorHex: '#D8A47F', price: 17.50, stock: 3 }
+    ]
   },
   {
     id: 'p3',
     name: 'Gélules Cheveux & Ongles Kératine Fort',
     brand: 'NutriPharma',
-    category: 'Compléments Alimentaires',
+    category: 'Compléments alimentaires',
     price: 19.90,
     oldPrice: 24.90,
     image: 'https://images.unsplash.com/photo-1584017911766-d451b3d0e843?auto=format&fit=crop&q=80&w=800',
@@ -75,13 +96,18 @@ export const MOCK_PRODUCTS: Product[] = [
     form: 'Gélules végétales',
     presentation: 'Pilulier hermétique de 60 gélules',
     contenance: '60 gélules',
-    weightGrams: 120
+    weightGrams: 120,
+    variety: 'Cure Nutritionnelle Kératine',
+    model: 'Pilulier 60 Gélules',
+    colorName: 'Blanc Nacré',
+    colorHex: '#FAF8F4'
   },
   {
     id: 'p4',
     name: 'Huile de Lavande Bio Apaisante & Relaxante',
     brand: 'PharmaBio',
-    category: 'Bio & Naturel',
+    category: 'Bien-être et confort',
+    subcategory: 'Soins de confort ciblés',
     price: 14.20,
     image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?auto=format&fit=crop&q=80&w=800',
     rating: 4.6,
@@ -96,13 +122,18 @@ export const MOCK_PRODUCTS: Product[] = [
     form: 'Huile essentielle chémotypée',
     presentation: 'Flacon codigoutte en verre ambré',
     contenance: '15 ml',
-    weightGrams: 65
+    weightGrams: 65,
+    variety: 'Lavande Fine Bio',
+    model: 'Flacon Codigoutte 15 ml',
+    colorName: 'Ambre Clair',
+    colorHex: '#E6C29F'
   },
   {
     id: 'p5',
     name: 'Lait Hydratant Protecteur Bébé & Enfant',
     brand: 'BébéCare',
-    category: 'Bébé & Maman',
+    category: 'Bébé',
+    subcategory: 'Soins bébé',
     price: 12.90,
     image: 'https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?auto=format&fit=crop&q=80&w=800',
     rating: 4.9,
@@ -117,13 +148,18 @@ export const MOCK_PRODUCTS: Product[] = [
     form: 'Lait velouté onctueux',
     presentation: 'Flacon pompe ergonomique',
     contenance: '400 ml',
-    weightGrams: 460
+    weightGrams: 460,
+    variety: 'Calendula Bio Haute Tolérance',
+    model: 'Flacon Pompe 400 ml',
+    colorName: 'Blanc Crème',
+    colorHex: '#FAF8F4'
   },
   {
     id: 'p6',
     name: 'Shampoing Doux Apaisant Cuir Chevelu Sensible',
     brand: 'DermoCap',
-    category: 'Corps & Cheveux',
+    category: 'Cheveux et cuir chevelu',
+    subcategory: 'Shampoings',
     price: 11.50,
     image: 'https://images.unsplash.com/photo-1535585209827-a15fcdbc4c2d?auto=format&fit=crop&q=80&w=800',
     rating: 4.5,
@@ -138,13 +174,18 @@ export const MOCK_PRODUCTS: Product[] = [
     form: 'Gel moussant haute tolérance',
     presentation: 'Flacon service',
     contenance: '250 ml',
-    weightGrams: 295
+    weightGrams: 295,
+    variety: 'Sans Sulfates Apaisant',
+    model: 'Flacon Service 250 ml',
+    colorName: 'Transparent / Incolore',
+    colorHex: '#F1F5F9'
   },
   {
     id: 'p7',
     name: 'Gel Nettoyant Purifiant Anti-Imperfections',
     brand: 'La Roche-Glow',
-    category: 'Soin Visage',
+    category: 'Soins du visage',
+    subcategory: 'Nettoyants et démaquillants',
     price: 13.90,
     image: 'https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&q=80&w=800',
     rating: 4.8,
@@ -159,13 +200,17 @@ export const MOCK_PRODUCTS: Product[] = [
     form: 'Gel purifiant moussant',
     presentation: 'Flacon pompe familial',
     contenance: '400 ml',
-    weightGrams: 470
+    weightGrams: 470,
+    variety: 'Purifiant Zinc & Acide Salicylique',
+    model: 'Flacon Pompe 400 ml',
+    colorName: 'Bleu Eau Cristallin',
+    colorHex: '#E0F2FE'
   },
   {
     id: 'p8',
     name: 'Magnésium Marin B6 & Vitamine C Fort',
     brand: 'NutriPharma',
-    category: 'Compléments Alimentaires',
+    category: 'Compléments alimentaires',
     price: 15.80,
     oldPrice: 18.50,
     image: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&q=80&w=800',
@@ -181,13 +226,18 @@ export const MOCK_PRODUCTS: Product[] = [
     form: 'Comprimés sécables',
     presentation: 'Pilulier de 90 comprimés',
     contenance: '90 comprimés',
-    weightGrams: 145
+    weightGrams: 145,
+    variety: 'Anti-Fatigue B6 + Vitamine C',
+    model: 'Pilulier 90 Comprimés',
+    colorName: 'Blanc Nacré',
+    colorHex: '#FAF8F4'
   },
   {
     id: 'p9',
     name: 'Spray Nasal Isotonique Eau de Mer Naturelle',
     brand: 'HygiNasal',
-    category: 'Hygiène & Santé',
+    category: 'Hygiène et soins lavants',
+    subcategory: 'Traitements',
     price: 6.90,
     image: 'https://images.unsplash.com/photo-1584017911766-d451b3d0e843?auto=format&fit=crop&q=80&w=800',
     rating: 4.9,
@@ -202,6 +252,10 @@ export const MOCK_PRODUCTS: Product[] = [
     form: 'Solution saline en spray microdiffusion',
     presentation: 'Flacon aérosol avec embout nasal',
     contenance: '100 ml',
-    weightGrams: 155
+    weightGrams: 155,
+    variety: 'Isotonique Quotidien',
+    model: 'Spray Microdiffusion 100 ml',
+    colorName: 'Transparent / Incolore',
+    colorHex: '#F1F5F9'
   }
 ];

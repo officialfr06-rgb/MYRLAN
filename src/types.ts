@@ -1,8 +1,21 @@
+export interface ProductVariant {
+  id: string;
+  variety?: string;
+  model?: string;
+  colorName?: string;
+  colorHex?: string;
+  price?: number;
+  stock: number;
+  image?: string;
+  sku?: string;
+}
+
 export interface Product {
   id: string;
   name: string;
   brand: string;
   category: string;
+  subcategory?: string;
   price: number;
   oldPrice?: number;
   image: string;
@@ -20,6 +33,11 @@ export interface Product {
   presentation: string;
   contenance: string;
   weightGrams?: number;
+  variety?: string;
+  model?: string;
+  colorName?: string;
+  colorHex?: string;
+  variants?: ProductVariant[];
   slug?: string;
   metaTitle?: string;
   metaDescription?: string;
@@ -32,6 +50,7 @@ export interface Product {
 export interface CartItem {
   product: Product;
   quantity: number;
+  selectedVariant?: ProductVariant;
 }
 
 export interface ShippingAddress {
@@ -680,3 +699,37 @@ export interface GoogleMapsReviewsResponse {
   error?: string;
   quotaExceeded?: boolean;
 }
+
+export interface MenuSubItemConfig {
+  id: string;
+  label: string;
+  path: string;
+  active: boolean;
+  categoryFilter?: string;
+  subcategoryFilter?: string;
+}
+
+export interface MenuItemConfig {
+  id: string;
+  label: string;
+  path: string;
+  active: boolean;
+  isCustom?: boolean;
+  categoryFilter?: string;
+  subcategoryFilter?: string;
+  children?: MenuSubItemConfig[];
+}
+
+export interface CatalogSubcategoryConfig {
+  id: string;
+  name: string;
+  active: boolean;
+}
+
+export interface CatalogCategoryConfig {
+  id: string;
+  name: string;
+  active: boolean;
+  subcategories: CatalogSubcategoryConfig[];
+}
+

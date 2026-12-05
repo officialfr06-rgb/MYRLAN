@@ -42,6 +42,7 @@ import {
   getPaymentMethodShortLabel,
   isOrderInvoiceReady
 } from '../utils/shipping';
+import { formatVariantInlineLabel, getEffectiveProductPrice } from '../utils/productVariants';
 
 type AdminTab =
   | 'overview'
@@ -67,7 +68,7 @@ type AdminTab =
 export const AdminDashboard: React.FC = () => {
   const {
     currentUser, setIsAccountOpen, logoutUser, navigate,
-    products, orders, promoCodes,
+    products, orders, promoCodes, catalogCategories,
     refreshOrders, updateProductStock, updateOrderStatus, validateClickCollectPickup, addProduct, updateProduct, deleteProduct,
     showToast
   } = useShop();
@@ -646,7 +647,7 @@ export const AdminDashboard: React.FC = () => {
       items: [
         { id: 'design', label: 'Design & Hero', icon: <Palette className="w-4 h-4" /> },
         { id: 'blog_editor', label: 'Blog & Histoire', icon: <BookOpen className="w-4 h-4" /> },
-        { id: 'menu_editor', label: 'Menu de Navigation', icon: <Menu className="w-4 h-4" /> },
+        { id: 'menu_editor', label: 'Menu & Catégories', icon: <Menu className="w-4 h-4" /> },
         { id: 'visual_pages', label: 'Éditeur de Pages', icon: <Layout className="w-4 h-4" /> },
         { id: 'email_templates', label: 'Templates Emails', icon: <MailCheck className="w-4 h-4" /> },
         { id: 'webmaster', label: 'Sitemap & SEO', icon: <Globe className="w-4 h-4" /> },
@@ -1482,7 +1483,9 @@ export const AdminDashboard: React.FC = () => {
                     onChange={(e) => setInventoryCategory(e.target.value)}
                     className="w-full sm:w-auto px-3 py-2 border border-slate-200 rounded-lg text-xs bg-white font-medium"
                   >
-                    {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                    {['Tous', ...Array.from(new Set([...catalogCategories.map(c => c.name), ...CATEGORIES.filter(c => c !== 'Tous')]))].map(c => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
                   </select>
                 </div>
 
@@ -1538,6 +1541,23 @@ export const AdminDashboard: React.FC = () => {
                                 </div>
                                 <div className="text-[10px] font-mono text-slate-400 truncate max-w-[260px]">
                                   {p.ean} • {p.volume}{p.weightGrams ? ` • ${formatWeight(p.weightGrams)}` : ''}{p.slug ? ` • /produit/${p.slug}` : ''}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[10px] text-slate-600">
+                                  {p.colorHex && (
+                                    <span
+                                      className="w-2.5 h-2.5 rounded-full border border-slate-300 shrink-0"
+                                      style={{ backgroundColor: p.colorHex }}
+                                      title={p.colorName}
+                                    />
+                                  )}
+                                  <span className="truncate max-w-[220px]">
+                                    {[p.variety, p.model, p.colorName].filter(Boolean).join(' · ') || 'Standard'}
+                                  </span>
+                                  {Array.isArray(p.variants) && p.variants.length > 0 && (
+                                    <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[9px] shrink-0">
+                                      {p.variants.length} déclinaison{p.variants.length > 1 ? 's' : ''}
+                                    </span>
+                                  )}
                                 </div>
                               </div>
                             </div>
@@ -2061,6 +2081,10 @@ export const AdminDashboard: React.FC = () => {
             />
           )}
 
+          {activeTab === 'menu_editor' && (
+            <AdminMenuEditor showToast={showToast} />
+          )}
+
           {activeTab === 'blog_editor' && (
             <AdminBlogEditor showToast={showToast} />
           )}
@@ -2069,6 +2093,7 @@ export const AdminDashboard: React.FC = () => {
             <AdminVisualPageEditor
               customPages={customPages}
               onPagesChange={setCustomPages}
+              onPreviewPage={(slug) => navigate(`/${slug}`)}
               showToast={showToast}
             />
           )}
@@ -2301,15 +2326,30 @@ export const AdminDashboard: React.FC = () => {
               <div className="space-y-2">
                 <div className="font-bold text-slate-700">Articles ({selectedOrder.items.length})</div>
                 <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 tabular-nums">
-                  {selectedOrder.items.map((item, idx) => (
-                    <div key={idx} className="p-3 flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="font-semibold text-slate-900 truncate">{item.product.name}</div>
-                        <div className="text-[11px] text-slate-400">Qté : {item.quantity} × {item.product.price.toFixed(2)} €</div>
+                  {selectedOrder.items.map((item, idx) => {
+                    const unitPrice = getEffectiveProductPrice(item.product, item.selectedVariant);
+                    const varLabel = formatVariantInlineLabel(item.product, item.selectedVariant);
+                    return (
+                      <div key={idx} className="p-3 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="font-semibold text-slate-900 truncate">{item.product.name}</div>
+                          {varLabel && (
+                            <div className="text-[11px] text-slate-600 flex items-center gap-1.5 mt-0.5">
+                              {item.selectedVariant?.colorHex && (
+                                <span
+                                  className="w-2.5 h-2.5 rounded-full border border-slate-300 shrink-0"
+                                  style={{ backgroundColor: item.selectedVariant.colorHex }}
+                                />
+                              )}
+                              <span className="truncate">{varLabel}</span>
+                            </div>
+                          )}
+                          <div className="text-[11px] text-slate-400">Qté : {item.quantity} × {unitPrice.toFixed(2)} €</div>
+                        </div>
+                        <div className="font-bold text-slate-900 shrink-0">{(unitPrice * item.quantity).toFixed(2)} €</div>
                       </div>
-                      <div className="font-bold text-slate-900 shrink-0">{(item.product.price * item.quantity).toFixed(2)} €</div>
-                    </div>
-                  ))}
+                    );
+                  })}
                   <div className="p-3 bg-slate-50 flex justify-between font-bold text-sm text-blue-900">
                     <span>Total TTC</span>
                     <span>{selectedOrder.totalAmount.toFixed(2)} €</span>

@@ -120,6 +120,51 @@ export const CompareModal: React.FC = () => {
         )
       },
       {
+        id: 'variety',
+        label: 'Variété',
+        compareKey: (p) => p.variety || '',
+        renderValue: (p) => <span className="font-medium text-slate-800">{p.variety || 'Standard'}</span>
+      },
+      {
+        id: 'model',
+        label: 'Modèle',
+        compareKey: (p) => p.model || p.presentation || '',
+        renderValue: (p) => <span className="text-slate-700">{p.model || p.presentation || '—'}</span>
+      },
+      {
+        id: 'color',
+        label: 'Couleur / Teinte(s)',
+        compareKey: (p) =>
+          Array.isArray(p.variants) && p.variants.length > 0
+            ? p.variants.map(v => v.colorName || v.variety).join('|')
+            : (p.colorName || ''),
+        renderValue: (p) => {
+          const vars = Array.isArray(p.variants) ? p.variants : [];
+          if (vars.length > 0) {
+            return (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {vars.map(v => (
+                  <span key={v.id} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-[11px] font-medium text-slate-800">
+                    {v.colorHex && (
+                      <span className="w-2.5 h-2.5 rounded-full border border-slate-300 shrink-0" style={{ backgroundColor: v.colorHex }} />
+                    )}
+                    <span>{v.colorName || v.variety || v.model}</span>
+                  </span>
+                ))}
+              </div>
+            );
+          }
+          return (
+            <span className="inline-flex items-center gap-1.5 text-slate-700">
+              {p.colorHex && (
+                <span className="w-3 h-3 rounded-full border border-slate-300 shrink-0" style={{ backgroundColor: p.colorHex }} />
+              )}
+              <span>{p.colorName || 'Naturel'}</span>
+            </span>
+          );
+        }
+      },
+      {
         id: 'form',
         label: 'Forme galénique',
         compareKey: (p) => p.form || '',

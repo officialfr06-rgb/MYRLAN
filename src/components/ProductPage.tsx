@@ -2,14 +2,21 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft, Star, ShoppingBag, Heart, ShieldCheck, CheckCircle,
   AlertTriangle, Share2, Truck, MessageSquare, Sparkles,
-  FlaskConical, Leaf, Microscope, Barcode, Package, Layers, Droplet, Calendar, Scale, BellRing, Search, Check
+  FlaskConical, Leaf, Microscope, Barcode, Package, Layers, Droplet, Calendar, Scale, BellRing, Search, Check, Palette
 } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
-import { Product, Review } from '../types';
+import { Product, ProductVariant, Review } from '../types';
 import { AddReviewModal } from './AddReviewModal';
 import { analyzeProductSafety } from '../utils/pharmacySafety';
 import { decodeProductInci } from '../utils/inciDecoder';
 import { formatWeight, getProductEffectiveWeightGrams } from '../utils/shipping';
+import {
+  getDefaultVariant,
+  getEffectiveProductImage,
+  getEffectiveProductPrice,
+  getEffectiveProductStock,
+  getVariantAttributes
+} from '../utils/productVariants';
 
 interface ProductPageProps {
   product: Product;
@@ -22,6 +29,8 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
     showToast, navigate, compareList, toggleCompare, setIsCompareOpen, currentUser
   } = useShop();
   const [quantity, setQuantity] = useState(1);
+  const [selectedVariantId, setSelectedVariantId] = useState<string>(() => getDefaultVariant(product)?.id || '');
+  const [manualImage, setManualImage] = useState<string | null>(null);
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [alertEmail, setAlertEmail] = useState(currentUser?.email || '');
@@ -32,6 +41,9 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
 
   useEffect(() => {
     setAlertConfirmed(false);
+    setQuantity(1);
+    setManualImage(null);
+    setSelectedVariantId(getDefaultVariant(product)?.id || '');
     fetch(`/api/reviews/${encodeURIComponent(product.id)}`)
       .then(r => r.json())
       .then(data => {
@@ -39,6 +51,30 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
       })
       .catch(() => {});
   }, [product.id]);
+
+  const variantsList = useMemo(
+    () => (Array.isArray(product.variants) ? product.variants : []),
+    [product.variants]
+  );
+
+  const activeVariant: ProductVariant | undefined = useMemo(() => {
+    if (variantsList.length === 0) return undefined;
+    return variantsList.find(v => v.id === selectedVariantId) || getDefaultVariant(product);
+  }, [variantsList, selectedVariantId, product]);
+
+  const effectivePrice = getEffectiveProductPrice(product, activeVariant);
+  const effectiveStock = getEffectiveProductStock(product, activeVariant);
+  const activeAttrs = getVariantAttributes(product, activeVariant);
+  const displayedImage = manualImage || getEffectiveProductImage(product, activeVariant);
+
+  const allThumbnails = useMemo(() => {
+    const urls = [
+      product.image,
+      ...(Array.isArray(product.galleryImages) ? product.galleryImages : []),
+      ...variantsList.map(v => v.image || '')
+    ].map(u => String(u || '').trim()).filter(Boolean);
+    return Array.from(new Set(urls));
+  }, [product.image, product.galleryImages, variantsList]);
 
   const handleStockAlertSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -157,10 +193,10 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
 
           {/* Left Column: Image */}
-          <div className="lg:col-span-6 space-y-6 lg:sticky lg:top-28">
+          <div className="lg:col-span-6 space-y-4 lg:sticky lg:top-28">
             <div className="relative aspect-square rounded-3xl overflow-hidden bg-gray-50 border border-gray-100 group flex items-center justify-center">
               <img
-                src={product.image}
+                src={displayedImage}
                 alt={product.imageAlt || product.name}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
@@ -185,16 +221,37 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
                 </button>
               </div>
             </div>
+
+            {allThumbnails.length > 1 && (
+              <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
+                {allThumbnails.map((thumb, idx) => (
+                  <button
+                    key={`${thumb}-${idx}`}
+                    type="button"
+                    onClick={() => setManualImage(thumb)}
+                    className={`w-16 h-16 rounded-xl overflow-hidden border-2 shrink-0 transition-all ${
+                      displayedImage === thumb
+                        ? 'border-blue-700 ring-2 ring-blue-200'
+                        : 'border-gray-200 hover:border-gray-400'
+                    }`}
+                  >
+                    <img src={thumb} alt={`${product.name} vue ${idx + 1}`} className="w-full h-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Right Column: Contiguous Purchase Module */}
-          <div className="lg:col-span-6 space-y-8">
+          <div className="lg:col-span-6 space-y-6">
             <div className="space-y-4 border-b border-gray-200/80 pb-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-black tracking-widest uppercase text-blue-700 bg-blue-50 px-3.5 py-1.5 rounded-xl border border-blue-200">
                   {product.brand}
                 </span>
-                <span className="text-xs font-mono text-gray-400">EAN : {product.ean}</span>
+                <span className="text-xs font-mono text-gray-400">
+                  EAN : {activeVariant?.sku || product.ean}
+                </span>
               </div>
 
               <h1 className="text-2xl sm:text-4xl font-black text-gray-900 tracking-tight leading-tight">
@@ -215,7 +272,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
               </div>
 
               <div className="flex flex-wrap items-baseline gap-3 sm:gap-4 pt-2 tabular-nums">
-                <span className="text-3xl sm:text-4xl font-black text-blue-800">{product.price.toFixed(2)} €</span>
+                <span className="text-3xl sm:text-4xl font-black text-blue-800">{effectivePrice.toFixed(2)} €</span>
                 {product.oldPrice && (
                   <span className="text-lg text-gray-400 line-through">{product.oldPrice.toFixed(2)} €</span>
                 )}
@@ -225,13 +282,13 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
               </div>
 
               <div className="pt-2">
-                {product.stock > 5 ? (
+                {effectiveStock > 5 ? (
                   <span className="inline-flex items-center gap-2 text-xs font-bold text-blue-700 bg-blue-50 px-3.5 py-1.5 rounded-full border border-blue-200">
-                    <CheckCircle className="w-4 h-4" /> En stock officiel en boutique ({product.stock} unités)
+                    <CheckCircle className="w-4 h-4" /> En stock officiel en boutique ({effectiveStock} unités)
                   </span>
-                ) : product.stock > 0 ? (
+                ) : effectiveStock > 0 ? (
                   <span className="inline-flex items-center gap-2 text-xs font-bold text-amber-700 bg-amber-50 px-3.5 py-1.5 rounded-full border border-amber-200">
-                    <AlertTriangle className="w-4 h-4" /> Stock faible : plus que {product.stock} disponibles !
+                    <AlertTriangle className="w-4 h-4" /> Stock faible : plus que {effectiveStock} disponibles !
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-2 text-xs font-bold text-rose-700 bg-rose-50 px-3.5 py-1.5 rounded-full border border-rose-200">
@@ -241,11 +298,113 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
               </div>
             </div>
 
+            {/* Variété, Modèle & Couleur / Sélecteur de déclinaisons */}
+            <div className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                  <Palette className="w-4 h-4 text-blue-700" />
+                  <span>
+                    {variantsList.length > 0
+                      ? `Choisir votre déclinaison / teinte (${variantsList.length})`
+                      : 'Variété, Modèle & Couleur'}
+                  </span>
+                </span>
+                {activeAttrs.colorName && (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 bg-slate-100 px-2.5 py-1 rounded-full">
+                    {activeAttrs.colorHex && (
+                      <span
+                        className="w-3 h-3 rounded-full border border-slate-300 shrink-0"
+                        style={{ backgroundColor: activeAttrs.colorHex }}
+                      />
+                    )}
+                    <span>{activeAttrs.colorName}</span>
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="text-[10px] font-bold uppercase text-slate-400">Variété</div>
+                  <div className="font-bold text-slate-900 mt-0.5">{activeAttrs.variety || 'Standard'}</div>
+                </div>
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="text-[10px] font-bold uppercase text-slate-400">Modèle</div>
+                  <div className="font-bold text-slate-900 mt-0.5">{activeAttrs.model || product.presentation || product.volume}</div>
+                </div>
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="text-[10px] font-bold uppercase text-slate-400">Couleur / Teinte</div>
+                  <div className="font-bold text-slate-900 mt-0.5 flex items-center gap-1.5">
+                    {activeAttrs.colorHex && (
+                      <span
+                        className="w-3.5 h-3.5 rounded-full border border-slate-300 shrink-0"
+                        style={{ backgroundColor: activeAttrs.colorHex }}
+                      />
+                    )}
+                    <span>{activeAttrs.colorName || 'Naturel'}</span>
+                  </div>
+                </div>
+              </div>
+
+              {variantsList.length > 0 && (
+                <div className="space-y-2 pt-1">
+                  <div className="text-[11px] font-semibold text-slate-500">
+                    Sélectionnez une teinte, variété ou modèle :
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {variantsList.map(v => {
+                      const isSelected = activeVariant?.id === v.id;
+                      const varStock = Math.max(0, Number(v.stock || 0));
+                      const varPrice = getEffectiveProductPrice(product, v);
+                      return (
+                        <button
+                          key={v.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedVariantId(v.id);
+                            setManualImage(null);
+                            setQuantity(q => Math.min(Math.max(1, varStock), Math.max(1, q)));
+                          }}
+                          className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-2.5 ${
+                            isSelected
+                              ? 'border-blue-700 bg-blue-50/70 ring-2 ring-blue-600/20'
+                              : 'border-slate-200 bg-white hover:border-blue-300 hover:bg-slate-50'
+                          } ${varStock <= 0 ? 'opacity-65' : ''}`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className={`w-6 h-6 rounded-full border-2 shrink-0 ${
+                                isSelected ? 'border-blue-700 scale-105' : 'border-slate-300'
+                              }`}
+                              style={{ backgroundColor: v.colorHex || '#E2E8F0' }}
+                            />
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-slate-900 truncate">
+                                {v.colorName || v.variety || v.model}
+                              </div>
+                              <div className="text-[11px] text-slate-500 truncate">
+                                {[v.variety, v.model].filter(Boolean).join(' · ')}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="text-right shrink-0 tabular-nums">
+                            <div className="text-xs font-black text-blue-800">{varPrice.toFixed(2)} €</div>
+                            <div className={`text-[10px] font-semibold ${varStock > 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                              {varStock > 0 ? `${varStock} en stock` : 'Épuisé'}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
             {/* Purchase Box */}
             <div className="bg-gray-50/70 p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-gray-200 space-y-5 sm:space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="text-gray-500">Vendu et expédié par <strong className="text-gray-900">Myrlan Parapharmacie</strong></span>
-                <span className="text-amber-600 font-black tabular-nums">+{Math.floor(product.price)} pts fidélité</span>
+                <span className="text-amber-600 font-black tabular-nums">+{Math.floor(effectivePrice)} pts fidélité</span>
               </div>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4">
@@ -258,7 +417,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
                   </button>
                   <span className="px-5 py-3 font-black text-base text-gray-900 tabular-nums">{quantity}</span>
                   <button
-                    onClick={() => setQuantity(q => Math.min(Math.max(1, product.stock), q + 1))}
+                    onClick={() => setQuantity(q => Math.min(Math.max(1, effectiveStock), q + 1))}
                     className="px-4 py-3 text-gray-700 hover:bg-gray-100 transition-colors font-bold"
                   >
                     +
@@ -266,16 +425,16 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
                 </div>
 
                 <button
-                  onClick={() => addToCart(product, quantity)}
-                  disabled={product.stock <= 0}
+                  onClick={() => addToCart(product, quantity, activeVariant)}
+                  disabled={effectiveStock <= 0}
                   className={`flex-1 flex items-center justify-center gap-2.5 py-3.5 sm:py-4 px-5 rounded-2xl font-black text-white shadow-lg transition-all ${
-                    product.stock > 0
+                    effectiveStock > 0
                       ? 'bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-700 hover:to-sky-700 shadow-blue-600/25'
                       : 'bg-gray-300 cursor-not-allowed shadow-none'
                   }`}
                 >
                   <ShoppingBag className="w-5 h-5 shrink-0" />
-                  <span className="text-sm sm:text-base">{product.stock > 0 ? 'Ajouter au panier' : 'Rupture de stock'}</span>
+                  <span className="text-sm sm:text-base">{effectiveStock > 0 ? 'Ajouter au panier' : 'Rupture de stock'}</span>
                 </button>
               </div>
 
@@ -290,7 +449,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
                 </div>
               </div>
 
-              {product.stock <= 0 && (
+              {effectiveStock <= 0 && (
                 <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-2.5">
                   <div className="flex items-center gap-2 text-xs font-bold text-amber-950">
                     <BellRing className="w-4 h-4 text-amber-700 shrink-0" />
@@ -338,10 +497,30 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="p-4 rounded-2xl bg-blue-950/70 border border-blue-800 space-y-1">
               <div className="flex items-center gap-2 text-sky-300 text-xs font-bold"><Barcode className="w-4 h-4" /> Code EAN</div>
-              <div className="text-base font-black text-white font-mono">{product.ean}</div>
+              <div className="text-base font-black text-white font-mono">{activeVariant?.sku || product.ean}</div>
+            </div>
+            <div className="p-4 rounded-2xl bg-blue-950/70 border border-blue-800 space-y-1">
+              <div className="flex items-center gap-2 text-sky-300 text-xs font-bold"><Sparkles className="w-4 h-4" /> Variété</div>
+              <div className="text-sm font-bold text-white">{activeAttrs.variety || 'Standard'}</div>
+            </div>
+            <div className="p-4 rounded-2xl bg-blue-950/70 border border-blue-800 space-y-1">
+              <div className="flex items-center gap-2 text-sky-300 text-xs font-bold"><Package className="w-4 h-4" /> Modèle</div>
+              <div className="text-sm font-bold text-white">{activeAttrs.model || product.presentation}</div>
+            </div>
+            <div className="p-4 rounded-2xl bg-blue-950/70 border border-blue-800 space-y-1">
+              <div className="flex items-center gap-2 text-sky-300 text-xs font-bold"><Palette className="w-4 h-4" /> Couleur / Teinte</div>
+              <div className="text-sm font-bold text-white flex items-center gap-2">
+                {activeAttrs.colorHex && (
+                  <span
+                    className="w-3.5 h-3.5 rounded-full border border-white/50 shrink-0"
+                    style={{ backgroundColor: activeAttrs.colorHex }}
+                  />
+                )}
+                <span>{activeAttrs.colorName || 'Naturel'}</span>
+              </div>
             </div>
             <div className="p-4 rounded-2xl bg-blue-950/70 border border-blue-800 space-y-1">
               <div className="flex items-center gap-2 text-sky-300 text-xs font-bold"><Droplet className="w-4 h-4" /> Forme</div>

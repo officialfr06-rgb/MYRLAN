@@ -111,7 +111,7 @@ function upsertJsonLd(id: string, payload: object | null) {
 }
 
 export const SeoHeadManager: React.FC = () => {
-  const { currentPath, selectedProductForDetail, navigate } = useShop();
+  const { currentPath, selectedProductForDetail, navigate, customPages } = useShop();
   const [config, setConfig] = useState<PublicWebmasterPayload | null>(null);
 
   useEffect(() => {
@@ -208,9 +208,22 @@ export const SeoHeadManager: React.FC = () => {
       } else {
         canonicalUrl = `${baseOrigin}/produit/${encodeURIComponent(selectedProductForDetail.slug || selectedProductForDetail.id)}`;
       }
-    } else if (routeMeta) {
-      pageTitle = routeMeta.title;
-      pageDescription = routeMeta.description;
+    } else {
+      const matchedPage =
+        currentPath !== '/'
+          ? customPages.find(
+              p => p.published && (currentPath === `/${p.slug}` || currentPath === `/page/${p.slug}`)
+            )
+          : undefined;
+      if (matchedPage) {
+        pageTitle = `${matchedPage.title} | Myrlan Parapharmacie`;
+        if (matchedPage.metaDescription?.trim()) {
+          pageDescription = matchedPage.metaDescription.trim();
+        }
+      } else if (routeMeta) {
+        pageTitle = routeMeta.title;
+        pageDescription = routeMeta.description;
+      }
     }
 
     document.title = pageTitle;
@@ -291,7 +304,7 @@ export const SeoHeadManager: React.FC = () => {
     } else {
       upsertJsonLd('myrlan-jsonld-product', null);
     }
-  }, [config, currentPath, selectedProductForDetail]);
+  }, [config, currentPath, selectedProductForDetail, customPages]);
 
   // Optional Google Analytics / Tag Manager injection (strict ID validation, skipped on /admin)
   useEffect(() => {

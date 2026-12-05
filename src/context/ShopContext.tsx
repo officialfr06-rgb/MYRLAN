@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { io } from 'socket.io-client';
 import {
   Product,
+  ProductVariant,
   CartItem,
   Order,
   ChatMessage,
@@ -17,8 +18,11 @@ import {
   DesignConfig,
   MaintenanceConfig,
   ShippingConfig,
-  ClickCollectPickupSlot
+  ClickCollectPickupSlot,
+  MenuItemConfig,
+  CatalogCategoryConfig
 } from '../types';
+import type { CustomCustomPage } from '../components/AdminVisualPageEditor';
 import { MOCK_PRODUCTS } from '../data/mockProducts';
 import { authFetch, clearAuthToken } from '../utils/authToken';
 import {
@@ -27,6 +31,14 @@ import {
   calculateCarrierQuote,
   estimateWeightGramsFromVolume
 } from '../utils/shipping';
+import {
+  buildDefaultAttributesForProduct,
+  formatVariantInlineLabel,
+  getCartLineKey,
+  getDefaultVariant,
+  getEffectiveProductPrice,
+  getEffectiveProductStock
+} from '../utils/productVariants';
 
 interface ShopContextType {
   products: Product[];
@@ -42,6 +54,7 @@ interface ShopContextType {
   isAdminMode: boolean;
   searchQuery: string;
   selectedCategory: string;
+  selectedSubcategory: string;
   selectedTag: string;
   selectedBrand: string;
   currentPath: string;
@@ -63,10 +76,14 @@ interface ShopContextType {
   designConfig: DesignConfig;
   maintenanceConfig: MaintenanceConfig;
   shippingConfig: ShippingConfig;
+  menuItems: MenuItemConfig[];
+  catalogCategories: CatalogCategoryConfig[];
+  customPages: CustomCustomPage[];
 
   navigate: (path: string) => void;
   setSearchQuery: (q: string) => void;
   setSelectedCategory: (c: string) => void;
+  setSelectedSubcategory: (s: string) => void;
   setSelectedTag: (t: string) => void;
   setSelectedBrand: (b: string) => void;
   setAppliedPromo: (p: PromoCode | null) => void;
@@ -89,9 +106,9 @@ interface ShopContextType {
   setSelectedProductForDetail: (p: Product | null) => void;
   setIsAdminMode: (admin: boolean) => void;
 
-  addToCart: (product: Product, quantity?: number) => void;
-  removeFromCart: (productId: string) => void;
-  updateCartQuantity: (productId: string, quantity: number) => void;
+  addToCart: (product: Product, quantity?: number, selectedVariant?: ProductVariant) => void;
+  removeFromCart: (productId: string, variantId?: string) => void;
+  updateCartQuantity: (productId: string, quantity: number, variantId?: string) => void;
   clearCart: () => void;
   toggleWishlist: (productId: string) => void;
   toggleCompare: (productId: string) => void;
@@ -136,11 +153,163 @@ function normalizePathname(raw: string): string {
   return pathname || '/';
 }
 
+const INITIAL_FALLBACK_MENU_ITEMS: MenuItemConfig[] = [
+  { id: 'm-1', label: 'Catalogue', path: '/', active: true, children: [] },
+  { id: 'm-2', label: 'Routine -10%', path: '/routine', active: true, children: [] },
+  { id: 'm-3', label: 'Express Photo/Liste', path: '/click-collect-express', active: true, children: [] },
+  { id: 'm-4', label: 'Diagnostic', path: '/diagnostic', active: true, children: [] },
+  { id: 'm-5', label: 'Rendez-vous', path: '/rendez-vous', active: true, children: [] },
+  { id: 'm-6', label: 'Marques', path: '/marques', active: true, children: [] },
+  { id: 'm-7', label: 'Promotions', path: '/promotions', active: true, children: [] },
+  { id: 'm-8', label: 'Conseils Beauté & Santé', path: '/conseils', active: true, children: [] },
+  { id: 'm-9', label: 'À propos', path: '/a-propos', active: true, children: [] },
+  { id: 'm-10', label: 'Contact', path: '/contact', active: true, children: [] }
+];
+
+const INITIAL_FALLBACK_CATEGORIES: CatalogCategoryConfig[] = [
+  {
+    id: 'cat-maquillage-correcteur',
+    name: 'Maquillage correcteur',
+    active: true,
+    subcategories: [
+      { id: 'sub-mc-base', name: 'Base hydratante visage', active: true },
+      { id: 'sub-mc-teint', name: 'Fonds de teint correcteurs', active: true },
+      { id: 'sub-mc-cernes', name: 'Anti-cernes', active: true },
+      { id: 'sub-mc-poudres', name: 'Poudres compactes et fixatrices', active: true },
+      { id: 'sub-mc-cc', name: 'CC crème', active: true },
+      { id: 'sub-mc-yeux', name: 'Maquillage des yeux', active: true },
+      { id: 'sub-mc-corps', name: 'Maquillage correcteur corps et jambes', active: true },
+      { id: 'sub-mc-2en1', name: 'Maquillage et traitements 2-en-1', active: true }
+    ]
+  },
+  {
+    id: 'cat-soins-visage',
+    name: 'Soins du visage',
+    active: true,
+    subcategories: [
+      { id: 'sub-sv-nettoyants', name: 'Nettoyants et démaquillants', active: true },
+      { id: 'sub-sv-lotion', name: 'Lotion tonique', active: true },
+      { id: 'sub-sv-hydratants', name: 'Hydratants', active: true },
+      { id: 'sub-sv-serums', name: 'Sérums', active: true },
+      { id: 'sub-sv-anti-age', name: 'Anti-âge et fermeté', active: true },
+      { id: 'sub-sv-yeux', name: 'Yeux', active: true },
+      { id: 'sub-sv-imperfections', name: 'Imperfections et peau à tendance acnéique', active: true },
+      { id: 'sub-sv-taches', name: 'Taches pigmentaires et éclat', active: true },
+      { id: 'sub-sv-sensibles', name: 'Peaux sensibles et atopiques', active: true },
+      { id: 'sub-sv-exfoliants', name: 'Exfoliants, peelings et masques', active: true },
+      { id: 'sub-sv-rougeurs', name: 'Anti-rougeurs', active: true },
+      { id: 'sub-sv-traitements', name: 'Traitements ciblés', active: true },
+      { id: 'sub-sv-coffret', name: 'Coffret', active: true }
+    ]
+  },
+  {
+    id: 'cat-soins-corps',
+    name: 'Soins du corps',
+    active: true,
+    subcategories: [
+      { id: 'sub-sc-hydratants', name: 'Hydratants et nourrissants', active: true },
+      { id: 'sub-sc-seches', name: 'Peaux sèches, sensibles ou atopiques', active: true },
+      { id: 'sub-sc-apaisants', name: 'Soins apaisants et anti-démangeaisons', active: true },
+      { id: 'sub-sc-fermete', name: 'Fermeté', active: true },
+      { id: 'sub-sc-cou', name: 'Cou et décolleté', active: true },
+      { id: 'sub-sc-mains', name: 'Mains et soins ciblés', active: true },
+      { id: 'sub-sc-eclaircissants', name: 'Éclaircissants', active: true },
+      { id: 'sub-sc-traitements', name: 'Traitements ciblés', active: true },
+      { id: 'sub-sc-hyperkeratose', name: 'Hyperkératose', active: true },
+      { id: 'sub-sc-varices', name: 'Varices', active: true },
+      { id: 'sub-sc-coffret', name: 'Coffret', active: true }
+    ]
+  },
+  {
+    id: 'cat-cheveux-cuir-chevelu',
+    name: 'Cheveux et cuir chevelu',
+    active: true,
+    subcategories: [
+      { id: 'sub-ch-shampoings', name: 'Shampoings', active: true },
+      { id: 'sub-ch-apres-shampoings', name: 'Après-shampoings', active: true },
+      { id: 'sub-ch-anti-chute', name: 'Soins anti-chute', active: true },
+      { id: 'sub-ch-fortifiants', name: 'Soins fortifiants et volume', active: true },
+      { id: 'sub-ch-sensible', name: 'Cuir chevelu sensible', active: true },
+      { id: 'sub-ch-traitements', name: 'Traitements du cuir chevelu', active: true }
+    ]
+  },
+  {
+    id: 'cat-protection-solaire',
+    name: 'Protection solaire',
+    active: true,
+    subcategories: [
+      { id: 'sub-ps-visage', name: 'Protection solaire visage', active: true },
+      { id: 'sub-ps-corps', name: 'Protection solaire corps', active: true },
+      { id: 'sub-ps-apres-soleil', name: 'Après-soleil et réparation', active: true },
+      { id: 'sub-ps-enfants', name: 'Enfants', active: true }
+    ]
+  },
+  {
+    id: 'cat-complements-alimentaires',
+    name: 'Compléments alimentaires',
+    active: true,
+    subcategories: []
+  },
+  {
+    id: 'cat-hygiene-soins-lavants',
+    name: 'Hygiène et soins lavants',
+    active: true,
+    subcategories: [
+      { id: 'sub-hy-visage', name: 'Nettoyants visage', active: true },
+      { id: 'sub-hy-corps', name: 'Gels lavants corps', active: true },
+      { id: 'sub-hy-bain', name: 'Huiles de bain', active: true },
+      { id: 'sub-hy-intime', name: 'Hygiène intime', active: true },
+      { id: 'sub-hy-deo', name: 'Déodorants', active: true },
+      { id: 'sub-hy-levres', name: 'Baumes à lèvres', active: true },
+      { id: 'sub-hy-pansements', name: 'Pansements', active: true },
+      { id: 'sub-hy-traitements', name: 'Traitements', active: true },
+      { id: 'sub-hy-cicatrisants', name: 'Soins cicatrisants', active: true }
+    ]
+  },
+  {
+    id: 'cat-bien-etre-confort',
+    name: 'Bien-être et confort',
+    active: true,
+    subcategories: [
+      { id: 'sub-be-articulaire', name: 'Confort articulaire et musculaire', active: true },
+      { id: 'sub-be-cibles', name: 'Soins de confort ciblés', active: true }
+    ]
+  },
+  {
+    id: 'cat-bebe',
+    name: 'Bébé',
+    active: true,
+    subcategories: [
+      { id: 'sub-bb-soins', name: 'Soins bébé', active: true },
+      { id: 'sub-bb-hygiene', name: 'Hygiène bébé', active: true }
+    ]
+  }
+];
+
+const LEGACY_CATEGORY_MAP: Record<string, string> = {
+  'Soin Visage': 'Soins du visage',
+  'Corps & Cheveux': 'Soins du corps',
+  Solaire: 'Protection solaire',
+  'Compléments Alimentaires': 'Compléments alimentaires',
+  'Bébé & Maman': 'Bébé',
+  'Bio & Naturel': 'Soins du corps',
+  'Hygiène & Santé': 'Hygiène et soins lavants'
+};
+
 function normalizeProduct(p: Product): Product {
   const fallback = MOCK_PRODUCTS.find(m => m.id === p.id);
-  return {
+  const mappedCategory = fallback?.category || LEGACY_CATEGORY_MAP[p.category] || p.category;
+  const merged = {
     ...fallback,
     ...p,
+    category: mappedCategory
+  };
+  const defAttrs = buildDefaultAttributesForProduct(merged);
+  const variants = Array.isArray(p.variants)
+    ? p.variants
+    : (Array.isArray(fallback?.variants) ? fallback.variants : undefined);
+  return {
+    ...merged,
     price: Number(p.price ?? fallback?.price ?? 0),
     stock: Number(p.stock ?? fallback?.stock ?? 0),
     weightGrams:
@@ -150,7 +319,12 @@ function normalizeProduct(p: Product): Product {
     rating: typeof p.rating === 'number' && !Number.isNaN(p.rating) ? p.rating : (fallback?.rating ?? 4.8),
     reviewsCount: typeof p.reviewsCount === 'number' && !Number.isNaN(p.reviewsCount) ? p.reviewsCount : (fallback?.reviewsCount ?? 0),
     ingredients: Array.isArray(p.ingredients) ? p.ingredients : (fallback?.ingredients ?? []),
-    tags: Array.isArray(p.tags) ? p.tags : (fallback?.tags ?? [])
+    tags: Array.isArray(p.tags) ? p.tags : (fallback?.tags ?? []),
+    variety: p.variety?.trim() || defAttrs.variety,
+    model: p.model?.trim() || defAttrs.model,
+    colorName: p.colorName?.trim() || defAttrs.colorName,
+    colorHex: p.colorHex?.trim() || defAttrs.colorHex,
+    ...(variants && variants.length > 0 ? { variants } : {})
   };
 }
 
@@ -260,7 +434,12 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [currentUser]);
 
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('Tous');
+  const [selectedCategory, setSelectedCategoryState] = useState<string>('Tous');
+  const [selectedSubcategory, setSelectedSubcategory] = useState<string>('Toutes');
+  const setSelectedCategory = useCallback((cat: string) => {
+    setSelectedCategoryState(cat);
+    setSelectedSubcategory('Toutes');
+  }, []);
   const [selectedTag, setSelectedTag] = useState<string>('Tous');
   const [selectedBrand, setSelectedBrand] = useState<string>('Toutes');
 
@@ -298,6 +477,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   });
 
   const [shippingConfig, setShippingConfig] = useState<ShippingConfig>(DEFAULT_SHIPPING_CONFIG);
+  const [menuItems, setMenuItems] = useState<MenuItemConfig[]>(INITIAL_FALLBACK_MENU_ITEMS);
+  const [catalogCategories, setCatalogCategories] = useState<CatalogCategoryConfig[]>(INITIAL_FALLBACK_CATEGORIES);
+  const [customPages, setCustomPages] = useState<CustomCustomPage[]>([]);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -329,6 +511,20 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
+
+  // Sync URL query params (?categorie=...&sous_categorie=...) into catalog filter state
+  useEffect(() => {
+    if (currentPath !== '/' || !currentSearch) return;
+    const params = new URLSearchParams(currentSearch);
+    const catParam = params.get('categorie');
+    const subParam = params.get('sous_categorie');
+    if (catParam) {
+      setSelectedCategoryState(catParam);
+      setSelectedSubcategory(subParam || 'Toutes');
+    } else if (subParam) {
+      setSelectedSubcategory(subParam);
+    }
+  }, [currentPath, currentSearch]);
 
   // Derived states synchronized with URL
   const isAdminMode = currentPath === '/admin';
@@ -445,6 +641,33 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       .then(data => {
         if (data && typeof data === 'object' && data.carriers) {
           setShippingConfig(data);
+        }
+      })
+      .catch(() => {});
+
+    fetch('/api/menu')
+      .then(res => res.json())
+      .then(data => {
+        if (Array.isArray(data?.items) && data.items.length > 0) {
+          setMenuItems(data.items);
+        }
+      })
+      .catch(() => {});
+
+    fetch('/api/categories')
+      .then(res => res.json())
+      .then(data => {
+        if (Array.isArray(data?.categories) && data.categories.length > 0) {
+          setCatalogCategories(data.categories);
+        }
+      })
+      .catch(() => {});
+
+    fetch('/api/custom-pages')
+      .then(res => res.json())
+      .then(data => {
+        if (Array.isArray(data?.pages)) {
+          setCustomPages(data.pages);
         }
       })
       .catch(() => {});
@@ -577,6 +800,24 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     });
 
+    socket.on('menu-updated', (updatedMenu: MenuItemConfig[]) => {
+      if (Array.isArray(updatedMenu)) {
+        setMenuItems(updatedMenu);
+      }
+    });
+
+    socket.on('categories-updated', (updatedCategories: CatalogCategoryConfig[]) => {
+      if (Array.isArray(updatedCategories)) {
+        setCatalogCategories(updatedCategories);
+      }
+    });
+
+    socket.on('custom-pages-updated', (updatedPages: CustomCustomPage[]) => {
+      if (Array.isArray(updatedPages)) {
+        setCustomPages(updatedPages);
+      }
+    });
+
     return () => {
       window.removeEventListener('focus', handleWindowFocusOrVisible);
       document.removeEventListener('visibilitychange', handleWindowFocusOrVisible);
@@ -640,40 +881,68 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return guestOrders;
   }, [currentUser, orders, guestOrders]);
 
-  const addToCart = (product: Product, quantity = 1) => {
-    if (product.stock <= 0) {
+  const addToCart = (product: Product, quantity = 1, selectedVariant?: ProductVariant) => {
+    const activeVariant = selectedVariant || getDefaultVariant(product);
+    const availableStock = getEffectiveProductStock(product, activeVariant);
+    if (availableStock <= 0) {
       showToast(`Désolé, ${product.name} est actuellement en rupture de stock.`);
       return;
     }
+    const targetKey = getCartLineKey(product.id, activeVariant?.id);
     setCart(prev => {
-      const existing = prev.find(item => item.product.id === product.id);
+      const existing = prev.find(
+        item => getCartLineKey(item.product.id, item.selectedVariant?.id) === targetKey
+      );
       if (existing) {
-        const newQty = Math.min(product.stock, existing.quantity + quantity);
+        const newQty = Math.min(availableStock, existing.quantity + quantity);
         return prev.map(item =>
-          item.product.id === product.id ? { ...item, quantity: newQty } : item
+          getCartLineKey(item.product.id, item.selectedVariant?.id) === targetKey
+            ? { ...item, product, selectedVariant: activeVariant, quantity: newQty }
+            : item
         );
       }
-      return [...prev, { product, quantity: Math.min(product.stock, quantity) }];
+      return [
+        ...prev,
+        {
+          product,
+          quantity: Math.min(availableStock, quantity),
+          ...(activeVariant ? { selectedVariant: activeVariant } : {})
+        }
+      ];
     });
-    showToast(`${product.name} ajouté au panier avec succès !`);
+    const variantNote = activeVariant ? formatVariantInlineLabel(product, activeVariant) : '';
+    showToast(
+      variantNote
+        ? `${product.name} (${variantNote}) ajouté au panier !`
+        : `${product.name} ajouté au panier avec succès !`
+    );
   };
 
-  const removeFromCart = (productId: string) => {
-    setCart(prev => prev.filter(item => item.product.id !== productId));
+  const removeFromCart = (productId: string, variantId?: string) => {
+    const targetKey = getCartLineKey(productId, variantId);
+    setCart(prev =>
+      prev.filter(item => getCartLineKey(item.product.id, item.selectedVariant?.id) !== targetKey)
+    );
     showToast('Article retiré du panier.');
   };
 
-  const updateCartQuantity = (productId: string, quantity: number) => {
+  const updateCartQuantity = (productId: string, quantity: number, variantId?: string) => {
     if (quantity <= 0) {
-      removeFromCart(productId);
+      removeFromCart(productId, variantId);
       return;
     }
+    const targetKey = getCartLineKey(productId, variantId);
     const product = products.find(p => p.id === productId);
-    const maxStock = product ? product.stock : 99;
-    const finalQty = Math.min(maxStock, quantity);
+    const matchedVariant = variantId && product?.variants
+      ? product.variants.find(v => v.id === variantId)
+      : undefined;
+    const maxStock = product ? getEffectiveProductStock(product, matchedVariant) : 99;
+    const finalQty = Math.min(Math.max(1, maxStock), quantity);
 
     setCart(prev => prev.map(item =>
-      item.product.id === productId ? { ...item, quantity: finalQty } : item
+      getCartLineKey(item.product.id, item.selectedVariant?.id) === targetKey
+        ? { ...item, quantity: finalQty }
+        : item
     ));
   };
 
@@ -837,7 +1106,10 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     clickCollectPresenceConfirmed?: boolean
   ): Promise<Order> => {
     const effectiveCode = promoCode || appliedPromo?.code;
-    const subtotal = cart.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
+    const subtotal = cart.reduce(
+      (acc, item) => acc + getEffectiveProductPrice(item.product, item.selectedVariant) * item.quantity,
+      0
+    );
     const isRoutinePack = effectiveCode?.toUpperCase() === 'PACKROUTINE10' && cart.length >= 3;
     const matchingPromo = isRoutinePack
       ? {
@@ -903,7 +1175,18 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       finalOrder.items.forEach(cartItem => {
         const idx = updated.findIndex(p => p.id === cartItem.product.id);
         if (idx !== -1) {
-          updated[idx] = { ...updated[idx], stock: Math.max(0, updated[idx].stock - cartItem.quantity) };
+          const prod = updated[idx];
+          if (Array.isArray(prod.variants) && prod.variants.length > 0 && cartItem.selectedVariant?.id) {
+            const nextVariants = prod.variants.map(v =>
+              v.id === cartItem.selectedVariant?.id
+                ? { ...v, stock: Math.max(0, Number(v.stock || 0) - cartItem.quantity) }
+                : v
+            );
+            const totalStock = nextVariants.reduce((s, v) => s + Math.max(0, Number(v.stock || 0)), 0);
+            updated[idx] = { ...prod, variants: nextVariants, stock: totalStock };
+          } else {
+            updated[idx] = { ...prod, stock: Math.max(0, prod.stock - cartItem.quantity) };
+          }
         }
       });
       return updated;
@@ -1099,6 +1382,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAdminMode,
         searchQuery,
         selectedCategory,
+        selectedSubcategory,
         selectedTag,
         selectedBrand,
         currentPath,
@@ -1120,9 +1404,13 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         designConfig,
         maintenanceConfig,
         shippingConfig,
+        menuItems,
+        catalogCategories,
+        customPages,
         navigate,
         setSearchQuery,
         setSelectedCategory,
+        setSelectedSubcategory,
         setSelectedTag,
         setSelectedBrand,
         setAppliedPromo,
