@@ -106,6 +106,10 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ previewConfig, isPreview
                     <img
                       src={preset.image}
                       alt={preset.imageAlt}
+                      width={800}
+                      height={600}
+                      fetchPriority="high"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       onError={() => setImgFailed(prev => ({ ...prev, [preset.id]: true }))}
                       className="w-full h-full object-cover object-center transition-transform duration-700 hover:scale-105"

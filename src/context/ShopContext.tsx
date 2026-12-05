@@ -603,72 +603,35 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     showToast('Vous avez été déconnecté avec succès.');
   }, [currentPath, navigate, showToast]);
 
-  // Initial data & authenticated session bootstrap
+  // Initial data & authenticated session bootstrap (single fast request for all public catalog/config data)
   useEffect(() => {
-    fetch('/api/products')
+    fetch('/api/bootstrap')
       .then(res => res.json())
       .then(data => {
-        if (Array.isArray(data) && data.length > 0) setProducts(data.map(normalizeProduct));
-      })
-      .catch(() => {});
-
-    fetch('/api/promos')
-      .then(res => res.json())
-      .then(data => {
-        if (Array.isArray(data)) setPromoCodes(data);
-      })
-      .catch(() => {});
-
-    fetch('/api/design/public')
-      .then(res => res.json())
-      .then(data => {
-        if (data && typeof data === 'object' && data.activeHeroId) {
-          setDesignConfig(data);
+        if (!data || typeof data !== 'object') return;
+        if (Array.isArray(data.products) && data.products.length > 0) {
+          setProducts(data.products.map(normalizeProduct));
         }
-      })
-      .catch(() => {});
-
-    fetch('/api/maintenance')
-      .then(res => res.json())
-      .then(data => {
-        if (data && data.success && data.maintenance) {
+        if (Array.isArray(data.promoCodes)) {
+          setPromoCodes(data.promoCodes);
+        }
+        if (data.design && typeof data.design === 'object' && data.design.activeHeroId) {
+          setDesignConfig(data.design);
+        }
+        if (data.maintenance && typeof data.maintenance === 'object') {
           setMaintenanceConfig(data.maintenance);
         }
-      })
-      .catch(() => {});
-
-    fetch('/api/shipping/public')
-      .then(res => res.json())
-      .then(data => {
-        if (data && typeof data === 'object' && data.carriers) {
-          setShippingConfig(data);
+        if (data.shipping && typeof data.shipping === 'object' && data.shipping.carriers) {
+          setShippingConfig(data.shipping);
         }
-      })
-      .catch(() => {});
-
-    fetch('/api/menu')
-      .then(res => res.json())
-      .then(data => {
-        if (Array.isArray(data?.items) && data.items.length > 0) {
-          setMenuItems(data.items);
+        if (Array.isArray(data.menuItems) && data.menuItems.length > 0) {
+          setMenuItems(data.menuItems);
         }
-      })
-      .catch(() => {});
-
-    fetch('/api/categories')
-      .then(res => res.json())
-      .then(data => {
-        if (Array.isArray(data?.categories) && data.categories.length > 0) {
+        if (Array.isArray(data.categories) && data.categories.length > 0) {
           setCatalogCategories(data.categories);
         }
-      })
-      .catch(() => {});
-
-    fetch('/api/custom-pages')
-      .then(res => res.json())
-      .then(data => {
-        if (Array.isArray(data?.pages)) {
-          setCustomPages(data.pages);
+        if (Array.isArray(data.customPages)) {
+          setCustomPages(data.customPages);
         }
       })
       .catch(() => {});

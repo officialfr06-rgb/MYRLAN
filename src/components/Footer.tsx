@@ -91,8 +91,12 @@ export const Footer: React.FC = () => {
             <div className="flex items-center gap-2.5">
               <div className="w-10 h-10 rounded-xl overflow-hidden bg-blue-700 ring-1 ring-blue-500/40 shrink-0">
                 <img
-                  src="/src/assets/images/myrlan_parapharmacie_logo_1795507056746.jpg"
+                  src="/logo-myrlan.jpg"
                   alt="Logo Myrlan Parapharmacie"
+                  width={40}
+                  height={40}
+                  loading="lazy"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />

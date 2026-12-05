@@ -126,8 +126,11 @@ export const Navbar: React.FC = () => {
             >
               <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl overflow-hidden shadow-md shadow-blue-500/20 ring-1 ring-blue-700/15 group-hover:scale-105 transition-transform shrink-0 bg-blue-700">
                 <img
-                  src="/src/assets/images/myrlan_parapharmacie_logo_1795507056746.jpg"
+                  src="/logo-myrlan.jpg"
                   alt="Logo Myrlan Parapharmacie"
+                  width={40}
+                  height={40}
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />

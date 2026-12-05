@@ -3275,8 +3275,8 @@ async function startServer() {
     destroyUpgrade: false
   });
 
-  // Serve uploaded product images safely
-  app.use('/uploads', express.static(uploadsDir, { dotfiles: 'deny', maxAge: '7d' }));
+  // Serve uploaded product images safely with strong browser caching
+  app.use('/uploads', express.static(uploadsDir, { dotfiles: 'deny', maxAge: '30d', immutable: true }));
 
   const PORT = process.env.PORT || 3000;
   const hasAuth = Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
@@ -3475,10 +3475,26 @@ async function startServer() {
   });
 
   // ------------------------------------------------------------------
-  // API Routes - Products
+  // API Routes - Fast Storefront Bootstrap (single-request hydration) & Products
   // ------------------------------------------------------------------
+  app.get('/api/bootstrap', (_req, res) => {
+    const db = getDatabase();
+    res.setHeader('Cache-Control', 'public, max-age=10, stale-while-revalidate=30');
+    res.json({
+      products: db.products || [],
+      promoCodes: (db.promoCodes || []).filter((p: any) => p.active),
+      design: db.design || DEFAULT_DESIGN_CONFIG,
+      maintenance: db.maintenanceConfig || DEFAULT_MAINTENANCE_CONFIG,
+      shipping: normalizeShippingConfig(db.shippingConfig),
+      menuItems: normalizeMenuItems(db.menuItems),
+      categories: normalizeCatalogCategories(db.catalogCategories),
+      customPages: normalizeCustomPages(db.customPages).filter((p: any) => p.published)
+    });
+  });
+
   app.get('/api/products', (_req, res) => {
     const db = getDatabase();
+    res.setHeader('Cache-Control', 'public, max-age=10, stale-while-revalidate=30');
     res.json(db.products);
   });
 

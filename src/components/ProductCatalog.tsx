@@ -242,6 +242,10 @@ export const ProductCatalog: React.FC = () => {
                     <img
                       src={cardImage}
                       alt={product.imageAlt || product.name}
+                      width={400}
+                      height={400}
+                      loading="lazy"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                     />

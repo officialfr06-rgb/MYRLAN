@@ -431,7 +431,7 @@ export const AdminDashboard: React.FC = () => {
         <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-8 text-center space-y-5 shadow-xs">
           <div className="w-14 h-14 rounded-2xl overflow-hidden shadow-md shadow-blue-900/15 ring-1 ring-blue-700/20 mx-auto bg-blue-700">
             <img
-              src="/src/assets/images/myrlan_parapharmacie_logo_1795507056746.jpg"
+              src="/logo-myrlan.jpg"
               alt="Logo Myrlan"
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover"
@@ -695,7 +695,7 @@ export const AdminDashboard: React.FC = () => {
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-lg overflow-hidden bg-blue-700 ring-1 ring-blue-500/40 shrink-0">
             <img
-              src="/src/assets/images/myrlan_parapharmacie_logo_1795507056746.jpg"
+              src="/logo-myrlan.jpg"
               alt="Logo Myrlan"
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover"
