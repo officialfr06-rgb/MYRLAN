@@ -34,7 +34,7 @@ export const ProductCatalog: React.FC = () => {
     setSelectedProductForDetail
   } = useShop();
 
-  const [sortBy, setSortBy] = useState<'popular' | 'price-asc' | 'price-desc' | 'rating'>('popular');
+  const [sortBy, setSortBy] = useState<'newest' | 'popular' | 'price-asc' | 'price-desc' | 'rating'>('newest');
   const [selectedCardVariants, setSelectedCardVariants] = useState<Record<string, string>>({});
 
   const tagsList = ['Tous', 'Bio', 'Vegan', 'Sans Paraben', 'Promo', 'Best-seller'];
@@ -47,7 +47,9 @@ export const ProductCatalog: React.FC = () => {
 
   const activeSubcategories = React.useMemo(() => {
     if (selectedCategory === 'Tous') return [];
-    const cat = catalogCategories.find(c => c.name === selectedCategory);
+    const cat = catalogCategories.find(
+      c => c.name.trim().toLowerCase() === selectedCategory.trim().toLowerCase()
+    );
     if (!cat) return [];
     return (cat.subcategories || []).filter(s => s.active);
   }, [catalogCategories, selectedCategory]);
@@ -59,10 +61,13 @@ export const ProductCatalog: React.FC = () => {
       product.brand.toLowerCase().includes(searchQuery.toLowerCase()) ||
       product.description.toLowerCase().includes(searchQuery.toLowerCase());
 
-    const matchesCategory = selectedCategory === 'Tous' || product.category === selectedCategory;
+    const matchesCategory =
+      selectedCategory === 'Tous' ||
+      String(product.category || '').trim().toLowerCase() === selectedCategory.trim().toLowerCase();
 
     const matchesSubcategory =
-      selectedSubcategory === 'Toutes' || (product.subcategory || '') === selectedSubcategory;
+      selectedSubcategory === 'Toutes' ||
+      String(product.subcategory || '').trim().toLowerCase() === selectedSubcategory.trim().toLowerCase();
 
     const matchesTag = selectedTag === 'Tous' || product.tags.includes(selectedTag as any);
 
@@ -71,13 +76,15 @@ export const ProductCatalog: React.FC = () => {
     return matchesSearch && matchesCategory && matchesSubcategory && matchesTag && matchesBrand;
   });
 
-  // Sort products
-  const sortedProducts = [...filteredProducts].sort((a, b) => {
-    if (sortBy === 'price-asc') return a.price - b.price;
-    if (sortBy === 'price-desc') return b.price - a.price;
-    if (sortBy === 'rating') return b.rating - a.rating;
-    return b.reviewsCount - a.reviewsCount;
-  });
+  // Sort products ('newest' preserves server array order where newly added products are unshifted to index 0)
+  const sortedProducts = sortBy === 'newest'
+    ? filteredProducts
+    : [...filteredProducts].sort((a, b) => {
+        if (sortBy === 'price-asc') return a.price - b.price;
+        if (sortBy === 'price-desc') return b.price - a.price;
+        if (sortBy === 'rating') return b.rating - a.rating;
+        return b.reviewsCount - a.reviewsCount;
+      });
 
   return (
     <section id="catalog-section" className="max-w-7xl mx-auto px-1 sm:px-6 lg:px-8 py-10 sm:py-16">
@@ -106,6 +113,7 @@ export const ProductCatalog: React.FC = () => {
             onChange={(e) => setSortBy(e.target.value as any)}
             className="w-full sm:w-auto px-3 sm:px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-800 shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-500/30"
           >
+            <option value="newest">Nouveautés</option>
             <option value="popular">Popularité &amp; Avis</option>
             <option value="price-asc">Prix croissant</option>
             <option value="price-desc">Prix décroissant</option>

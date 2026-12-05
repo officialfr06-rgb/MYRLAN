@@ -4,6 +4,7 @@ import { createServer as createViteServer } from 'vite';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import fs from 'fs';
 import crypto from 'crypto';
 import multer from 'multer';
@@ -11,19 +12,70 @@ import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
 import Stripe from 'stripe';
 
-dotenv.config({ path: path.resolve(process.cwd(), '.env'), override: true });
+const appRootDir = path.dirname(fileURLToPath(import.meta.url));
+const dataRootDir =
+  fs.existsSync(path.join(appRootDir, 'server-db.json')) ||
+  !fs.existsSync(path.resolve(process.cwd(), 'server-db.json'))
+    ? appRootDir
+    : process.cwd();
+
+function getEnvCandidatePaths(): string[] {
+  const candidates = [
+    path.join(appRootDir, '.env'),
+    path.resolve(process.cwd(), '.env')
+  ];
+  return Array.from(new Set(candidates));
+}
+
+let lastEnvMtimeSignature = '';
+function loadEnvFiles(force = false) {
+  const paths = getEnvCandidatePaths();
+  let signature = '';
+  const existingPaths: string[] = [];
+  for (const p of paths) {
+    try {
+      if (fs.existsSync(p)) {
+        const st = fs.statSync(p);
+        signature += `${p}:${st.mtimeMs}|`;
+        existingPaths.push(p);
+      }
+    } catch {
+      // ignore stat errors
+    }
+  }
+  if (!force && signature === lastEnvMtimeSignature) {
+    return existingPaths;
+  }
+  lastEnvMtimeSignature = signature;
+  // Load cwd first, then appRootDir so /var/www/myrlane/.env always wins
+  for (const p of existingPaths.slice().reverse()) {
+    dotenv.config({ path: p, override: true });
+  }
+  return existingPaths;
+}
+
+loadEnvFiles(true);
+
+function cleanEnvValue(raw: string | undefined): string {
+  return String(raw || '')
+    .replace(/[\r\n]/g, '')
+    .trim()
+    .replace(/^['"`]+|['"`]+$/g, '')
+    .trim();
+}
 
 // Stripe server-side configuration (secret key never exposed to browser)
 let cachedStripeKey = '';
 let cachedStripeClient: Stripe | null = null;
 
 function getStripeEnvConfig() {
-  const secretKey = String(process.env.STRIPE_SECRET_KEY || '').trim();
-  const publishableKey = String(process.env.STRIPE_PUBLISHABLE_KEY || '').trim();
-  const webhookSecret = String(process.env.STRIPE_WEBHOOK_SECRET || '').trim();
+  loadEnvFiles(false);
+  const secretKey = cleanEnvValue(process.env.STRIPE_SECRET_KEY);
+  const publishableKey = cleanEnvValue(process.env.STRIPE_PUBLISHABLE_KEY);
+  const webhookSecret = cleanEnvValue(process.env.STRIPE_WEBHOOK_SECRET);
 
-  const secretValid = /^(sk|rk)_(test|live)_[A-Za-z0-9]+$/.test(secretKey);
-  const publishableValid = /^pk_(test|live)_[A-Za-z0-9]+$/.test(publishableKey);
+  const secretValid = /^(sk|rk)_(test|live)_[A-Za-z0-9_-]+$/.test(secretKey);
+  const publishableValid = /^pk_(test|live)_[A-Za-z0-9_-]+$/.test(publishableKey);
 
   let mode: 'live' | 'test' | 'unconfigured' = 'unconfigured';
   let misconfiguredReason = '';
@@ -32,7 +84,7 @@ function getStripeEnvConfig() {
     if (!secretKey || !publishableKey) {
       misconfiguredReason = 'Clé publique ou clé secrète Stripe manquante dans le fichier .env.';
     } else if (!secretValid || !publishableValid) {
-      misconfiguredReason = 'Format de clé Stripe invalide (attendu pk_test_/pk_live_ et sk_test_/sk_live_).';
+      misconfiguredReason = 'Format de clé Stripe invalide (attendu pk_test_/pk_live_ et sk_test_/sk_live_/rk_live_).';
     } else {
       const secretIsLive = secretKey.includes('_live_');
       const pubIsLive = publishableKey.startsWith('pk_live_');
@@ -83,12 +135,12 @@ let runtimeSessionSecret = process.env.SESSION_SECRET || '';
 const SESSION_COOKIE_NAME = 'myrlan_session';
 
 // Ensure uploads directory exists on server
-const uploadsDir = path.resolve(process.cwd(), 'uploads');
+const uploadsDir = path.resolve(dataRootDir, 'uploads');
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
 // Private folder for customer Click & Collect Express photos (served only via authenticated ownership checks)
-const expressUploadsDir = path.resolve(process.cwd(), 'uploads_express');
+const expressUploadsDir = path.resolve(dataRootDir, 'uploads_express');
 if (!fs.existsSync(expressUploadsDir)) {
   fs.mkdirSync(expressUploadsDir, { recursive: true });
 }
@@ -144,7 +196,7 @@ const uploadExpressPhoto = multer({
 });
 
 // Server-side database file path
-const dbFilePath = path.resolve(process.cwd(), 'server-db.json');
+const dbFilePath = path.resolve(dataRootDir, 'server-db.json');
 
 // Password hashing helpers (scrypt + random salt)
 function hashPassword(password: string): string {
@@ -7376,7 +7428,7 @@ Policy: ${baseUrl}/confidentialite
   });
 
   // Production static serving vs Vite dev middleware
-  const distPath = path.resolve(process.cwd(), 'dist');
+  const distPath = path.resolve(appRootDir, 'dist');
   const distIndexPath = path.resolve(distPath, 'index.html');
   const isCompiledServer = path.basename(process.argv[1] || '') === 'server.js';
   const useProductionStatic =
@@ -7421,7 +7473,13 @@ Policy: ${baseUrl}/confidentialite
   }
 
   httpServer.listen(Number(PORT), '0.0.0.0', () => {
-    console.log(`Myrlan Server running on http://0.0.0.0:${PORT}`);
+    const stripeCfg = getStripeEnvConfig();
+    console.log(
+      stripeCfg.configured
+        ? `[Stripe] Paiement carte actif (mode ${stripeCfg.mode})`
+        : `[Stripe] Non configuré (${stripeCfg.misconfiguredReason || 'STRIPE_PUBLISHABLE_KEY / STRIPE_SECRET_KEY absentes'})`
+    );
+    console.log(`Myrlan Server running on http://0.0.0.0:${PORT} (data: ${dbFilePath})`);
   });
 }
 
