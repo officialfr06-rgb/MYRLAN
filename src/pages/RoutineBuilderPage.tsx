@@ -215,7 +215,7 @@ export const RoutineBuilderPage: React.FC = () => {
 
   const packUnlocked = selectedProducts.length >= 3;
   const rawSubtotal = selectedProducts.reduce((sum, item) => sum + item.product.price, 0);
-  const discountAmount = packUnlocked ? Number(((rawSubtotal * 10) / 100).toFixed(2)) : 0;
+  const discountAmount = packUnlocked ? Number(((rawSubtotal * 5) / 100).toFixed(2)) : 0;
   const finalPackPrice = Number(Math.max(0, rawSubtotal - discountAmount).toFixed(2));
 
   const pickerCandidates = useMemo(() => {
@@ -251,16 +251,16 @@ export const RoutineBuilderPage: React.FC = () => {
     selectedProducts.forEach(({ product }) => addToCart(product, 1));
     if (packUnlocked) {
       setAppliedPromo({
-        id: 'pack-routine-10',
-        code: 'PACKROUTINE10',
-        discountPercent: 10,
+        id: 'pack-routine-5',
+        code: 'PACKROUTINE5',
+        discountPercent: 5,
         minOrder: 0,
         description: 'Remise Pack Routine Matin / Soir (3+ soins)',
         active: true
       });
-      showToast(`Routine ajoutée au panier avec la remise Pack -10 % (${selectedProducts.length} soins).`);
+      showToast(`Routine ajoutée au panier avec la remise Pack -5 % (${selectedProducts.length} soins).`);
     } else {
-      showToast(`${selectedProducts.length} soin(s) ajouté(s) au panier. Ajoutez 3 soins pour -10 %.`);
+      showToast(`${selectedProducts.length} soin(s) ajouté(s) au panier. Ajoutez 3 soins pour -5 %.`);
     }
     setIsCartOpen(true);
   };
@@ -288,13 +288,13 @@ export const RoutineBuilderPage: React.FC = () => {
             <span aria-hidden="true">·</span>
             <span>Ordre d’application Matin &amp; Soir</span>
             <span aria-hidden="true">·</span>
-            <span>Remise Pack -10 % dès 3 soins</span>
+            <span>Remise Pack -5 % dès 3 soins</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight text-balance">
             Composez votre Routine Matin &amp; Soir sur-mesure
           </h1>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Sélectionnez vos soins étape par étape selon votre sensibilité. Dès 3 produits distincts, la remise Pack Routine de 10 % s’applique automatiquement dans votre panier.
+            Sélectionnez vos soins étape par étape selon votre sensibilité. Dès 3 produits distincts, la remise Pack Routine de 5 % s’applique automatiquement dans votre panier.
           </p>
         </div>
 
@@ -420,7 +420,7 @@ export const RoutineBuilderPage: React.FC = () => {
                       alt={product.name}
                       referrerPolicy="no-referrer"
                       onClick={() => setSelectedProductForDetail(product)}
-                      className="w-20 h-20 rounded-xl object-cover border border-slate-200 shrink-0 cursor-pointer bg-slate-50"
+                      className="w-20 h-20 rounded-xl object-contain p-1 border border-slate-200 shrink-0 cursor-pointer bg-white"
                     />
                     <div className="flex-1 min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
@@ -511,7 +511,7 @@ export const RoutineBuilderPage: React.FC = () => {
                                   src={cand.image}
                                   alt={cand.name}
                                   referrerPolicy="no-referrer"
-                                  className="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0"
+                                  className="w-10 h-10 rounded-lg object-contain p-0.5 bg-white border border-slate-200 shrink-0"
                                 />
                                 <div className="min-w-0">
                                   <div className="text-xs font-bold text-slate-900 truncate">{cand.name}</div>
@@ -554,7 +554,7 @@ export const RoutineBuilderPage: React.FC = () => {
                     : 'bg-amber-50 text-amber-800 border-amber-200'
                 }`}
               >
-                {packUnlocked ? 'Remise -10 % active' : `${Math.max(0, 3 - selectedProducts.length)} soin(s) manquant(s)`}
+                {packUnlocked ? 'Remise -5 % active' : `${Math.max(0, 3 - selectedProducts.length)} soin(s) manquant(s)`}
               </span>
             </div>
 
@@ -565,7 +565,7 @@ export const RoutineBuilderPage: React.FC = () => {
               </div>
               <div className="flex justify-between text-emerald-700 font-semibold">
                 <span>Remise Pack Routine (dès 3 soins)</span>
-                <span>{packUnlocked ? `-${discountAmount.toFixed(2)} € (-10 %)` : '0.00 €'}</span>
+                <span>{packUnlocked ? `-${discountAmount.toFixed(2)} € (-5 %)` : '0.00 €'}</span>
               </div>
               <div className="flex justify-between items-baseline pt-3 border-t border-slate-200">
                 <span className="text-sm font-bold text-slate-900">Total Pack TTC</span>

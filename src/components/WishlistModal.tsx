@@ -43,7 +43,7 @@ export const WishlistModal: React.FC = () => {
                   onClick={() => { setSelectedProductForDetail(product); setIsWishlistOpen(false); }}
                   className="flex items-center gap-4 cursor-pointer flex-1"
                 >
-                  <img src={product.image} alt={product.name} className="w-16 h-16 object-cover rounded-xl border" />
+                  <img src={product.image} alt={product.name} className="w-16 h-16 object-contain bg-white p-1 rounded-xl border" />
                   <div>
                     <div className="text-[10px] font-bold text-blue-700 uppercase">{product.brand}</div>
                     <h4 className="font-bold text-gray-900 text-sm hover:text-blue-600 transition-colors">{product.name}</h4>

@@ -57,6 +57,7 @@ interface VariantDraft {
   price: string;
   stock: string;
   image: string;
+  ean: string;
   sku: string;
 }
 
@@ -164,6 +165,7 @@ function productToFormState(p: Product): FormState {
           price: v.price !== undefined && v.price !== null ? String(v.price) : '',
           stock: String(v.stock ?? 0),
           image: v.image || '',
+          ean: v.ean || '',
           sku: v.sku || ''
         }))
       : [],
@@ -361,6 +363,7 @@ export const AdminProductFormModal: React.FC<AdminProductFormModalProps> = ({
               : {}),
             stock: Math.max(0, parseInt(v.stock, 10) || 0),
             ...(v.image.trim() ? { image: v.image.trim() } : {}),
+            ...(v.ean.replace(/\s+/g, '').trim() ? { ean: v.ean.replace(/\s+/g, '').trim() } : {}),
             ...(v.sku.trim() ? { sku: v.sku.trim() } : {})
           };
         });
@@ -756,6 +759,7 @@ export const AdminProductFormModal: React.FC<AdminProductFormModalProps> = ({
                           price: form.price || '',
                           stock: '10',
                           image: '',
+                          ean: '',
                           sku: ''
                         };
                         setForm(prev => ({
@@ -932,7 +936,24 @@ export const AdminProductFormModal: React.FC<AdminProductFormModalProps> = ({
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-600 mb-0.5">Code-barres / EAN</label>
+                              <input
+                                type="text"
+                                inputMode="numeric"
+                                value={variant.ean}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setForm(prev => ({
+                                    ...prev,
+                                    variants: prev.variants.map((item, idx) => idx === vIdx ? { ...item, ean: val } : item)
+                                  }));
+                                }}
+                                placeholder={form.ean || 'Ex: 3337875597388'}
+                                className="w-full px-2.5 py-1.5 border border-blue-200 bg-blue-50/30 rounded-lg text-xs font-mono"
+                              />
+                            </div>
                             <div>
                               <label className="block text-[11px] font-semibold text-slate-600 mb-0.5">Stock variante</label>
                               <input
@@ -1063,7 +1084,7 @@ export const AdminProductFormModal: React.FC<AdminProductFormModalProps> = ({
                         src={form.image}
                         alt={form.imageAlt || form.name || 'Aperçu produit'}
                         referrerPolicy="no-referrer"
-                        className="w-16 h-16 rounded-lg object-cover border border-slate-200 bg-white shrink-0"
+                        className="w-16 h-16 rounded-lg object-contain p-1 border border-slate-200 bg-white shrink-0"
                       />
                     ) : (
                       <div className="w-16 h-16 rounded-lg border border-dashed border-slate-300 bg-white flex items-center justify-center text-slate-400 shrink-0">
@@ -1141,7 +1162,7 @@ export const AdminProductFormModal: React.FC<AdminProductFormModalProps> = ({
                       <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 pt-1">
                         {form.galleryImages.map((imgUrl, gIdx) => (
                           <div key={gIdx} className="relative group aspect-square rounded-lg border border-slate-200 overflow-hidden bg-white">
-                            <img src={imgUrl} alt={`Galerie ${gIdx + 1}`} className="w-full h-full object-cover" />
+                            <img src={imgUrl} alt={`Galerie ${gIdx + 1}`} className="w-full h-full object-contain p-1 bg-white" />
                             <button
                               type="button"
                               onClick={() => {

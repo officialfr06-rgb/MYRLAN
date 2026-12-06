@@ -44,7 +44,7 @@ export const CompareBar: React.FC = () => {
                   src={product.image}
                   alt={product.name}
                   referrerPolicy="no-referrer"
-                  className="w-7 h-7 rounded-lg object-cover bg-white shrink-0"
+                  className="w-7 h-7 rounded-lg object-contain p-0.5 bg-white shrink-0"
                 />
                 <span className="text-[11px] font-semibold text-slate-800 truncate">
                   {product.name}

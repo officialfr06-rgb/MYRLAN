@@ -6,7 +6,7 @@ import {
   getPaymentMethodPdfLabel,
   isOrderInvoiceReady
 } from './shipping';
-import { formatVariantInlineLabel, getEffectiveProductPrice } from './productVariants';
+import { formatVariantInlineLabel, getEffectiveProductEan, getEffectiveProductPrice } from './productVariants';
 
 export function downloadOrderInvoicePdf(order: Order): boolean {
   if (!isOrderInvoiceReady(order)) {
@@ -29,7 +29,7 @@ export function downloadOrderInvoicePdf(order: Order): boolean {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.text('Myrlan Parapharmacie - 6 boulevard Général Leclerc, 83300 Draguignan', marginX, 21);
-  doc.text('RCS Draguignan 984 231 092 - TVA Intracommunautaire FR32984231092', marginX, 26);
+  doc.text('RCS Draguignan 984 231 092 - TVA FR32984231092 - Tel : 09 50 31 64 17 - myrlan@myrlan.com', marginX, 26);
 
   const invoiceNum = order.invoiceNumber || `FAC-${order.id}`;
   doc.setFont('helvetica', 'bold');
@@ -123,9 +123,10 @@ export function downloadOrderInvoicePdf(order: Order): boolean {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(100, 116, 139);
+    const effectiveEan = getEffectiveProductEan(item.product, item.selectedVariant) || '-';
     const subtitle = varLabel
-      ? `EAN : ${item.selectedVariant?.sku || item.product?.ean || '-'} | ${varLabel}`
-      : `EAN : ${item.product?.ean || '-'}`;
+      ? `EAN : ${effectiveEan} | ${varLabel}`
+      : `EAN : ${effectiveEan}`;
     doc.text(subtitle.slice(0, 88), marginX + 3, y + 4);
 
     doc.setTextColor(15, 23, 42);

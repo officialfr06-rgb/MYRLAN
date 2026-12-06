@@ -99,7 +99,9 @@ export const ContactPage: React.FC = () => {
                 <Phone className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                 <div>
                   <div className="font-bold text-gray-900">Téléphone Service Client</div>
-                  <p className="font-mono text-sm font-bold text-blue-900">04 78 00 42 18</p>
+                  <a href="tel:+33950316417" className="font-mono text-sm font-bold text-blue-900 hover:underline">
+                    09 50 31 64 17
+                  </a>
                 </div>
               </div>
 
@@ -107,7 +109,9 @@ export const ContactPage: React.FC = () => {
                 <Mail className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                 <div>
                   <div className="font-bold text-gray-900">Messagerie Client</div>
-                  <p>myrlan@myrlan.com</p>
+                  <a href="mailto:myrlan@myrlan.com" className="text-blue-900 hover:underline">
+                    myrlan@myrlan.com
+                  </a>
                 </div>
               </div>
             </div>

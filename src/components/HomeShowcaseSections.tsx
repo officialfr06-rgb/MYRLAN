@@ -245,7 +245,7 @@ export const HomeShowcaseSections: React.FC = () => {
               <button
                 type="button"
                 onClick={() => scrollToCatalogWithCategory('Compléments alimentaires')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-white hover:bg-[#0B3568] text-[#0B3568] hover:text-white text-xs sm:text-sm font-bold rounded-full shadow-sm border border-[#BBDDF8] transition-all duration-150 hover:-translate-y-0.5 whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#0B3568] via-[#1565C0] to-[#1E88E5] hover:from-[#082850] hover:via-[#0F52A3] hover:to-[#1677CE] text-white text-xs sm:text-sm font-bold rounded-full shadow-md shadow-blue-900/20 transition-all duration-150 hover:-translate-y-0.5 whitespace-nowrap"
               >
                 <span>Découvrir</span>
                 <ArrowRight className="w-4 h-4 shrink-0" />
@@ -369,7 +369,7 @@ export const HomeShowcaseSections: React.FC = () => {
                           onClick={() => addToCart(product, 1, defaultVar)}
                           aria-label={`Ajouter ${product.name} au panier`}
                           title={stock > 0 ? 'Ajouter au panier' : 'Rupture de stock'}
-                          className="w-8 h-8 rounded-full bg-[#EDF5FD] hover:bg-[#0B3568] text-[#0B3568] hover:text-white disabled:opacity-40 flex items-center justify-center transition-colors shrink-0"
+                          className="w-8 h-8 rounded-full bg-gradient-to-r from-[#0B3568] via-[#1565C0] to-[#1E88E5] hover:from-[#082850] hover:via-[#0F52A3] hover:to-[#1677CE] text-white disabled:opacity-40 flex items-center justify-center shadow-xs transition-all shrink-0"
                         >
                           <ShoppingBag className="w-3.5 h-3.5" />
                         </button>

@@ -343,12 +343,12 @@ export const DiagnosticPage: React.FC = () => {
                   className="bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col justify-between"
                 >
                   <div>
-                    <div className="aspect-[4/3] bg-slate-50 border-b border-slate-100 overflow-hidden">
+                    <div className="aspect-[4/3] bg-white p-3 border-b border-slate-100 overflow-hidden flex items-center justify-center">
                       <img
                         src={item.product.image}
                         alt={item.product.name}
                         referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-contain"
                       />
                     </div>
                     <div className="p-5 space-y-2.5">

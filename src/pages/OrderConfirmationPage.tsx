@@ -10,7 +10,7 @@ import {
   getPaymentMethodLabel,
   isOrderInvoiceReady
 } from '../utils/shipping';
-import { formatVariantInlineLabel, getEffectiveProductPrice } from '../utils/productVariants';
+import { formatVariantInlineLabel, getEffectiveProductEan, getEffectiveProductPrice } from '../utils/productVariants';
 
 export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }) => {
   const { myOrders, orders, navigate } = useShop();
@@ -117,6 +117,7 @@ export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }
             <div className="text-xs text-gray-600">Myrlan Parapharmacie — RCS Draguignan 984 231 092</div>
             <div className="text-xs text-gray-600">6 boulevard Général Leclerc, 83300 Draguignan, France</div>
             <div className="text-xs text-gray-600">TVA Intracommunautaire : FR32984231092</div>
+            <div className="text-xs text-gray-600">Tél : 09 50 31 64 17 • myrlan@myrlan.com</div>
           </div>
 
           <div className="sm:text-right space-y-1">
@@ -191,7 +192,7 @@ export const OrderConfirmationPage: React.FC<{ orderId: string }> = ({ orderId }
                     <td className="p-3">
                       <div className="font-bold text-gray-900">{item.product.name}</div>
                       <div className="text-[11px] text-gray-500">
-                        {item.product.brand} • EAN {item.selectedVariant?.sku || item.product.ean}
+                        {item.product.brand} • EAN {getEffectiveProductEan(item.product, item.selectedVariant)}
                       </div>
                       {varLabel && (
                         <div className="text-[11px] text-slate-600 flex items-center gap-1.5 mt-0.5">

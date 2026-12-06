@@ -131,7 +131,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ previewConfig, isPreview
                 <button
                   type="button"
                   onClick={currentSlide.onCta}
-                  className="inline-flex items-center gap-2.5 px-6 py-3 bg-[#0B3568] hover:bg-[#082850] text-white text-sm font-bold rounded-full shadow-md shadow-blue-950/15 transition-transform duration-150 hover:-translate-y-0.5 whitespace-nowrap"
+                  className="inline-flex items-center gap-2.5 px-6 py-3 bg-gradient-to-r from-[#0B3568] via-[#1565C0] to-[#1E88E5] hover:from-[#082850] hover:via-[#0F52A3] hover:to-[#1677CE] text-white text-sm font-bold rounded-full shadow-md shadow-blue-900/20 transition-all duration-150 hover:-translate-y-0.5 whitespace-nowrap"
                 >
                   <span>{currentSlide.ctaLabel}</span>
                   <ArrowRight className="w-4 h-4 shrink-0" />

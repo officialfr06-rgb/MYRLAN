@@ -7,6 +7,7 @@ export interface ProductVariant {
   price?: number;
   stock: number;
   image?: string;
+  ean?: string;
   sku?: string;
 }
 

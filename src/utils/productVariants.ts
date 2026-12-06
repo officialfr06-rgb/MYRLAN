@@ -59,6 +59,17 @@ export function getEffectiveProductImage(product: Product, variant?: ProductVari
   return product.image;
 }
 
+export function getEffectiveProductEan(
+  product?: Partial<Product>,
+  variant?: Partial<ProductVariant>
+): string {
+  const varEan = String(variant?.ean || '').trim();
+  if (varEan) return varEan;
+  const varSku = String(variant?.sku || '').trim();
+  if (varSku) return varSku;
+  return String(product?.ean || '').trim();
+}
+
 export function getCartLineKey(productId: string, variantId?: string): string {
   return variantId ? `${productId}::${variantId}` : productId;
 }

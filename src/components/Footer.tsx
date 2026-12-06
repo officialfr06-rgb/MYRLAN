@@ -51,18 +51,18 @@ export const Footer: React.FC = () => {
   };
 
   return (
-    <footer className="bg-blue-950 text-blue-100 border-t border-blue-900 pt-16 pb-12 mt-20 print:hidden">
+    <footer className="bg-gradient-to-br from-[#07264D] via-[#0B3568] to-[#1565C0] text-blue-100 border-t border-blue-600/40 pt-16 pb-12 mt-20 print:hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
 
         {/* Newsletter box */}
-        <div className="bg-gradient-to-r from-blue-900 to-sky-900 rounded-2xl sm:rounded-3xl p-5 sm:p-8 border border-blue-800/80 flex flex-col lg:flex-row items-center justify-between gap-6 sm:gap-8">
+        <div className="bg-white/10 backdrop-blur-xs rounded-2xl sm:rounded-3xl p-5 sm:p-8 border border-white/20 flex flex-col lg:flex-row items-center justify-between gap-6 sm:gap-8">
           <div className="space-y-2 text-center lg:text-left">
             <h3 className="text-xl sm:text-2xl font-black text-white">Rejoignez la communauté Myrlan</h3>
-            <p className="text-blue-200 text-sm">Recevez nos conseils d'experts en parapharmacie, ventes privées et -10% sur votre première commande.</p>
+            <p className="text-sky-100/90 text-sm">Recevez nos conseils d'experts en parapharmacie, ventes privées et -10% sur votre première commande.</p>
           </div>
           <form onSubmit={handleNewsletter} className="flex flex-col sm:flex-row w-full lg:w-auto gap-2.5 sm:gap-2">
             <div className="relative flex-1 lg:w-80 min-w-0">
-              <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-blue-400">
+              <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-sky-200">
                 <Mail className="w-4 h-4" />
               </span>
               <input
@@ -71,13 +71,13 @@ export const Footer: React.FC = () => {
                 value={newsletterEmail}
                 onChange={(e) => setNewsletterEmail(e.target.value)}
                 placeholder="Votre adresse email..."
-                className="w-full pl-10 pr-4 py-3 bg-blue-950/80 border border-blue-700 rounded-xl text-sm text-white placeholder-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                className="w-full pl-10 pr-4 py-3 bg-[#07264D]/70 border border-white/25 rounded-xl text-sm text-white placeholder-sky-200/70 focus:outline-none focus:ring-2 focus:ring-sky-300"
               />
             </div>
             <button
               type="submit"
               disabled={isSubscribing}
-              className="px-6 py-3 bg-amber-400 hover:bg-amber-500 disabled:opacity-60 text-blue-950 font-bold rounded-xl text-sm transition-all shadow-md shrink-0"
+              className="px-6 py-3 bg-gradient-to-r from-[#1677CE] via-[#1E88E5] to-[#38BDF8] hover:from-[#1262AC] hover:via-[#1677CE] hover:to-[#0EA5E9] disabled:opacity-60 text-white font-bold rounded-xl text-sm transition-all shadow-md shrink-0"
             >
               {isSubscribing ? 'Envoi...' : "S'inscrire"}
             </button>
@@ -105,8 +105,18 @@ export const Footer: React.FC = () => {
             <p className="text-xs text-blue-300 leading-relaxed">
               Votre parapharmacie en ligne de confiance. Large sélection de produits de dermo-cosmétique, beauté, hygiène, bio et compléments alimentaires au meilleur prix.
             </p>
-            <div className="text-xs text-blue-400 font-medium">
-              6 boulevard Général Leclerc, 83300 Draguignan • Parapharmacie
+            <div className="text-xs text-sky-200 font-medium space-y-1">
+              <div>6 boulevard Général Leclerc, 83300 Draguignan • Parapharmacie</div>
+              <div>
+                Tél :{' '}
+                <a href="tel:+33950316417" className="text-white font-semibold hover:underline tabular-nums">
+                  09 50 31 64 17
+                </a>{' '}
+                •{' '}
+                <a href="mailto:myrlan@myrlan.com" className="text-white font-semibold hover:underline">
+                  myrlan@myrlan.com
+                </a>
+              </div>
             </div>
           </div>
 
@@ -125,7 +135,7 @@ export const Footer: React.FC = () => {
           <div>
             <h4 className="font-bold text-white text-sm uppercase tracking-wider mb-4">Service Client &amp; Conseils</h4>
             <ul className="space-y-2.5 text-xs text-blue-300">
-              <li><button onClick={() => navigate('/routine')} className="hover:text-white transition-colors text-left">Créateur de Routine (-10%)</button></li>
+              <li><button onClick={() => navigate('/routine')} className="hover:text-white transition-colors text-left">Créateur de Routine (-5%)</button></li>
               <li><button onClick={() => navigate('/click-collect-express')} className="hover:text-white transition-colors text-left">Click &amp; Collect Express Photo/Liste</button></li>
               <li><button onClick={() => navigate('/diagnostic')} className="hover:text-white transition-colors text-left">Diagnostic Peau &amp; Bien-être</button></li>
               <li><button onClick={() => navigate('/rendez-vous')} className="hover:text-white transition-colors text-left">Prendre RDV Conseil</button></li>

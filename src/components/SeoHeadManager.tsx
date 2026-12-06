@@ -22,8 +22,8 @@ const ROUTE_SEO_META: Record<string, { title: string; description: string }> = {
     description: 'Répondez à 4 questions simples et obtenez votre routine dermo-cosmétique et bien-être recommandée par nos conseillers parapharmacie.'
   },
   '/routine': {
-    title: 'Créateur de Routine Matin & Soir (-10% Pack) | Myrlan Parapharmacie',
-    description: 'Composez votre routine visage ou bien-être étape par étape (3 produits ou plus) avec ordre d’application imprimable et remise automatique de -10%.'
+    title: 'Créateur de Routine Matin & Soir (-5% Pack) | Myrlan Parapharmacie',
+    description: 'Composez votre routine visage ou bien-être étape par étape (3 produits ou plus) avec ordre d’application imprimable et remise automatique de -5%.'
   },
   '/click-collect-express': {
     title: 'Click & Collect Express sur Photo ou Liste à Draguignan | Myrlan',
@@ -262,7 +262,7 @@ export const SeoHeadManager: React.FC = () => {
           postalCode: '83300',
           addressCountry: 'FR'
         },
-        telephone: '+33478004218'
+        telephone: '+33950316417'
       });
     } else {
       upsertJsonLd('myrlan-jsonld-pharmacy', null);

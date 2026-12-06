@@ -47,7 +47,7 @@ const FEATURE_SECTIONS: FeatureSection[] = [
         detail: 'Onglets Tous / Actifs clés / Vigilance, barre de recherche interne et indicateurs Sans parfum, Sans sulfates, Sans huiles essentielles, grossesse et peau sensible.'
       },
       {
-        label: 'Passerelle Routine (-10 %)',
+        label: 'Passerelle Routine (-5 %)',
         detail: 'Bouton d’ajout direct vers le Créateur de Routine avec pré-sélection du produit consulté.'
       }
     ]
@@ -57,7 +57,7 @@ const FEATURE_SECTIONS: FeatureSection[] = [
     items: [
       {
         label: 'Créateur de Routine Matin / Soir (/routine)',
-        detail: 'Configurateur 4 étapes Visage ou 3 étapes Cure & Bien-être, filtrage par tolérance, protocole d’application imprimable et remise automatique PACKROUTINE10 (-10 %) dès 3 articles distincts.'
+        detail: 'Configurateur 4 étapes Visage ou 3 étapes Cure & Bien-être, filtrage par tolérance, protocole d’application imprimable et remise automatique PACKROUTINE5 (-5 %) dès 3 articles distincts.'
       },
       {
         label: 'Click & Collect Express Photo / Liste (/click-collect-express)',
@@ -194,7 +194,7 @@ export function downloadSiteFeaturesPdf(): void {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   const introLines = doc.splitTextToSize(
-    'Ce document présente l’ensemble des modules opérationnels de la plateforme Myrlan Parapharmacie : expérience e-commerce, outils différenciants (Décodeur INCI, Créateur de Routine -10%, Click & Collect Express Photo/Liste) et back-office complet de gestion.',
+    'Ce document présente l’ensemble des modules opérationnels de la plateforme Myrlan Parapharmacie : expérience e-commerce, outils différenciants (Décodeur INCI, Créateur de Routine -5%, Click & Collect Express Photo/Liste) et back-office complet de gestion.',
     maxWidth - 8
   );
   doc.text(introLines, marginX + 4, y + 6);

@@ -2,7 +2,7 @@ import React from 'react';
 import {
   ShoppingBag, Heart, Sparkles, MessageCircle,
   Package, ShieldCheck, Search, User, Settings, Store, Menu, X, ChevronDown,
-  Truck, Headphones, Mail, MapPin
+  Truck, Headphones, Mail, MapPin, Phone
 } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { useBodyScrollLock } from '../utils/scrollLock';
@@ -99,46 +99,53 @@ export const Navbar: React.FC = () => {
   return (
     <>
     <header className="sticky top-0 z-40 bg-white border-b border-slate-200/80 shadow-xs print:hidden">
-      {/* Slim Navy Utility Strip (Desktop) */}
-      <div className="hidden md:block bg-[#0B3568] text-white/95 text-[11px] font-medium">
+      {/* Slim Blue Gradient Utility Strip (Desktop) */}
+      <div className="hidden md:block bg-gradient-to-r from-[#0B3568] via-[#1565C0] to-[#1E88E5] text-white/95 text-[11px] font-medium">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-5 min-w-0">
+          <div className="flex items-center gap-4 min-w-0">
+            <a
+              href="tel:+33950316417"
+              className="inline-flex items-center gap-1.5 hover:text-sky-100 transition-colors whitespace-nowrap font-semibold tabular-nums"
+            >
+              <Phone className="w-3.5 h-3.5 text-sky-200 shrink-0" />
+              <span>09 50 31 64 17</span>
+            </a>
+            <span className="h-3 w-px bg-white/25" aria-hidden="true" />
             <button
               type="button"
               onClick={() => navigate('/contact')}
-              className="inline-flex items-center gap-1.5 hover:text-sky-200 transition-colors whitespace-nowrap"
+              className="hidden lg:inline-flex items-center gap-1.5 hover:text-sky-100 transition-colors whitespace-nowrap"
             >
-              <MapPin className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+              <MapPin className="w-3.5 h-3.5 text-sky-200 shrink-0" />
               <span>Draguignan · Click &amp; Collect</span>
             </button>
-            <span className="h-3 w-px bg-white/20" aria-hidden="true" />
-            <button
-              type="button"
-              onClick={() => navigate('/contact')}
-              className="inline-flex items-center gap-1.5 hover:text-sky-200 transition-colors whitespace-nowrap"
+            <span className="hidden lg:inline-block h-3 w-px bg-white/25" aria-hidden="true" />
+            <a
+              href="mailto:myrlan@myrlan.com"
+              className="inline-flex items-center gap-1.5 hover:text-sky-100 transition-colors whitespace-nowrap"
             >
-              <Mail className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+              <Mail className="w-3.5 h-3.5 text-sky-200 shrink-0" />
               <span>myrlan@myrlan.com</span>
-            </button>
+            </a>
           </div>
 
-          <div className="flex items-center gap-5 shrink-0">
+          <div className="flex items-center gap-4 shrink-0">
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-              <Truck className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+              <Truck className="w-3.5 h-3.5 text-sky-200 shrink-0" />
               <span>Livraison rapide</span>
             </span>
-            <span className="h-3 w-px bg-white/20" aria-hidden="true" />
+            <span className="h-3 w-px bg-white/25" aria-hidden="true" />
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-              <ShieldCheck className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+              <ShieldCheck className="w-3.5 h-3.5 text-sky-200 shrink-0" />
               <span>Paiement 100% sécurisé</span>
             </span>
-            <span className="h-3 w-px bg-white/20" aria-hidden="true" />
+            <span className="h-3 w-px bg-white/25" aria-hidden="true" />
             <button
               type="button"
               onClick={() => setIsChatOpen(true)}
-              className="inline-flex items-center gap-1.5 hover:text-sky-200 transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 hover:text-sky-100 transition-colors whitespace-nowrap"
             >
-              <Headphones className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+              <Headphones className="w-3.5 h-3.5 text-sky-200 shrink-0" />
               <span>Service client à votre écoute</span>
             </button>
           </div>
@@ -208,7 +215,7 @@ export const Navbar: React.FC = () => {
               <button
                 type="submit"
                 aria-label="Rechercher"
-                className="absolute right-0 inset-y-0 px-4 bg-[#0B3568] hover:bg-[#082850] text-white rounded-r-full flex items-center justify-center transition-colors"
+                className="absolute right-0 inset-y-0 px-4 bg-gradient-to-r from-[#0B3568] via-[#1565C0] to-[#1E88E5] hover:from-[#082850] hover:via-[#0F52A3] hover:to-[#1677CE] text-white rounded-r-full flex items-center justify-center transition-all"
               >
                 <Search className="w-4 h-4" />
               </button>
@@ -337,9 +344,9 @@ export const Navbar: React.FC = () => {
                   onClick={() => handleMenuNavigation(link)}
                   className={
                     isPrimaryCatalogBtn
-                      ? 'px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-colors inline-flex items-center gap-2 bg-[#0B3568] hover:bg-[#082850] text-white shadow-xs'
+                      ? 'px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all inline-flex items-center gap-2 bg-gradient-to-r from-[#0B3568] via-[#1565C0] to-[#1E88E5] hover:from-[#082850] hover:via-[#0F52A3] hover:to-[#1677CE] text-white shadow-sm'
                       : isPromotionsBtn
-                        ? 'px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-colors inline-flex items-center gap-1.5 bg-[#0B3568] hover:bg-[#1677CE] text-white shadow-xs'
+                        ? 'px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all inline-flex items-center gap-1.5 bg-gradient-to-r from-[#0B3568] via-[#1565C0] to-[#1E88E5] hover:from-[#082850] hover:via-[#0F52A3] hover:to-[#1677CE] text-white shadow-sm'
                         : `px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors inline-flex items-center gap-1 ${
                             active
                               ? 'text-[#1677CE] bg-[#EDF5FD]'

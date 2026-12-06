@@ -12,6 +12,7 @@ import { decodeProductInci } from '../utils/inciDecoder';
 import { formatWeight, getProductEffectiveWeightGrams } from '../utils/shipping';
 import {
   getDefaultVariant,
+  getEffectiveProductEan,
   getEffectiveProductImage,
   getEffectiveProductPrice,
   getEffectiveProductStock,
@@ -64,6 +65,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
 
   const effectivePrice = getEffectiveProductPrice(product, activeVariant);
   const effectiveStock = getEffectiveProductStock(product, activeVariant);
+  const effectiveEan = getEffectiveProductEan(product, activeVariant);
   const activeAttrs = getVariantAttributes(product, activeVariant);
   const displayedImage = manualImage || getEffectiveProductImage(product, activeVariant);
 
@@ -194,12 +196,12 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
 
           {/* Left Column: Image */}
           <div className="lg:col-span-6 space-y-4 lg:sticky lg:top-28">
-            <div className="relative aspect-square rounded-3xl overflow-hidden bg-gray-50 border border-gray-100 group flex items-center justify-center">
+            <div className="relative aspect-square rounded-3xl overflow-hidden bg-white p-4 sm:p-6 border border-gray-100 group flex items-center justify-center">
               <img
                 src={displayedImage}
                 alt={product.imageAlt || product.name}
                 referrerPolicy="no-referrer"
-                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
+                className="w-full h-full object-contain object-center group-hover:scale-105 transition-transform duration-700"
               />
 
               {product.tags.length > 0 && (
@@ -235,7 +237,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
                         : 'border-gray-200 hover:border-gray-400'
                     }`}
                   >
-                    <img src={thumb} alt={`${product.name} vue ${idx + 1}`} className="w-full h-full object-cover" />
+                    <img src={thumb} alt={`${product.name} vue ${idx + 1}`} className="w-full h-full object-contain bg-white p-1" />
                   </button>
                 ))}
               </div>
@@ -384,6 +386,11 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
                               <div className="text-[11px] text-slate-500 truncate">
                                 {[v.variety, v.model].filter(Boolean).join(' · ')}
                               </div>
+                              {(v.ean || v.sku) && (
+                                <div className="text-[10px] font-mono text-slate-400 truncate mt-0.5">
+                                  EAN : {v.ean || v.sku}
+                                </div>
+                              )}
                             </div>
                           </div>
                           <div className="text-right shrink-0 tabular-nums">
@@ -499,7 +506,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="p-4 rounded-2xl bg-blue-950/70 border border-blue-800 space-y-1">
               <div className="flex items-center gap-2 text-sky-300 text-xs font-bold"><Barcode className="w-4 h-4" /> Code EAN</div>
-              <div className="text-base font-black text-white font-mono">{activeVariant?.sku || product.ean}</div>
+              <div className="text-base font-black text-white font-mono">{effectiveEan}</div>
             </div>
             <div className="p-4 rounded-2xl bg-blue-950/70 border border-blue-800 space-y-1">
               <div className="flex items-center gap-2 text-sky-300 text-xs font-bold"><Sparkles className="w-4 h-4" /> Variété</div>
@@ -582,7 +589,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
                 onClick={() => navigate(`/routine?productId=${encodeURIComponent(product.id)}`)}
                 className="px-3.5 py-2 bg-slate-900 hover:bg-blue-800 text-white text-xs font-semibold rounded-xl whitespace-nowrap"
               >
-                Intégrer à ma routine (-10%)
+                Intégrer à ma routine (-5%)
               </button>
               <button
                 type="button"
@@ -816,8 +823,8 @@ export const ProductPage: React.FC<ProductPageProps> = ({ product, onBack }) => 
                   className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs hover:shadow-lg transition-all cursor-pointer group p-4 space-y-3 flex flex-col justify-between"
                 >
                   <div>
-                    <div className="aspect-square rounded-xl overflow-hidden bg-gray-50 mb-3">
-                      <img src={rel.image} alt={rel.name} referrerPolicy="no-referrer" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                    <div className="aspect-square rounded-xl overflow-hidden bg-white p-2.5 mb-3 flex items-center justify-center">
+                      <img src={rel.image} alt={rel.name} referrerPolicy="no-referrer" className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500" />
                     </div>
                     <div className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">{rel.brand}</div>
                     <h4 className="font-bold text-gray-900 text-xs line-clamp-2">{rel.name}</h4>

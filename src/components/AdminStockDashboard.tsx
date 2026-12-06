@@ -297,7 +297,13 @@ export const AdminStockDashboard: React.FC<AdminStockDashboardProps> = ({
           !q ||
           p.name.toLowerCase().includes(q) ||
           p.brand.toLowerCase().includes(q) ||
-          p.ean.includes(q);
+          p.ean.includes(q) ||
+          (Array.isArray(p.variants) &&
+            p.variants.some(
+              v =>
+                String(v.ean || '').toLowerCase().includes(q) ||
+                String(v.sku || '').toLowerCase().includes(q)
+            ));
 
         return matchTab && matchCat && matchSearch;
       });
@@ -737,7 +743,7 @@ export const AdminStockDashboard: React.FC<AdminStockDashboardProps> = ({
                           src={p.image}
                           alt={p.name}
                           referrerPolicy="no-referrer"
-                          className="w-9 h-9 rounded-lg object-cover border border-slate-200 shrink-0"
+                          className="w-9 h-9 rounded-lg object-contain bg-white p-0.5 border border-slate-200 shrink-0"
                         />
                         <div className="min-w-0">
                           <div className="font-semibold text-slate-900 truncate max-w-[230px]">

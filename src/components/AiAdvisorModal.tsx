@@ -147,7 +147,7 @@ Cette routine va restaurer l'éclat de votre peau tout en respectant sa sensibil
                   {products.slice(0, 2).map(prod => (
                     <div key={prod.id} className="bg-white p-3 rounded-xl border border-blue-200 flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <img src={prod.image} alt={prod.name} className="w-10 h-10 object-cover rounded-lg" />
+                        <img src={prod.image} alt={prod.name} className="w-10 h-10 object-contain bg-white p-0.5 rounded-lg border border-slate-100 shrink-0" />
                         <div>
                           <div className="font-bold text-xs text-gray-900 line-clamp-1">{prod.name}</div>
                           <div className="text-xs font-black text-blue-700">{prod.price.toFixed(2)} €</div>

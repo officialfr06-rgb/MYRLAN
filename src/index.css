@@ -6,3 +6,30 @@ body,
   max-width: 100%;
   overflow-x: clip;
 }
+
+/* Unified Myrlan blue gradient for all primary blue action buttons across the site */
+button[class*="bg-blue-600"],
+button[class*="bg-blue-700"],
+button[class*="bg-blue-800"],
+button[class*="bg-blue-900"],
+button[class*="bg-[#0B3568]"],
+a[class*="bg-blue-600"],
+a[class*="bg-blue-700"],
+a[class*="bg-blue-800"],
+a[class*="bg-blue-900"] {
+  background-image: linear-gradient(135deg, #0b3568 0%, #1565c0 55%, #1e88e5 100%);
+  transition: filter 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+button[class*="bg-blue-600"]:hover:not(:disabled),
+button[class*="bg-blue-700"]:hover:not(:disabled),
+button[class*="bg-blue-800"]:hover:not(:disabled),
+button[class*="bg-blue-900"]:hover:not(:disabled),
+button[class*="bg-[#0B3568]"]:hover:not(:disabled),
+a[class*="bg-blue-600"]:hover,
+a[class*="bg-blue-700"]:hover,
+a[class*="bg-blue-800"]:hover,
+a[class*="bg-blue-900"]:hover {
+  background-image: linear-gradient(135deg, #082850 0%, #0f52a3 55%, #1677ce 100%);
+  filter: brightness(1.04);
+}

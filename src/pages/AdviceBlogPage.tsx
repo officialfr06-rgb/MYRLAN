@@ -266,7 +266,7 @@ export const AdviceBlogPage: React.FC = () => {
                           onClick={() => setSelectedProductForDetail(prod)}
                           className="cursor-pointer space-y-2"
                         >
-                          <img src={prod.image} alt={prod.name} className="w-full aspect-square object-cover rounded-xl bg-white" />
+                          <img src={prod.image} alt={prod.name} className="w-full aspect-square object-contain p-2 rounded-xl bg-white" />
                           <div className="text-[10px] font-bold text-blue-700 uppercase">{prod.brand}</div>
                           <h4 className="font-bold text-gray-900 text-xs line-clamp-2">{prod.name}</h4>
                         </div>

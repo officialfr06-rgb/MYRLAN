@@ -42,7 +42,7 @@ import {
   getPaymentMethodShortLabel,
   isOrderInvoiceReady
 } from '../utils/shipping';
-import { formatVariantInlineLabel, getEffectiveProductPrice } from '../utils/productVariants';
+import { formatVariantInlineLabel, getEffectiveProductEan, getEffectiveProductPrice } from '../utils/productVariants';
 
 type AdminTab =
   | 'overview'
@@ -381,11 +381,18 @@ export const AdminDashboard: React.FC = () => {
   // Filtered lists
   const filteredInventory = useMemo(() => {
     return products.filter(p => {
+      const invQ = inventorySearch.trim().toLowerCase();
       const matchSearch =
-        !inventorySearch ||
-        p.name.toLowerCase().includes(inventorySearch.toLowerCase()) ||
-        p.brand.toLowerCase().includes(inventorySearch.toLowerCase()) ||
-        p.ean.includes(inventorySearch);
+        !invQ ||
+        p.name.toLowerCase().includes(invQ) ||
+        p.brand.toLowerCase().includes(invQ) ||
+        p.ean.toLowerCase().includes(invQ) ||
+        (Array.isArray(p.variants) &&
+          p.variants.some(
+            v =>
+              String(v.ean || '').toLowerCase().includes(invQ) ||
+              String(v.sku || '').toLowerCase().includes(invQ)
+          ));
       const matchCat = inventoryCategory === 'Tous' || p.category === inventoryCategory;
       const matchStock =
         inventoryStockFilter === 'all'
@@ -1554,7 +1561,7 @@ export const AdminDashboard: React.FC = () => {
                         <tr key={p.id} className="hover:bg-slate-50/80">
                           <td className="py-2.5 px-4">
                             <div className="flex items-center gap-3">
-                              <img src={p.image} alt={p.name} referrerPolicy="no-referrer" className="w-9 h-9 rounded-lg object-cover border border-slate-200 shrink-0" />
+                              <img src={p.image} alt={p.name} referrerPolicy="no-referrer" className="w-9 h-9 rounded-lg object-contain bg-white p-0.5 border border-slate-200 shrink-0" />
                               <div className="min-w-0">
                                 <div className="font-semibold text-slate-900 truncate max-w-[240px] flex items-center gap-1.5">
                                   <span className="truncate">{p.name}</span>
@@ -2354,6 +2361,7 @@ export const AdminDashboard: React.FC = () => {
                   {selectedOrder.items.map((item, idx) => {
                     const unitPrice = getEffectiveProductPrice(item.product, item.selectedVariant);
                     const varLabel = formatVariantInlineLabel(item.product, item.selectedVariant);
+                    const lineEan = getEffectiveProductEan(item.product, item.selectedVariant);
                     return (
                       <div key={idx} className="p-3 flex items-center justify-between gap-3">
                         <div className="min-w-0">
@@ -2369,7 +2377,10 @@ export const AdminDashboard: React.FC = () => {
                               <span className="truncate">{varLabel}</span>
                             </div>
                           )}
-                          <div className="text-[11px] text-slate-400">Qté : {item.quantity} × {unitPrice.toFixed(2)} €</div>
+                          <div className="text-[11px] text-slate-400">
+                            Qté : {item.quantity} × {unitPrice.toFixed(2)} €
+                            {lineEan ? <span className="font-mono ml-2">• EAN {lineEan}</span> : null}
+                          </div>
                         </div>
                         <div className="font-bold text-slate-900 shrink-0">{(unitPrice * item.quantity).toFixed(2)} €</div>
                       </div>

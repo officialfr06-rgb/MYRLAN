@@ -50,7 +50,7 @@ Dès l'ouverture de notre officine dracénoise, notre volonté a été de sélec
 ### L’évolution vers le service en ligne
 Face à la demande de nos patients souhaitant retrouver leurs conseils personnalisés et leurs routines dermo-cosmétiques favorites depuis chez eux, nous avons développé notre plateforme en ligne. Elle intègre des outils uniques :
 - Le Décodeur d’étiquettes INCI pour décrypter vos formules en un clin d’œil.
-- Le Créateur de Routine Matin / Soir avec remise pack -10%.
+- Le Créateur de Routine Matin / Soir avec remise pack -5%.
 - Le Click & Collect Express permettant de déposer une photo de votre ordonnance ou de votre liste pour une préparation immédiate au comptoir.
 
 ### Nos engagements pour l'avenir

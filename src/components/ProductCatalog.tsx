@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Star, ShoppingBag, Heart, Eye, Filter, CheckCircle,
-  AlertTriangle, Sparkles, ArrowUpDown, X, Scale
+  AlertTriangle, Sparkles, ArrowUpDown, X, Scale, ChevronDown, ChevronUp
 } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { CATEGORIES } from '../data/mockProducts';
@@ -34,8 +34,14 @@ export const ProductCatalog: React.FC = () => {
     setSelectedProductForDetail
   } = useShop();
 
+  const PRODUCTS_PER_PAGE = 12;
   const [sortBy, setSortBy] = useState<'newest' | 'popular' | 'price-asc' | 'price-desc' | 'rating'>('newest');
   const [selectedCardVariants, setSelectedCardVariants] = useState<Record<string, string>>({});
+  const [visibleCount, setVisibleCount] = useState<number>(PRODUCTS_PER_PAGE);
+
+  useEffect(() => {
+    setVisibleCount(PRODUCTS_PER_PAGE);
+  }, [searchQuery, selectedCategory, selectedSubcategory, selectedTag, selectedBrand, sortBy]);
 
   const tagsList = ['Tous', 'Bio', 'Vegan', 'Sans Paraben', 'Promo', 'Best-seller'];
 
@@ -56,10 +62,18 @@ export const ProductCatalog: React.FC = () => {
 
   // Filter products
   const filteredProducts = products.filter(product => {
-    const matchesSearch = searchQuery === '' ||
-      product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      product.brand.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      product.description.toLowerCase().includes(searchQuery.toLowerCase());
+    const q = searchQuery.trim().toLowerCase();
+    const matchesSearch = q === '' ||
+      product.name.toLowerCase().includes(q) ||
+      product.brand.toLowerCase().includes(q) ||
+      product.description.toLowerCase().includes(q) ||
+      String(product.ean || '').toLowerCase().includes(q) ||
+      (Array.isArray(product.variants) &&
+        product.variants.some(
+          v =>
+            String(v.ean || '').toLowerCase().includes(q) ||
+            String(v.sku || '').toLowerCase().includes(q)
+        ));
 
     const matchesCategory =
       selectedCategory === 'Tous' ||
@@ -85,6 +99,13 @@ export const ProductCatalog: React.FC = () => {
         if (sortBy === 'rating') return b.rating - a.rating;
         return b.reviewsCount - a.reviewsCount;
       });
+
+  const visibleProducts = sortedProducts.slice(0, visibleCount);
+  const remainingCount = Math.max(0, sortedProducts.length - visibleProducts.length);
+  const nextIncrement = Math.min(PRODUCTS_PER_PAGE, remainingCount);
+  const progressPct = sortedProducts.length > 0
+    ? Math.min(100, Math.round((visibleProducts.length / sortedProducts.length) * 100))
+    : 100;
 
   return (
     <section id="catalog-section" className="py-10 sm:py-12">
@@ -217,7 +238,7 @@ export const ProductCatalog: React.FC = () => {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {sortedProducts.map(product => {
+          {visibleProducts.map(product => {
             const isWishlisted = wishlist.includes(product.id);
             const isCompared = compareList.includes(product.id);
             const cardVariants = Array.isArray(product.variants) ? product.variants : [];
@@ -237,7 +258,7 @@ export const ProductCatalog: React.FC = () => {
                   {/* Product Image & Badges */}
                   <div
                     onClick={() => setSelectedProductForDetail(product)}
-                    className="relative aspect-square overflow-hidden bg-gray-50 cursor-pointer"
+                    className="relative aspect-square overflow-hidden bg-white p-3 cursor-pointer flex items-center justify-center"
                   >
                     <img
                       src={cardImage}
@@ -247,7 +268,7 @@ export const ProductCatalog: React.FC = () => {
                       loading="lazy"
                       decoding="async"
                       referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                      className="w-full h-full object-contain object-center group-hover:scale-105 transition-transform duration-500"
                     />
 
                     {/* Single subtle tag */}
@@ -389,7 +410,7 @@ export const ProductCatalog: React.FC = () => {
                       disabled={cardStock <= 0}
                       className={`p-3 rounded-xl font-bold transition-all shadow-md flex items-center gap-1.5 ${
                         cardStock > 0
-                          ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20 hover:scale-105'
+                          ? 'bg-gradient-to-r from-[#0B3568] via-[#1565C0] to-[#1E88E5] hover:from-[#082850] hover:via-[#0F52A3] hover:to-[#1677CE] text-white shadow-blue-900/20 hover:scale-105'
                           : 'bg-gray-200 text-gray-400 cursor-not-allowed shadow-none'
                       }`}
                       title="Ajouter au panier"
@@ -403,6 +424,60 @@ export const ProductCatalog: React.FC = () => {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Load More / Show All Pagination */}
+      {sortedProducts.length > PRODUCTS_PER_PAGE && (
+        <div className="mt-10 flex flex-col items-center gap-4">
+          <div className="w-full max-w-xs space-y-2 text-center">
+            <p className="text-xs font-semibold text-slate-600 tabular-nums">
+              Affichage de <span className="text-[#0A2A5E] font-bold">{visibleProducts.length}</span> sur{' '}
+              <span className="text-[#0A2A5E] font-bold">{sortedProducts.length}</span> produits
+            </p>
+            <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-[#0B3568] via-[#1565C0] to-[#1E88E5] rounded-full transition-all duration-300"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            {remainingCount > 0 ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount(prev => Math.min(sortedProducts.length, prev + PRODUCTS_PER_PAGE))}
+                  className="px-6 py-3 rounded-full text-sm font-bold text-white bg-gradient-to-r from-[#0B3568] via-[#1565C0] to-[#1E88E5] hover:from-[#082850] hover:via-[#0F52A3] hover:to-[#1677CE] shadow-md shadow-blue-900/20 inline-flex items-center gap-2 transition-all"
+                >
+                  <span>Afficher plus de produits (+{nextIncrement})</span>
+                  <ChevronDown className="w-4 h-4" />
+                </button>
+                {remainingCount > PRODUCTS_PER_PAGE && (
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount(sortedProducts.length)}
+                    className="px-5 py-3 rounded-full text-sm font-bold text-[#0A2A5E] bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 shadow-xs transition-all"
+                  >
+                    Tout afficher ({sortedProducts.length})
+                  </button>
+                )}
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setVisibleCount(PRODUCTS_PER_PAGE);
+                  document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+                className="px-5 py-2.5 rounded-full text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 inline-flex items-center gap-1.5 transition-all"
+              >
+                <ChevronUp className="w-4 h-4" />
+                <span>Réduire l’affichage</span>
+              </button>
+            )}
+          </div>
         </div>
       )}
 

@@ -14,6 +14,7 @@ import {
 import {
   formatVariantInlineLabel,
   getCartLineKey,
+  getEffectiveProductEan,
   getEffectiveProductImage,
   getEffectiveProductPrice
 } from '../utils/productVariants';
@@ -147,6 +148,7 @@ export const CartDrawer: React.FC = () => {
               const unitPrice = getEffectiveProductPrice(item.product, item.selectedVariant);
               const lineImg = getEffectiveProductImage(item.product, item.selectedVariant);
               const varLabel = formatVariantInlineLabel(item.product, item.selectedVariant);
+              const lineEan = getEffectiveProductEan(item.product, item.selectedVariant);
               const swatchHex = item.selectedVariant?.colorHex || item.product.colorHex;
               return (
                 <div key={lineKey} className="flex gap-4 p-4 rounded-2xl bg-gray-50 border border-gray-100 relative group">
@@ -154,7 +156,7 @@ export const CartDrawer: React.FC = () => {
                     src={lineImg}
                     alt={item.product.name}
                     referrerPolicy="no-referrer"
-                    className="w-20 h-20 object-cover rounded-xl border border-gray-200"
+                    className="w-20 h-20 object-contain bg-white p-1 rounded-xl border border-gray-200"
                   />
 
                   <div className="flex-1 space-y-1 min-w-0">
@@ -170,6 +172,9 @@ export const CartDrawer: React.FC = () => {
                         )}
                         <span className="truncate">{varLabel}</span>
                       </div>
+                    )}
+                    {item.selectedVariant?.ean && lineEan && (
+                      <div className="text-[10px] font-mono text-slate-400">EAN : {lineEan}</div>
                     )}
                     <div className="text-sm font-black text-blue-800 tabular-nums">{unitPrice.toFixed(2)} €</div>
 

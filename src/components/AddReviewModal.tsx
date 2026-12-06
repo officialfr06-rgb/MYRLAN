@@ -72,7 +72,7 @@ export const AddReviewModal: React.FC<AddReviewModalProps> = ({ product, onClose
 
         <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-4">
           <div className="flex items-center gap-3 p-3 rounded-xl bg-blue-50 border border-blue-100">
-            <img src={product.image} alt={product.name} className="w-12 h-12 object-cover rounded-lg" />
+            <img src={product.image} alt={product.name} className="w-12 h-12 object-contain bg-white p-0.5 rounded-lg border border-blue-100 shrink-0" />
             <div>
               <div className="font-bold text-xs text-gray-900 line-clamp-1">{product.name}</div>
               <div className="text-[10px] text-blue-700">{product.brand}</div>

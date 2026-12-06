@@ -11,6 +11,7 @@ import { Footer } from './components/Footer';
 import { Toast } from './components/Toast';
 import { SeoHeadManager } from './components/SeoHeadManager';
 import { CompareBar } from './components/CompareBar';
+import { CookieConsentBanner } from './components/CookieConsentBanner';
 import { useBodyScrollLock } from './utils/scrollLock';
 import { MaintenanceScreen } from './components/MaintenanceScreen';
 import { GoogleMapsReviewsSection } from './components/GoogleMapsReviewsSection';
@@ -484,6 +485,7 @@ const StoreContent: React.FC = () => {
         </Suspense>
       </AppErrorBoundary>
       <Toast />
+      <CookieConsentBanner />
     </div>
   );
 };

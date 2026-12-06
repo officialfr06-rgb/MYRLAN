@@ -1877,7 +1877,7 @@ const DEFAULT_MENU_ITEMS = [
     active: true,
     children: DEFAULT_CATALOG_MENU_CHILDREN
   },
-  { id: 'm-2', label: 'Routine -10%', path: '/routine', active: true, children: [] },
+  { id: 'm-2', label: 'Routine -5%', path: '/routine', active: true, children: [] },
   { id: 'm-3', label: 'Express Photo/Liste', path: '/click-collect-express', active: true, children: [] },
   { id: 'm-4', label: 'Diagnostic', path: '/diagnostic', active: true, children: [] },
   { id: 'm-5', label: 'Rendez-vous', path: '/rendez-vous', active: true, children: [] },
@@ -1965,7 +1965,7 @@ const DEFAULT_BLOG_POSTS = [
     date: '15 novembre 2026',
     readTime: '6 min de lecture',
     summary: 'Fondée au 6 boulevard Général Leclerc à Draguignan, notre parapharmacie s’engage chaque jour pour l’accessibilité des meilleurs laboratoires dermo-cosmétiques.',
-    content: `Fondée en 2018 au cœur de Draguignan (Var) par une équipe de pharmaciens passionnés, la Parapharmacie Myrlan est née d’une conviction simple : la santé de la peau et le bien-être au naturel méritent un conseil de proximité rigoureux, allié à la praticité du numérique.\n\n### Nos débuts au 6 boulevard Général Leclerc\nDès l'ouverture de notre officine dracénoise, notre volonté a été de sélectionner uniquement les plus grands laboratoires officiels (La Roche-Posay, Avène, Bioderma, Nuxe, Caudalie, CeraVe, Sanoflore...) et de garantir une traçabilité irréprochable de chaque flacon et de chaque boîte de compléments alimentaires.\n\n### L’évolution vers le service en ligne\nFace à la demande de nos patients souhaitant retrouver leurs conseils personnalisés et leurs routines dermo-cosmétiques favorites depuis chez eux, nous avons développé notre plateforme en ligne. Elle intègre des outils uniques :\n- Le Décodeur d’étiquettes INCI pour décrypter vos formules en un clin d’œil.\n- Le Créateur de Routine Matin / Soir avec remise pack -10%.\n- Le Click & Collect Express permettant de déposer une photo de votre ordonnance ou de votre liste pour une préparation immédiate au comptoir.\n\n### Nos engagements pour l'avenir\nAujourd'hui, l'équipe Myrlan continue d'évoluer en vous garantissant un service humain, des prix justes et une conservation thermique rigoureuse de tous vos produits de santé et de beauté.`,
+    content: `Fondée en 2018 au cœur de Draguignan (Var) par une équipe de pharmaciens passionnés, la Parapharmacie Myrlan est née d’une conviction simple : la santé de la peau et le bien-être au naturel méritent un conseil de proximité rigoureux, allié à la praticité du numérique.\n\n### Nos débuts au 6 boulevard Général Leclerc\nDès l'ouverture de notre officine dracénoise, notre volonté a été de sélectionner uniquement les plus grands laboratoires officiels (La Roche-Posay, Avène, Bioderma, Nuxe, Caudalie, CeraVe, Sanoflore...) et de garantir une traçabilité irréprochable de chaque flacon et de chaque boîte de compléments alimentaires.\n\n### L’évolution vers le service en ligne\nFace à la demande de nos patients souhaitant retrouver leurs conseils personnalisés et leurs routines dermo-cosmétiques favorites depuis chez eux, nous avons développé notre plateforme en ligne. Elle intègre des outils uniques :\n- Le Décodeur d’étiquettes INCI pour décrypter vos formules en un clin d’œil.\n- Le Créateur de Routine Matin / Soir avec remise pack -5%.\n- Le Click & Collect Express permettant de déposer une photo de votre ordonnance ou de votre liste pour une préparation immédiate au comptoir.\n\n### Nos engagements pour l'avenir\nAujourd'hui, l'équipe Myrlan continue d'évoluer en vous garantissant un service humain, des prix justes et une conservation thermique rigoureuse de tous vos produits de santé et de beauté.`,
     published: true
   },
   {
@@ -2045,10 +2045,16 @@ function normalizeMenuItems(rawItems: any): any[] {
               ...(ch.subcategoryFilter ? { subcategoryFilter: String(ch.subcategoryFilter).trim().slice(0, 80) } : {})
             }))
         : [];
+      const rawLabel = String(it.label).trim().slice(0, 80);
+      const cleanPath = sanitizeMenuPath(it.path);
+      const migratedLabel =
+        cleanPath === '/routine' && rawLabel.toLowerCase() === 'routine -10%'
+          ? 'Routine -5%'
+          : rawLabel;
       return {
         id: String(it.id || `m-${Date.now()}-${idx}`).trim(),
-        label: String(it.label).trim().slice(0, 80),
-        path: sanitizeMenuPath(it.path),
+        label: migratedLabel,
+        path: cleanPath,
         active: it.active !== undefined ? Boolean(it.active) : true,
         isCustom: Boolean(it.isCustom),
         ...(it.categoryFilter ? { categoryFilter: String(it.categoryFilter).trim().slice(0, 80) } : {}),
@@ -2339,7 +2345,7 @@ const DEFAULT_SYSTEM_PAGES = [
         type: 'text',
         heading: 'Éditeur du site',
         subheading: '',
-        content: 'Myrlan Parapharmacie — RCS Draguignan 984 231 092 — TVA intracommunautaire : FR32984231092.\nSiège social et boutique : 6 boulevard Général Leclerc, 83300 Draguignan, France. Téléphone : 04 78 00 42 18.'
+        content: 'Myrlan Parapharmacie — RCS Draguignan 984 231 092 — TVA intracommunautaire : FR32984231092.\nSiège social et boutique : 6 boulevard Général Leclerc, 83300 Draguignan, France. Téléphone : 09 50 31 64 17.'
       },
       {
         id: 'sec-ml-2',
@@ -2605,6 +2611,7 @@ function sanitizeProductVariantsServer(rawVariants: any): any[] {
     const parsedPrice = v.price !== undefined && v.price !== null && v.price !== '' ? Number(v.price) : undefined;
     const stock = Math.max(0, Math.floor(Number(v.stock ?? 0) || 0));
     const image = String(v.image || '').trim().slice(0, 500);
+    const ean = String(v.ean || '').replace(/\s+/g, '').trim().slice(0, 32);
     const sku = String(v.sku || '').trim().slice(0, 40);
     const id = String(v.id || '').trim() || `var-${Date.now().toString(36)}-${i}`;
     cleaned.push({
@@ -2616,6 +2623,7 @@ function sanitizeProductVariantsServer(rawVariants: any): any[] {
       ...(parsedPrice && !Number.isNaN(parsedPrice) && parsedPrice > 0 ? { price: Number(parsedPrice.toFixed(2)) } : {}),
       stock,
       ...(image ? { image } : {}),
+      ...(ean ? { ean } : {}),
       ...(sku ? { sku } : {})
     });
   }
@@ -3877,13 +3885,13 @@ async function startServer() {
     if (!normalized) {
       return res.status(400).json({ success: false, error: 'Veuillez saisir un code promo.' });
     }
-    if (normalized === 'PACKROUTINE10') {
+    if (normalized === 'PACKROUTINE5' || normalized === 'PACKROUTINE10') {
       return res.json({
         success: true,
         promo: {
-          id: 'pack-routine-10',
-          code: 'PACKROUTINE10',
-          discountPercent: 10,
+          id: 'pack-routine-5',
+          code: 'PACKROUTINE5',
+          discountPercent: 5,
           minOrder: 0,
           description: 'Remise Pack Routine Matin / Soir (3+ soins)',
           active: true
@@ -4116,7 +4124,8 @@ async function startServer() {
                 colorName: prod.colorName,
                 colorHex: prod.colorHex,
                 price: unitPrice,
-                stock: availableStock
+                stock: availableStock,
+                ...(prod.ean ? { ean: prod.ean } : {})
               }
             : undefined);
       normalizedItems.push({
@@ -4306,10 +4315,10 @@ async function startServer() {
     let appliedReferrer: any = null;
     if (incoming.promoCode) {
       const normalizedCode = String(incoming.promoCode).trim().toUpperCase();
-      if (normalizedCode === 'PACKROUTINE10') {
+      if (normalizedCode === 'PACKROUTINE5' || normalizedCode === 'PACKROUTINE10') {
         if (normalizedItems.length >= 3) {
-          discountAmount = Number(((serverSubtotal * 10) / 100).toFixed(2));
-          appliedPromoCode = 'PACKROUTINE10';
+          discountAmount = Number(((serverSubtotal * 5) / 100).toFixed(2));
+          appliedPromoCode = 'PACKROUTINE5';
         }
       } else {
         const promo = db.promoCodes.find(

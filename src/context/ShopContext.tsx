@@ -156,7 +156,7 @@ function normalizePathname(raw: string): string {
 
 const INITIAL_FALLBACK_MENU_ITEMS: MenuItemConfig[] = [
   { id: 'm-1', label: 'Catalogue', path: '/', active: true, children: [] },
-  { id: 'm-2', label: 'Routine -10%', path: '/routine', active: true, children: [] },
+  { id: 'm-2', label: 'Routine -5%', path: '/routine', active: true, children: [] },
   { id: 'm-3', label: 'Express Photo/Liste', path: '/click-collect-express', active: true, children: [] },
   { id: 'm-4', label: 'Diagnostic', path: '/diagnostic', active: true, children: [] },
   { id: 'm-5', label: 'Rendez-vous', path: '/rendez-vous', active: true, children: [] },
@@ -795,9 +795,12 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     localStorage.setItem('myrlan_cart', JSON.stringify(cart));
-    if (appliedPromo?.code?.toUpperCase() === 'PACKROUTINE10' && cart.length < 3) {
+    if (
+      (appliedPromo?.code?.toUpperCase() === 'PACKROUTINE5' || appliedPromo?.code?.toUpperCase() === 'PACKROUTINE10') &&
+      cart.length < 3
+    ) {
       setAppliedPromo(null);
-      showToast('La remise Pack Routine (-10%) nécessite au moins 3 soins différents dans le panier.');
+      showToast('La remise Pack Routine (-5%) nécessite au moins 3 soins différents dans le panier.');
     }
   }, [cart, appliedPromo, showToast]);
 
@@ -1075,12 +1078,13 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       (acc, item) => acc + getEffectiveProductPrice(item.product, item.selectedVariant) * item.quantity,
       0
     );
-    const isRoutinePack = effectiveCode?.toUpperCase() === 'PACKROUTINE10' && cart.length >= 3;
+    const upperCode = effectiveCode?.toUpperCase();
+    const isRoutinePack = (upperCode === 'PACKROUTINE5' || upperCode === 'PACKROUTINE10') && cart.length >= 3;
     const matchingPromo = isRoutinePack
       ? {
-          id: 'pack-routine-10',
-          code: 'PACKROUTINE10',
-          discountPercent: 10,
+          id: 'pack-routine-5',
+          code: 'PACKROUTINE5',
+          discountPercent: 5,
           minOrder: 0,
           description: 'Remise Pack Routine Matin / Soir (3+ soins)',
           active: true

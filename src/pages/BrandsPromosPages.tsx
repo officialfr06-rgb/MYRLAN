@@ -69,7 +69,7 @@ export const BrandsPage: React.FC = () => {
               src={info.sampleImage}
               alt={brandName}
               referrerPolicy="no-referrer"
-              className="w-20 h-20 rounded-2xl object-cover border border-gray-100 bg-gray-50 shrink-0"
+              className="w-20 h-20 rounded-2xl object-contain p-1.5 border border-gray-100 bg-white shrink-0"
             />
             <div className="flex-1 min-w-0 space-y-1.5">
               <h2 className="font-black text-gray-900 text-base group-hover:text-blue-700 transition-colors truncate">
@@ -188,12 +188,12 @@ export const PromotionsPage: React.FC = () => {
                     onClick={() => setSelectedProductForDetail(product)}
                     className="cursor-pointer"
                   >
-                    <div className="relative aspect-[4/3] bg-gray-50 overflow-hidden">
+                    <div className="relative aspect-[4/3] bg-white p-3 overflow-hidden flex items-center justify-center">
                       <img
                         src={product.image}
                         alt={product.name}
                         referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-contain"
                       />
                       {discountPct > 0 && (
                         <span className="absolute top-3 left-3 px-2.5 py-1 bg-rose-600 text-white text-xs font-black rounded-lg tabular-nums">

@@ -3,6 +3,7 @@ import {
   ArrowLeft, ShieldCheck, Truck, FileCheck, Cookie, Scale, CheckCircle
 } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
+import { saveCookieConsentPreferences } from '../components/CookieConsentBanner';
 
 type LegalRoute = '/cgv' | '/livraison-retours' | '/confidentialite' | '/mentions-legales';
 
@@ -10,12 +11,16 @@ export const LegalPages: React.FC<{ route: LegalRoute }> = ({ route }) => {
   const { navigate, showToast, customPages } = useShop();
 
   const [cookieConsent, setCookieConsent] = useState<{ analytics: boolean; personalization: boolean }>(() => {
-    const saved = localStorage.getItem('myrlan_cookies_prefs');
-    return saved ? JSON.parse(saved) : { analytics: true, personalization: false };
+    try {
+      const saved = localStorage.getItem('myrlan_cookies_prefs');
+      return saved ? JSON.parse(saved) : { analytics: true, personalization: false };
+    } catch {
+      return { analytics: true, personalization: false };
+    }
   });
 
   const saveCookies = () => {
-    localStorage.setItem('myrlan_cookies_prefs', JSON.stringify(cookieConsent));
+    saveCookieConsentPreferences(cookieConsent, 'custom');
     showToast('Vos préférences de confidentialité et cookies ont été enregistrées.');
   };
 
@@ -280,7 +285,7 @@ export const LegalPages: React.FC<{ route: LegalRoute }> = ({ route }) => {
               <section className="space-y-1.5">
                 <h2 className="font-bold text-base text-gray-900">Éditeur du site</h2>
                 <p>Myrlan Parapharmacie — RCS Draguignan 984 231 092 — TVA intracommunautaire : FR32984231092.</p>
-                <p>Siège social et boutique : 6 boulevard Général Leclerc, 83300 Draguignan, France. Téléphone : 04 78 00 42 18.</p>
+                <p>Siège social et boutique : 6 boulevard Général Leclerc, 83300 Draguignan, France. Téléphone : 09 50 31 64 17.</p>
               </section>
               <section className="space-y-1.5">
                 <h2 className="font-bold text-base text-gray-900">Activité réglementaire</h2>
